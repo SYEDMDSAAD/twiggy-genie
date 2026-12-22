@@ -53,7 +53,7 @@ A refusal is a normal tool result with `isError: true` and JSON text such as `{"
 |---|---|---|
 | M1 | Sign up, log in, profile, separate carts and orders | Done |
 | M2 | Search filters, ETA, menus, carts, order simulator, closed restaurants | Done |
-| M3 | Eight MCP tools, typed input and output, per-user tokens | Done, checked with the official MCP client |
+| M3 | Eight MCP tools, typed input and output, per-user tokens | Done, checked with the official MCP client and MCP Inspector |
 | M4 | Multi-turn ordering, one clarifying question, preview and yes | Built. Gemini run pending |
 | M5 | Guardrails in code | Done |
 | M6 | Eval script over all 40 intents | Done. Gemini numbers pending |
