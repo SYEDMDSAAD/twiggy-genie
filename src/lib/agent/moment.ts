@@ -40,5 +40,5 @@ export function ideasFor(moment: { part_of_day: string; weather: string | null }
     dinner: { label: "Dinner", search: { cuisine: "Biryani" } },
     "late night": { label: "Late night sweet", search: { cuisine: "Desserts" } },
   };
-  return [...ideas, byTime[moment.part_of_day], { label: "Quick and healthy", search: { cuisine: "Healthy" } }];
+  return [...ideas, byTime[moment.part_of_day], { label: "Quick and healthy", search: { cuisine: "Healthy" } }, { label: "Loved nearby", search: {} }];
 }

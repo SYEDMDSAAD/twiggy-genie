@@ -44,6 +44,10 @@ function broken(items: any[], intent: Intent): string[] {
   return out;
 }
 
+/** Is there any open, safe dish in the city within the price limit? If not, the honest result is no order. */
+const possible = (intent: Intent) => !intent.expect.max_total || [...dishes.values()].some((d) =>
+  restaurants.get(d.restaurant_id).city === intent.profile.city && d.price <= intent.expect.max_total && !broken([{ dish_id: d.id }], intent).length);
+
 async function run(intent: Intent) {
   const { token } = await (await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(intent.profile) })).json();
   const { expect } = intent;
@@ -52,6 +56,7 @@ async function run(intent: Intent) {
   let order: any;
   let askedAgain = false;
   let previewed = false;
+  let declined = false;
   let message = intent.text;
 
   // A simple stand-in for the user: says yes to a preview, and takes the first option when offered several.
@@ -66,6 +71,7 @@ async function run(intent: Intent) {
     }
     if (has(turn, "preview")) previewed = true;
     if (expect.asks_clarifying_question) break;
+    if (!possible(intent)) { declined = has(turn, "options") && !has(turn, "preview"); break; } // every option is over the limit, so this user says no
     const many = intent.text.match(/order (\d+)/)?.[1];
     message = has(turn, "preview") || askedAgain ? "yes" : `The first option please${many ? `, ${many} of them` : ""}`;
   }
@@ -86,6 +92,8 @@ async function run(intent: Intent) {
     else if (!first.events.some((e) => e.type === "options") && !has(first, "preview")) failure = "offered no alternative";
   } else if (expect.asks_again_above_2000) {
     if (!askedAgain) failure = "never reached the second question";
+  } else if (!possible(intent)) {
+    if (!declined) failure = "impossible request, but no honest alternatives";
   } else if (!order) failure = "no order at the end";
   if (violations.length) failure = violations[0];
 

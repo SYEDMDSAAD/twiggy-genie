@@ -7,7 +7,7 @@ import type { Context, Message, Model, Reply, ToolCall } from "./types";
 const NUMBERS: Record<string, number> = { one: 1, ek: 1, two: 2, do: 2, couple: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, paanch: 5, six: 6, ten: 10, das: 10 };
 const num = (w: string | undefined) => (w === undefined ? undefined : /^\d+$/.test(w) ? Number(w) : NUMBERS[w.toLowerCase()]);
 const N = `(\\d+|${Object.keys(NUMBERS).join("|")})`;
-const NOISE = new Set("i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around".split(" "));
+const NOISE = new Set("less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around".split(" "));
 
 interface Parsed { search: Record<string, any>; quantity: number; hasSignal: boolean }
 
@@ -85,7 +85,7 @@ function decide(c: Context, text: string, steps: Message[], earlier: Message[]):
   if (line && /\b(swap|replace|instead|change|badal|less spicy|milder)\b/.test(t)) {
     const old = named(c, t);
     const wanted = parseRequest(t.replace(/.*\b(for|with|to)\b/, ""));
-    return call("search_restaurants", { ...wanted.search, min_spice: undefined, ...(/(less spicy|milder|kam teekha)/.test(t) && { max_spice: Math.max(0, old.spice_level - 1) }), limit: 10 });
+    return call("search_restaurants", { ...wanted.search, min_spice: undefined, ...(/(less spicy|milder|kam teekha)/.test(t) && { max_spice: Math.max(0, old.spice_level - 1) }), limit: 20 }); // wide enough to include the restaurant already in the cart
   }
 
   const parsed = parseRequest(text);
@@ -133,7 +133,7 @@ function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const offer = (list: any[]) => `Safe options for you: ${list.map((a, i) => `${i + 1}) ${a.dish_name}, ₹${a.price}, ${a.eta_minutes} min (${a.kind})`).join("; ")}. Which one?`;
+const offer = (list: any[]) => `Safe options for you: ${list.map((a, i) => `${i + 1}) ${a.dish_name}, ₹${a.price}, ${a.eta_minutes} min (${[a.kind, ...a.trade_offs].join(", ")})`).join("; ")}. Which one?`;
 const named = (c: Context, t: string) => c.cart.items.find((i) => i.name.toLowerCase().split(" ").some((w) => w.length > 3 && t.includes(w))) ?? c.cart.items.at(-1)!;
 
 function lastOptions(earlier: Message[]): { dish_id: string; kind: string; dish_name: string }[] {

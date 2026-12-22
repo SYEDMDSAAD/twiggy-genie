@@ -72,7 +72,7 @@ const FILLER = new Set("a an the and or with for of in to me my some something a
 export function queryTokens(text: string): string[] {
   return text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
     .filter((word) => word && !FILLER.has(word))
-    .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
+    .map((word) => (word.length > 3 ? word.replace(/(?<!s)s$/, "") : word));
 }
 
 /**

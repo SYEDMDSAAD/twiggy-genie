@@ -24,6 +24,12 @@ await client.query(
      veg_type = excluded.veg_type, jain_friendly = excluded.jain_friendly`,
   [readFileSync("data/dishes.json", "utf8")],
 );
+// Public demo logins for judges, listed in the README. They hold no real data.
+const { createUser } = await import("../src/lib/auth");
+for (const [name, diet, allergens, city, area] of [["Asha", "veg", ["peanut"], "Bengaluru", "Indiranagar"], ["Rohan", "jain", [], "Mumbai", "Dadar"], ["Meera", "nonveg", ["shellfish"], "Chennai", "Mylapore"]] as const) {
+  await createUser({ name, diet, allergens: [...allergens], city, area, budget: 500 }, { email: `${name.toLowerCase()}@demo.twiggy.test`, password: "tastytwiggy" }).catch((e) => { if (e.code !== "EMAIL_TAKEN") throw e; });
+}
 const { rows } = await client.query("SELECT (SELECT count(*) FROM restaurants) r, (SELECT count(*) FROM dishes) d");
 console.log(`Ready: ${rows[0].r} restaurants, ${rows[0].d} dishes`);
 await client.end();
+await (await import("../src/lib/db")).pool.end();

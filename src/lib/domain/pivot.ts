@@ -46,9 +46,9 @@ export function pivot(catalog: Catalog, user: User, eater: Eater, want: Wanted):
   const picks: Alternative[] = [];
   const used = new Set<string>();
   const pick = (kind: Alternative["kind"], ranked: Candidate[]) => {
-    const c = ranked.find((x) => !used.has(x.dish.id));
+    const c = ranked.find((x) => !used.has(baseName(x.dish.name))) ?? ranked.find((x) => !picks.some((p) => p.dish_id === x.dish.id)); // three sizes of one dish isn't a choice
     if (!c) return;
-    used.add(c.dish.id);
+    used.add(baseName(c.dish.name));
     picks.push({
       kind, dish_id: c.dish.id, dish_name: c.dish.name, restaurant_id: c.restaurant.id, restaurant_name: c.restaurant.name,
       price: c.dish.price, spice_level: c.dish.spice_level, eta_minutes: c.eta, trade_offs: tradeOffs(c, want),
