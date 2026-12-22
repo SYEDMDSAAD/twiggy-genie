@@ -1,0 +1,18 @@
+# Local Postgres only. Production uses Cloud SQL.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: twiggy-pg
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: twiggy_local_only
+      POSTGRES_DB: twiggy
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: [twiggy-pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  twiggy-pg:

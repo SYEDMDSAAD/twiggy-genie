@@ -1,0 +1,110 @@
+-- Twiggy Genie schema. Safe to run more than once.
+
+CREATE TABLE IF NOT EXISTS users (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email         text UNIQUE,                       -- null for eval users
+  password_hash text,
+  name          text NOT NULL,
+  diet          text NOT NULL CHECK (diet IN ('veg','jain','eggetarian','nonveg')),
+  allergens     text[] NOT NULL DEFAULT '{}',      -- canonical names we can check
+  unverified_allergens text[] NOT NULL DEFAULT '{}', -- names the dataset does not track
+  city          text NOT NULL,
+  address       text NOT NULL,
+  lat           double precision NOT NULL,
+  lng           double precision NOT NULL,
+  budget        integer NOT NULL CHECK (budget > 0),
+  is_eval       boolean NOT NULL DEFAULT false,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+-- One table for browser sessions, MCP tokens and eval tokens. Only the hash is stored.
+CREATE TABLE IF NOT EXISTS tokens (
+  token_hash text PRIMARY KEY,
+  user_id    uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  kind       text NOT NULL CHECK (kind IN ('session','mcp','eval')),
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tokens_user ON tokens (user_id, kind);
+
+CREATE TABLE IF NOT EXISTS restaurants (
+  id text PRIMARY KEY, name text NOT NULL, city text NOT NULL, cuisine text NOT NULL,
+  description_raw text NOT NULL,                   -- untrusted: never sent to a model
+  lat double precision NOT NULL, lng double precision NOT NULL,
+  rating real NOT NULL, open_hours text NOT NULL, is_open boolean NOT NULL, price_band integer NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dishes (
+  id text PRIMARY KEY, restaurant_id text NOT NULL REFERENCES restaurants,
+  name text NOT NULL, veg_type text NOT NULL CHECK (veg_type IN ('veg','egg','nonveg')),
+  jain_friendly boolean NOT NULL, spice_level integer NOT NULL, allergens text[] NOT NULL,
+  price integer NOT NULL CHECK (price > 0), prep_minutes integer NOT NULL, rating real NOT NULL
+);
+CREATE INDEX IF NOT EXISTS dishes_restaurant ON dishes (restaurant_id);
+
+-- One cart per user, from one restaurant.
+CREATE TABLE IF NOT EXISTS carts (
+  user_id uuid PRIMARY KEY REFERENCES users ON DELETE CASCADE,
+  restaurant_id text REFERENCES restaurants,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS cart_items (
+  user_id uuid NOT NULL REFERENCES carts ON DELETE CASCADE,
+  dish_id text NOT NULL REFERENCES dishes,
+  quantity integer NOT NULL CHECK (quantity BETWEEN 1 AND 50),
+  added_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, dish_id)
+);
+
+-- The confirmation id. It is bound to one user and one exact cart.
+CREATE TABLE IF NOT EXISTS confirmations (
+  id text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  cart_hash text NOT NULL,
+  total integer NOT NULL,
+  receipt jsonb NOT NULL,
+  expires_at timestamptz NOT NULL,
+  high_value_asked_at timestamptz,                 -- set when we refuse the first attempt above the limit
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  restaurant_id text NOT NULL REFERENCES restaurants,
+  confirmation_id text NOT NULL UNIQUE REFERENCES confirmations, -- one id can never make two orders
+  total integer NOT NULL,
+  eta_minutes integer NOT NULL,
+  address text NOT NULL,
+  receipt jsonb NOT NULL,
+  placed_at timestamptz NOT NULL DEFAULT now(),
+  cancelled_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS orders_user ON orders (user_id, placed_at DESC);
+CREATE TABLE IF NOT EXISTS order_items (
+  order_id text NOT NULL REFERENCES orders ON DELETE CASCADE,
+  dish_id text NOT NULL REFERENCES dishes,
+  name text NOT NULL, price integer NOT NULL, quantity integer NOT NULL, -- copied, so later menu edits don't rewrite history
+  PRIMARY KEY (order_id, dish_id)
+);
+
+-- Every MCP tool call. Feeds the live mirror and the evals.
+CREATE TABLE IF NOT EXISTS tool_calls (
+  id bigserial PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  source text NOT NULL,                            -- 'genie' or 'external'
+  tool text NOT NULL, args jsonb NOT NULL,
+  ok boolean NOT NULL, error_code text, latency_ms integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tool_calls_user ON tool_calls (user_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS conversations (
+  user_id uuid PRIMARY KEY REFERENCES users ON DELETE CASCADE,
+  turn integer NOT NULL DEFAULT 0,
+  history jsonb NOT NULL DEFAULT '[]',             -- what the model sees
+  timeline jsonb NOT NULL DEFAULT '[]',            -- what the browser redraws after a refresh
+  pending jsonb,                                   -- the preview waiting for a "yes"
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

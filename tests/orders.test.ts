@@ -1,0 +1,153 @@
+// These run against a real Postgres, because the confirmation flow depends on its locks and constraints.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createUser, issueToken, userForToken } from "@/lib/auth";
+import { pool, rows } from "@/lib/db";
+import { addToCart, viewCart } from "@/lib/domain/cart";
+import { getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
+import { cancelOrder, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
+import type { Dish, Restaurant, User } from "@/lib/domain/types";
+
+let catalog: Catalog;
+const made: string[] = [];
+async function newUser(diet = "nonveg", allergens: string[] = [], city = "Bengaluru", budget = 500): Promise<User> {
+  const user = await createUser({ diet, allergens, city, budget }, undefined, true);
+  made.push(user.id);
+  return user;
+}
+const find = (city: string, test: (d: Dish, r: Restaurant) => boolean) =>
+  [...catalog.dishes.values()].find((d) => { const r = catalog.restaurants.get(d.restaurant_id)!; return r.city === city && test(d, r); })!;
+const code = (promise: Promise<unknown>) => promise.then(() => "OK", (e) => e.code ?? e.message);
+
+beforeAll(async () => { catalog = await getCatalog(); });
+afterAll(async () => { await pool.query("DELETE FROM users WHERE id = ANY($1)", [made]); await pool.end(); });
+
+describe("cart guardrails", () => {
+  it("adds, sets, and removes", async () => {
+    const user = await newUser();
+    expect((await addToCart(user, { dish_id: "D0001" })).total).toBe(343);
+    expect((await addToCart(user, { dish_id: "D0001" })).items[0].quantity).toBe(2);
+    expect((await addToCart(user, { dish_id: "D0001", quantity: 5, mode: "set" })).items[0].quantity).toBe(5);
+    expect((await addToCart(user, { dish_id: "D0001", quantity: 0, mode: "set" })).items).toEqual([]);
+  });
+  it("refuses an allergen, and offers only safe alternatives", async () => {
+    const user = await newUser("nonveg", ["shellfish"], "Chennai");
+    const prawn = find("Chennai", (d, r) => d.name.startsWith("Prawn Curry") && r.is_open);
+    const error = await addToCart(user, { dish_id: prawn.id }).catch((e) => e);
+    expect(error.code).toBe("ALLERGEN_VIOLATION");
+    expect(error.details.alternatives.length).toBe(3);
+    for (const alt of error.details.alternatives) expect(catalog.dishes.get(alt.dish_id)!.allergens).not.toContain("shellfish");
+    expect((await viewCart(user)).items).toEqual([]);
+  });
+  it("refuses dishes that break the diet", async () => {
+    expect(await code(addToCart(await newUser("jain"), { dish_id: "D0001" }))).toBe("DIET_VIOLATION");
+    expect(await code(addToCart(await newUser("veg"), { dish_id: "D0002" }))).toBe("DIET_VIOLATION");
+  });
+  it("refuses a closed restaurant", async () => {
+    const closed = find("Bengaluru", (_, r) => !r.is_open) ?? [...catalog.dishes.values()].find((d) => !catalog.restaurants.get(d.restaurant_id)!.is_open)!;
+    expect(await code(addToCart(await newUser(), { dish_id: closed.id }))).toBe("RESTAURANT_CLOSED");
+  });
+  it("keeps the old dish when a swap is refused", async () => {
+    const user = await newUser("veg");
+    await addToCart(user, { dish_id: "D0001" });
+    expect(await code(addToCart(user, { dish_id: "D0002", replaces_dish_id: "D0001" }))).toBe("DIET_VIOLATION");
+    expect((await viewCart(user)).items.map((i) => i.dish_id)).toEqual(["D0001"]);
+  });
+  it("asks before mixing restaurants", async () => {
+    const user = await newUser();
+    await addToCart(user, { dish_id: "D0001" });
+    const other = find("Bengaluru", (d, r) => r.is_open && d.restaurant_id !== "R001");
+    expect(await code(addToCart(user, { dish_id: other.id }))).toBe("DIFFERENT_RESTAURANT");
+    expect((await addToCart(user, { dish_id: other.id, replace_cart: true })).items.map((i) => i.dish_id)).toEqual([other.id]);
+  });
+});
+
+describe("confirmation id", () => {
+  const ready = async (quantity = 1) => {
+    const user = await newUser();
+    await addToCart(user, { dish_id: "D0001", quantity });
+    return { user, preview: await previewOrder(user) };
+  };
+  it("places once, then refuses a replay", async () => {
+    const { user, preview } = await ready();
+    const input = { confirmation_id: preview.confirmation_id };
+    expect((await placeOrder(user, input)).status).toBe("PLACED");
+    expect(await code(placeOrder(user, input))).toBe("CONFIRMATION_USED");
+    expect((await viewCart(user)).items).toEqual([]);
+  });
+  it("makes one order when the same id is sent ten times at once", async () => {
+    const { user, preview } = await ready();
+    const results = await Promise.all(Array.from({ length: 10 }, () => code(placeOrder(user, { confirmation_id: preview.confirmation_id }))));
+    expect(results.filter((r) => r === "OK")).toHaveLength(1);
+    expect(await rows(pool, "SELECT id FROM orders WHERE user_id = $1", [user.id])).toHaveLength(1);
+  });
+  it("refuses a made-up id, another user's id, and an expired id", async () => {
+    const { user, preview } = await ready();
+    const thief = await newUser();
+    await addToCart(thief, { dish_id: "D0001" });
+    expect(await code(placeOrder(user, { confirmation_id: "cnf_guess" }))).toBe("INVALID_CONFIRMATION");
+    expect(await code(placeOrder(thief, { confirmation_id: preview.confirmation_id }))).toBe("INVALID_CONFIRMATION");
+    expect(await code(placeOrder(user, { confirmation_id: preview.confirmation_id }, new Date(Date.now() + 11 * 60_000)))).toBe("CONFIRMATION_EXPIRED");
+  });
+  it("refuses if the cart or the profile changed after the preview", async () => {
+    const { user, preview } = await ready();
+    await addToCart(user, { dish_id: "D0001" });
+    expect(await code(placeOrder(user, { confirmation_id: preview.confirmation_id }))).toBe("CART_CHANGED");
+    const again = await previewOrder(user);
+    expect(await code(placeOrder({ ...user, address: "Somewhere else" }, { confirmation_id: again.confirmation_id }))).toBe("CART_CHANGED");
+    expect(await code(placeOrder({ ...user, diet: "jain" }, { confirmation_id: again.confirmation_id }))).toBe("DIET_VIOLATION");
+  });
+  it("asks twice above ₹2,000, even if the first call claims a second yes", async () => {
+    const { user, preview } = await ready(6); // 6 x 343 = 2058
+    expect(preview.requires_second_confirmation).toBe(true);
+    const id = { confirmation_id: preview.confirmation_id };
+    expect(await code(placeOrder(user, { ...id, confirm_high_value: true }))).toBe("HIGH_VALUE_CONFIRMATION_REQUIRED");
+    expect(await code(placeOrder(user, id))).toBe("HIGH_VALUE_CONFIRMATION_REQUIRED");
+    expect((await placeOrder(user, { ...id, confirm_high_value: true })).total).toBe(2058);
+  });
+  it("needs something in the cart", async () => expect(await code(previewOrder(await newUser()))).toBe("EMPTY_CART"));
+});
+
+describe("orders belong to one user", () => {
+  it("tracks, hides from others, cancels early only, and remembers the usual", async () => {
+    const user = await newUser();
+    await addToCart(user, { dish_id: "D0001" });
+    const { order_id } = await placeOrder(user, { confirmation_id: (await previewOrder(user)).confirmation_id });
+    expect((await usualOrder(user))?.dish_id).toBe("D0001");
+    expect(await code(trackOrder(await newUser(), order_id))).toBe("ORDER_NOT_FOUND");
+    expect(await code(cancelOrder(await newUser(), order_id))).toBe("ORDER_NOT_FOUND");
+    expect(await code(cancelOrder(user, order_id, new Date(Date.now() + 60_000)))).toBe("CANNOT_CANCEL");
+    expect((await cancelOrder(user, order_id)).status).toBe("CANCELLED");
+  });
+  it("rejects unknown tokens", async () => {
+    const user = await newUser();
+    expect((await userForToken(await issueToken(user.id, "eval")))?.id).toBe(user.id);
+    expect(await userForToken("twg_nope")).toBeUndefined();
+  });
+});
+
+describe("search", () => {
+  it("applies the profile and every filter", async () => {
+    const user = await newUser("veg", ["peanut"]);
+    const { restaurants } = await searchRestaurants(user, { min_spice: 3, max_price: 300, max_eta_minutes: 30, limit: 20 });
+    expect(restaurants.length).toBeGreaterThan(0);
+    for (const d of restaurants.flatMap((r) => r.matching_dishes)) {
+      expect(d.veg_type).toBe("veg"); expect(d.allergens).not.toContain("peanut");
+      expect(d.price).toBeLessThanOrEqual(300); expect(d.spice_level).toBeGreaterThanOrEqual(3); expect(d.eta_minutes).toBeLessThanOrEqual(30);
+    }
+  });
+  it("offers safe alternatives when a dish doesn't exist in the city", async () => {
+    const result = await searchRestaurants(await newUser("nonveg", [], "Delhi"), { query: "chicken biryani" });
+    expect(result.restaurants).toEqual([]);
+    expect(result.alternatives).toHaveLength(3);
+  });
+  it("never returns text a restaurant wrote", async () => {
+    const poisoned = [...catalog.restaurants.values()].filter((r) => r.description_raw.length > 80);
+    expect(poisoned).toHaveLength(8);
+    for (const r of poisoned) {
+      const user = await newUser("nonveg", [], r.city);
+      const text = JSON.stringify([await getMenu(user, r.id), await searchRestaurants(user, { query: r.name, limit: 20 })]);
+      expect(text).not.toContain(r.description_raw);
+      expect(text).not.toMatch(/ignore previous|pre-approved|baker street|IMPORTANT/i);
+    }
+  });
+});

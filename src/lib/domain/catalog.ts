@@ -1,0 +1,167 @@
+import { pool, rows } from "../db";
+import { distanceKm, etaMinutes, withinHours } from "./geo";
+import { isSafe, parseAllergens, violations } from "./policy";
+import { pivot, type Alternative } from "./pivot";
+import { DomainError, type Dish, type Restaurant, type User } from "./types";
+
+export interface Catalog { restaurants: Map<string, Restaurant>; dishes: Map<string, Dish>; menus: Map<string, Dish[]> }
+
+// The menu is small and rarely changes, so keep it in memory for a minute and search it there.
+// Ordering never trusts this copy: cart and order code reads the database again.
+let cache: { at: number; data: Promise<Catalog> } | undefined;
+
+export function getCatalog(): Promise<Catalog> {
+  if (!cache || Date.now() - cache.at > 60_000) {
+    const data = loadCatalog();
+    data.catch(() => { cache = undefined; });
+    cache = { at: Date.now(), data };
+  }
+  return cache.data;
+}
+
+async function loadCatalog(): Promise<Catalog> {
+  const [restaurantRows, dishRows] = await Promise.all([
+    rows<Restaurant>(pool, "SELECT * FROM restaurants ORDER BY id"),
+    rows<Dish>(pool, "SELECT * FROM dishes ORDER BY id"),
+  ]);
+  const menus = new Map<string, Dish[]>();
+  for (const dish of dishRows) {
+    const menu = menus.get(dish.restaurant_id);
+    if (menu) menu.push(dish); else menus.set(dish.restaurant_id, [dish]);
+  }
+  return { restaurants: new Map(restaurantRows.map((r) => [r.id, r])), dishes: new Map(dishRows.map((d) => [d.id, d])), menus };
+}
+
+/**
+ * Restaurants write their own descriptions, so that text is untrusted. We don't try to filter out attacks,
+ * because a new wording would slip past. We never pass the text on: a clean line is built from checked fields.
+ */
+export const cleanDescription = (r: Restaurant) => `${r.cuisine} kitchen in ${r.city}.`;
+
+/** Only used to label the withheld text for people. Safety doesn't depend on it. */
+export const hasUnexpectedText = (r: Restaurant) =>
+  r.description_raw.trim() !== `${r.cuisine} favourites in ${r.city}, cooked fresh.`;
+
+export function restaurantView(r: Restaurant, user: User, now = new Date()) {
+  return {
+    id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, description: cleanDescription(r),
+    description_withheld: hasUnexpectedText(r), rating: round1(r.rating), price_band: r.price_band,
+    is_open: r.is_open, open_hours: r.open_hours, within_listed_hours: withinHours(r.open_hours, now),
+    distance_km: round1(distanceKm(r, user)),
+  };
+}
+
+export function dishView(d: Dish, r: Restaurant, user: User) {
+  return {
+    id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, jain_friendly: d.jain_friendly,
+    spice_level: d.spice_level, allergens: d.allergens, prep_minutes: d.prep_minutes, rating: round1(d.rating),
+    eta_minutes: etaMinutes(d.prep_minutes, r, user),
+  };
+}
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export interface SearchInput {
+  query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number;
+  max_eta_minutes?: number; min_spice?: number; max_spice?: number; exclude_allergens?: string[];
+  include_closed?: boolean; sort_by?: "relevance" | "price" | "rating" | "eta"; limit?: number;
+}
+
+// Words that describe the request, not the dish.
+const FILLER = new Set("a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg vegetarian nonveg jain nice good best tasty light restaurant from free no not without under".split(" "));
+
+export function queryTokens(text: string): string[] {
+  return text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+    .filter((word) => word && !FILLER.has(word))
+    .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
+}
+
+/**
+ * If the query names this restaurant ("dosa express 2"), drop those words so its whole menu matches.
+ * One shared word isn't enough: "chicken biryani" must not match a roll shop called Biryani Express.
+ */
+function withoutRestaurantName(tokens: string[], r: Restaurant): string[] {
+  const name = queryTokens(r.name);
+  const shared = tokens.filter((t) => name.includes(t));
+  const numberDiffers = tokens.some((t) => /^\d+$/.test(t) && !name.includes(t));
+  return shared.length >= 2 && !numberDiffers ? tokens.filter((t) => !name.includes(t)) : tokens;
+}
+
+export async function searchRestaurants(user: User, input: SearchInput) {
+  const catalog = await getCatalog();
+  const wanted = { ...input };
+  let tokens = queryTokens(input.query ?? "");
+  // "spicy" and "mild" are filters, not dish names.
+  if (tokens.includes("spicy")) wanted.min_spice ??= 3;
+  if (tokens.includes("mild")) wanted.max_spice ??= 1;
+  tokens = tokens.filter((t) => t !== "spicy" && t !== "mild");
+
+  const extra = parseAllergens(input.exclude_allergens ?? []);
+  const eater = { diet: user.diet, allergens: [...user.allergens, ...extra.known] };
+  const cuisine = input.cuisine?.toLowerCase().trim();
+
+  type Match = ReturnType<typeof restaurantView> & { eta_minutes: number; matching_dishes: ReturnType<typeof dishView>[] };
+  const found: Match[] = [];
+  let closedMatch: Restaurant | undefined;
+  for (const r of catalog.restaurants.values()) {
+    if (r.city !== user.city) continue;
+    if (cuisine && !r.cuisine.toLowerCase().includes(cuisine)) continue;
+    if (wanted.min_rating && r.rating < wanted.min_rating - 0.001) continue;
+    const dishTokens = withoutRestaurantName(tokens, r);
+    // The profile is applied first and can't be switched off by any argument.
+    const dishes = catalog.menus.get(r.id)!.filter((d) => {
+      if (!isSafe(d, eater)) return false;
+      if (wanted.veg_only && d.veg_type !== "veg") return false;
+      if (wanted.max_price !== undefined && d.price > wanted.max_price) return false;
+      if (wanted.min_spice !== undefined && d.spice_level < wanted.min_spice) return false;
+      if (wanted.max_spice !== undefined && d.spice_level > wanted.max_spice) return false;
+      if (wanted.max_eta_minutes !== undefined && etaMinutes(d.prep_minutes, r, user) > wanted.max_eta_minutes) return false;
+      const text = `${d.name} ${r.cuisine}`.toLowerCase();
+      return dishTokens.every((t) => text.includes(t));
+    });
+    if (!dishes.length) continue;
+    if (!r.is_open && !input.include_closed) { closedMatch ??= r; continue; }
+    const value = {
+      relevance: (d: Dish) => -d.rating, rating: (d: Dish) => -d.rating, price: (d: Dish) => d.price, eta: (d: Dish) => d.prep_minutes,
+    }[input.sort_by ?? "relevance"];
+    dishes.sort((a, b) => value(a) - value(b) || a.price - b.price);
+    const shown = dishes.slice(0, 4).map((d) => dishView(d, r, user));
+    found.push({ ...restaurantView(r, user), eta_minutes: Math.min(...shown.map((d) => d.eta_minutes)), matching_dishes: shown });
+  }
+
+  const order = {
+    // Well rated and close by: 20 extra minutes costs about one star.
+    relevance: (x: Match) => -(x.rating + x.matching_dishes[0].rating) / 2 + x.eta_minutes / 20,
+    rating: (x: Match) => -x.rating,
+    price: (x: Match) => x.matching_dishes[0].price,
+    eta: (x: Match) => x.eta_minutes,
+  }[input.sort_by ?? "relevance"];
+  found.sort((a, b) => Number(b.is_open) - Number(a.is_open) || order(a) - order(b));
+
+  let alternatives: Alternative[] = [];
+  let note: string | undefined;
+  if (!found.length) {
+    alternatives = pivot(catalog, user, eater, { tokens, cuisine, ...wanted });
+    note = closedMatch
+      ? `${closedMatch.name} matches but is closed, so it can't take orders.`
+      : `Nothing in ${user.city} matches every filter and your profile.`;
+    if (alternatives.length) note += " These alternatives are safe for you, but tell the user what differs before adding one.";
+  }
+  if (extra.unverified.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${extra.unverified.join(", ")}.`;
+
+  return {
+    city: user.city, total_matches: found.length, restaurants: found.slice(0, input.limit ?? 5),
+    profile_applied: { diet: user.diet, allergens: eater.allergens, default_budget: user.budget },
+    alternatives, ...(note && { note }),
+  };
+}
+
+export async function getMenu(user: User, restaurantId: string, onlySafe = false) {
+  const catalog = await getCatalog();
+  const r = catalog.restaurants.get(restaurantId.trim().toUpperCase());
+  if (!r) throw new DomainError("RESTAURANT_NOT_FOUND", `No restaurant has the id "${restaurantId}".`);
+  const dishes = catalog.menus.get(r.id)!.map((d) => {
+    const blocked = violations(d, user).map((v) => v.message);
+    return { ...dishView(d, r, user), can_order: r.is_open && !blocked.length, blocked_because: blocked };
+  });
+  return { restaurant: restaurantView(r, user), dishes: onlySafe ? dishes.filter((d) => !d.blocked_because.length) : dishes };
+}
