@@ -25,11 +25,13 @@ export async function body<T extends z.ZodType>(request: Request, schema: T): Pr
   return parsed.data;
 }
 
+/** Cloud Run appends the real address last. Earlier entries can be faked by the caller. */
+const clientIp = (request: Request) => request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "local";
+
 const hits = new Map<string, { n: number; reset: number }>();
 /** A small per-instance limit. Enough to slow abuse; a shared store would be needed at real scale. */
-export function rateLimit(request: Request, name: string, perMinute: number) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-  const key = `${name}:${ip}`;
+export function rateLimit(request: Request, name: string, perMinute: number, who = clientIp(request)) {
+  const key = `${name}:${who}`;
   const now = Date.now();
   if (hits.size > 5000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
   const hit = hits.get(key);

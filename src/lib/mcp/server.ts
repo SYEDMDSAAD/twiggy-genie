@@ -4,6 +4,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { pool } from "../db";
+import { viewCart } from "../domain/cart";
 import { usualOrder } from "../domain/orders";
 import { DomainError, type User } from "../domain/types";
 import { normaliseArgs, TOOLS } from "./tools";
@@ -12,6 +13,7 @@ const INSTRUCTIONS = `Twiggy delivers food in six Indian cities. Search, add to 
 
 const PROFILE_URI = "twiggy://me/profile";
 const USUAL_URI = "twiggy://me/usual";
+const CART_URI = "twiggy://me/cart";
 const jsonSchema = (schema: z.ZodType, io: "input" | "output") => {
   const { $schema, ...rest } = z.toJSONSchema(schema, { io }) as Record<string, unknown>;
   return rest as { type: "object" };
@@ -65,12 +67,14 @@ export function createMcpServer(user: User, source: "genie" | "external") {
     resources: [
       { uri: PROFILE_URI, name: "profile", title: "Food profile", mimeType: "application/json", description: "Diet, allergies, city and budget" },
       { uri: USUAL_URI, name: "usual", title: "Usual order", mimeType: "application/json", description: "The dish this user orders most" },
+      { uri: CART_URI, name: "cart", title: "Current cart", mimeType: "application/json", description: "What is in the cart now" },
     ],
   }));
   server.setRequestHandler(ReadResourceRequestSchema, async ({ params }) => {
     const data = params.uri === PROFILE_URI
       ? { name: user.name, diet: user.diet, allergens: user.allergens, unverified_allergens: user.unverified_allergens, city: user.city, address: user.address, default_budget: user.budget }
-      : params.uri === USUAL_URI ? { usual: await usualOrder(user) } : undefined;
+      : params.uri === USUAL_URI ? { usual: await usualOrder(user) }
+      : params.uri === CART_URI ? await viewCart(user) : undefined;
     if (!data) throw new McpError(ErrorCode.InvalidParams, `Unknown resource: ${params.uri}`);
     return { contents: [{ uri: params.uri, mimeType: "application/json", text: JSON.stringify(data) }] };
   });

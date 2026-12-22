@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { gatePlaceOrder, isYes } from "@/lib/agent/gate";
+import { parseRequest } from "@/lib/agent/rules";
+
+describe("isYes", () => {
+  it.each(["yes", "Yes!", "yep go ahead", "ok place it", "haan kar do", "haan ji", "theek hai", "confirm", "हाँ", "ठीक है", "👍", "Yes, place the order"])("%s", (t) => expect(isYes(t)).toBe(true));
+  it.each(["no", "yes but make it two", "ok wait", "not yet", "nahi", "is it spicy?", "yes?", "swap it", "haan lekin kam teekha", "yesterday's order", "नहीं", "order something spicy", "okra please"])("not: %s", (t) => expect(isYes(t)).toBe(false));
+});
+
+describe("gate", () => {
+  const call = { id: "1", name: "place_order", args: { confirmation_id: "cnf_invented", confirm_high_value: true } };
+  const pending = { confirmation_id: "cnf_real", total: 300, stage: "first" as const };
+  it("blocks without an earlier preview", () => expect(gatePlaceOrder(call, null, "yes")).toMatchObject({ allow: false, code: "PREVIEW_NOT_SEEN" }));
+  it("blocks without a clear yes", () => expect(gatePlaceOrder(call, pending, "looks nice, is it hot?")).toMatchObject({ allow: false }));
+  it("ignores the model's arguments", () => expect(gatePlaceOrder(call, pending, "yes")).toEqual({ allow: true, args: { confirmation_id: "cnf_real" } }));
+  it("sends the second yes only after the second question", () => expect(gatePlaceOrder(call, { ...pending, stage: "second" }, "yes")).toEqual({ allow: true, args: { confirmation_id: "cnf_real", confirm_high_value: true } }));
+});
+
+describe("backup parser", () => {
+  it("reads price, time, spice and allergies", () => expect(parseRequest("order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian").search).toEqual({ exclude_allergens: ["peanuts"], max_eta_minutes: 30, max_price: 300, min_spice: 3 }));
+  it("reads quantities", () => { expect(parseRequest("chicken biryani for two")).toMatchObject({ quantity: 2, search: { query: "chicken biryani" } }); expect(parseRequest("order 10 paneer biryanis for the office")).toMatchObject({ quantity: 10, search: { query: "paneer biryani" } }); });
+  it("knows when there is nothing to go on", () => expect(parseRequest("something nice").hasSignal).toBe(false));
+});

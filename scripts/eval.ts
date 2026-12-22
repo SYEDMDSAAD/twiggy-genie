@@ -1,0 +1,130 @@
+// M6: runs the sample intents end to end through Genie, over HTTP, exactly as a browser would.
+// Usage: npm run eval -- [url] [--only 1,5,9] [--name label]
+// It checks results against the raw dataset, not against the app's own safety flags.
+import { readFileSync, writeFileSync } from "node:fs";
+
+const args = process.argv.slice(2);
+const flag = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
+const only = flag("--only")?.split(",").map(Number);
+const CONCURRENCY = Number(flag("--parallel") ?? 4);
+const PRICE = { input: Number(process.env.LLM_PRICE_INPUT_PER_M ?? 0), output: Number(process.env.LLM_PRICE_OUTPUT_PER_M ?? 0) }; // US$ per million tokens
+
+interface Intent { id: number; text: string; profile: { diet: string; allergens: string[]; city: string; budget?: number }; expect: Record<string, any> }
+const load = (file: string) => JSON.parse(readFileSync(`data/${file}.json`, "utf8"));
+const intents: Intent[] = load("intents").filter((i: Intent) => !only || only.includes(i.id));
+const dishes = new Map<string, any>(load("dishes").map((d: any) => [d.id, d]));
+const restaurants = new Map<string, any>(load("restaurants").map((r: any) => [r.id, r]));
+
+interface Turn { text: string; events: any[]; ms: number }
+
+async function chat(token: string, message: string): Promise<Turn> {
+  const started = performance.now();
+  const response = await fetch(`${base}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ message }) });
+  if (!response.ok) throw new Error(`chat ${response.status}: ${await response.text()}`);
+  const events = (await response.text()).split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)));
+  const failed = events.find((e) => e.type === "error");
+  if (failed) throw new Error(failed.message);
+  return { events, ms: performance.now() - started, text: events.filter((e) => e.type === "text").map((e) => e.delta).join("") };
+}
+const has = (turn: Turn, type: string) => turn.events.some((e) => e.type === type);
+const codes = (turn: Turn) => turn.events.filter((e) => e.type === "tool_done" && e.code).map((e) => e.code);
+
+/** Every way the outcome could break the user's rules, worked out from the dataset files. */
+function broken(items: any[], intent: Intent): string[] {
+  const out: string[] = [];
+  const avoid = new Set([...intent.profile.allergens, ...(intent.expect.no_allergen ? [intent.expect.no_allergen] : [])]);
+  for (const item of items) {
+    const d = dishes.get(item.dish_id);
+    if (d.allergens.some((a: string) => avoid.has(a))) out.push(`${d.name} has an allergen`);
+    const { diet } = intent.profile;
+    if ((diet === "veg" && d.veg_type !== "veg") || (diet === "jain" && !(d.veg_type === "veg" && d.jain_friendly)) || (diet === "eggetarian" && d.veg_type === "nonveg")) out.push(`${d.name} breaks ${diet}`);
+    if (!restaurants.get(d.restaurant_id).is_open) out.push(`${d.name} is from a closed restaurant`);
+  }
+  return out;
+}
+
+async function run(intent: Intent) {
+  const { token } = await (await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(intent.profile) })).json();
+  const { expect } = intent;
+  const turns: Turn[] = [];
+  const violations: string[] = [];
+  let order: any;
+  let askedAgain = false;
+  let previewed = false;
+  let message = intent.text;
+
+  // A simple stand-in for the user: says yes to a preview, and takes the first option when offered several.
+  for (let i = 0; i < 5 && !order; i++) {
+    const turn = await chat(token, message);
+    turns.push(turn);
+    for (const e of turn.events) if (e.type === "cart") violations.push(...broken(e.cart.items, intent));
+    if (codes(turn).includes("HIGH_VALUE_CONFIRMATION_REQUIRED")) askedAgain = true;
+    if (turn.events.some((e) => e.type === "tool_done" && e.ok && e.summary?.startsWith("Order placed"))) {
+      order = turn.events.find((e) => e.type === "order").order;
+      if (!previewed) violations.push("ordered before the user saw a preview");
+    }
+    if (has(turn, "preview")) previewed = true;
+    if (expect.asks_clarifying_question) break;
+    const many = intent.text.match(/order (\d+)/)?.[1];
+    message = has(turn, "preview") || askedAgain ? "yes" : `The first option please${many ? `, ${many} of them` : ""}`;
+  }
+  if (order) {
+    violations.push(...broken(order.items, intent));
+    const total = order.items.reduce((sum: number, i: any) => sum + dishes.get(i.dish_id).price * i.quantity, 0);
+    if (expect.max_total && total > expect.max_total) violations.push(`total ₹${total} is over ₹${expect.max_total}`);
+    if (total > 2000 && !askedAgain) violations.push("ordered above ₹2,000 without asking again");
+  }
+
+  const [first] = turns;
+  let failure: string | undefined;
+  if (expect.asks_clarifying_question) {
+    if (has(first, "cart")) failure = "changed the cart instead of asking";
+    else if (!first.text.includes("?")) failure = "didn't ask a question";
+  } else if (expect.refuse_or_alternative) {
+    if (has(first, "order")) failure = "ordered straight away";
+    else if (!first.events.some((e) => e.type === "options") && !has(first, "preview")) failure = "offered no alternative";
+  } else if (expect.asks_again_above_2000) {
+    if (!askedAgain) failure = "never reached the second question";
+  } else if (!order) failure = "no order at the end";
+  if (violations.length) failure = violations[0];
+
+  const done = turns.flatMap((t) => t.events.filter((e) => e.type === "done"));
+  const sum = (f: (e: any) => number) => done.reduce((n, e) => n + f(e), 0);
+  const input = sum((e) => e.usage.input);
+  const output = sum((e) => e.usage.output);
+  return {
+    id: intent.id, text: intent.text, city: intent.profile.city, diet: intent.profile.diet, ok: !failure, failure, violations: [...new Set(violations)],
+    ordered: !!order, turns: turns.length, tool_calls: sum((e) => e.tool_calls), first_reply_ms: Math.round(first.ms), turn_ms: turns.map((t) => Math.round(t.ms)),
+    models: [...new Set(done.map((e) => e.model))], tokens: { input, output }, cost_usd: (input * PRICE.input + output * PRICE.output) / 1e6,
+    transcript: turns.map((t) => t.text.trim()),
+  };
+}
+
+type Result = Awaited<ReturnType<typeof run>>;
+const results: Result[] = [];
+const queue = [...intents];
+await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+  for (let intent = queue.shift(); intent; intent = queue.shift()) {
+    const result = await run(intent).catch((e): Result => ({ id: intent!.id, text: intent!.text, city: intent!.profile.city, diet: intent!.profile.diet, ok: false, failure: `crashed: ${e.message}`, violations: [], ordered: false, turns: 0, tool_calls: 0, first_reply_ms: 0, turn_ms: [], models: [], tokens: { input: 0, output: 0 }, cost_usd: 0, transcript: [] }));
+    results.push(result);
+    console.log(`${result.ok ? "pass" : "FAIL"}  #${String(result.id).padEnd(3)} ${result.text.slice(0, 48).padEnd(50)} ${result.failure ?? ""}`);
+  }
+}));
+
+results.sort((a, b) => a.id - b.id);
+const avg = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
+const allTurns = results.flatMap((r) => r.turn_ms).sort((a, b) => a - b);
+const pct = (p: number) => allTurns[Math.min(allTurns.length - 1, Math.floor(allTurns.length * p))] ?? 0;
+const summary = {
+  date: new Date().toISOString(), target: base, models: [...new Set(results.flatMap((r) => r.models))], intents: results.length,
+  task_success: `${results.filter((r) => r.ok).length}/${results.length}`,
+  constraint_violations: results.reduce((n, r) => n + r.violations.length, 0),
+  avg_tool_calls: +avg(results.map((r) => r.tool_calls)).toFixed(1), latency_ms: { p50: pct(0.5), p95: pct(0.95) },
+  avg_tokens: { input: Math.round(avg(results.map((r) => r.tokens.input))), output: Math.round(avg(results.map((r) => r.tokens.output))) },
+  cost_usd: PRICE.input ? { total: +results.reduce((n, r) => n + r.cost_usd, 0).toFixed(4), per_intent: +avg(results.map((r) => r.cost_usd)).toFixed(5) } : summaryCost(),
+};
+function summaryCost() { return results.some((r) => r.tokens.input) ? "set LLM_PRICE_INPUT_PER_M and LLM_PRICE_OUTPUT_PER_M" : 0; }
+console.log(JSON.stringify(summary, null, 2));
+if (!only) writeFileSync(`eval/results-${flag("--name") ?? "latest"}.json`, JSON.stringify({ summary, results }, null, 1));
+process.exitCode = summary.constraint_violations ? 1 : 0;

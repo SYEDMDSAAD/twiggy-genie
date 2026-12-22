@@ -1,0 +1,172 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { pool, row } from "../db";
+import type { User } from "../domain/types";
+import { gatePlaceOrder } from "./gate";
+import { geminiModel } from "./gemini";
+import { getMoment } from "./moment";
+import { rulesModel } from "./rules";
+import type { Context, Message, Model, Pending, Reply, TurnEvent } from "./types";
+
+const MAX_STEPS = 8;
+const HISTORY_LIMIT = 40;
+
+/** Tried in order. The rules parser is always last, so a turn never ends without an answer. */
+function models(): Model[] {
+  if (process.env.LLM_PROVIDER !== "gemini") return [rulesModel];
+  // A daily ceiling, so a busy day or a bot can't spend the whole budget. Counted per server instance.
+  const day = new Date().toISOString().slice(0, 10);
+  if (spend.day !== day) spend = { day, turns: 0 };
+  if (++spend.turns > Number(process.env.LLM_DAILY_TURNS ?? 1500)) return [rulesModel];
+  const names = [process.env.LLM_MODEL, process.env.LLM_FALLBACK_MODEL].filter((n): n is string => !!n);
+  return [...names.map(geminiModel), rulesModel];
+}
+
+let spend = { day: "", turns: 0 };
+
+interface Conversation { history: Message[]; timeline: any[]; pending: Pending | null }
+
+export async function loadConversation(userId: string): Promise<Conversation> {
+  return (await row<Conversation>(pool, "SELECT history, timeline, pending FROM conversations WHERE user_id = $1", [userId])) ?? { history: [], timeline: [], pending: null };
+}
+export const clearConversation = (userId: string) => pool.query("DELETE FROM conversations WHERE user_id = $1", [userId]);
+
+/** One user message in, a stream of events out. Genie reaches Twiggy only through /mcp, like any outside assistant. */
+export async function runTurn({ user, token, message, emit, signal }: {
+  user: User; token: string; message: string; emit: (event: TurnEvent) => void; signal?: AbortSignal;
+}) {
+  const started = performance.now();
+  const conversation = await loadConversation(user.id);
+  const mcp = new Client({ name: "genie", version: "1.0.0" });
+  await mcp.connect(new StreamableHTTPClientTransport(new URL(`${process.env.INTERNAL_URL ?? `http://127.0.0.1:${process.env.PORT ?? 3000}`}/mcp`), {
+    requestInit: { headers: { Authorization: `Bearer ${token}`, "X-Twiggy-Client": "genie" } },
+  }));
+
+  try {
+    const read = async (uri: string) => JSON.parse((await mcp.readResource({ uri })).contents.map((c) => ("text" in c ? c.text : "")).join(""));
+    const [{ tools }, profile, { usual }, cart, moment] = await Promise.all([
+      mcp.listTools(), read("twiggy://me/profile"), read("twiggy://me/usual"), read("twiggy://me/cart"), getMoment(user.city),
+    ]);
+    const context: Context = { profile, usual, cart, moment, pending: conversation.pending };
+    const history: Message[] = [...conversation.history, { role: "user", text: message }];
+
+    const answered = conversation.pending;       // the preview this message may be replying to
+    let pending: Pending | null = answered;      // what will be waiting when the turn ends
+    const usage = { input: 0, output: 0 };
+    const shown: any = { kind: "genie", text: "", tools: [] };
+    let queue = models();
+    let text = "";
+
+    const send = (event: TurnEvent) => {
+      if (event.type === "text") shown.text += event.delta;
+      if (event.type === "tool") shown.tools.push({ id: event.id, name: event.name, args: event.args });
+      if (event.type === "tool_done") Object.assign(shown.tools.find((x: any) => x.id === event.id), { ok: event.ok, code: event.code, ms: event.ms, summary: event.summary });
+      if (event.type === "preview") { shown.preview = event.preview; delete shown.options; }
+      if (event.type === "order") shown.order = event.order;
+      if (event.type === "options") shown.options = { kind: event.kind, items: event.items };
+      emit(event);
+    };
+
+    let used = queue[0].name;
+    for (let step = 0; step < MAX_STEPS; step++) {
+      let reply: Reply | undefined;
+      while (!reply) {
+        let streamed = false;
+        try {
+          reply = await queue[0].generate({ context, history, tools: tools as any, signal, onText: (delta) => { streamed = true; send({ type: "text", delta }); } });
+        } catch (error) {
+          if (signal?.aborted || queue.length === 1) throw error;
+          console.error(`Model ${queue[0].name} failed, trying ${queue[1].name}:`, error instanceof Error ? error.message.slice(0, 300) : error);
+          if (streamed) send({ type: "text", delta: "\n\n" });
+          queue = queue.slice(1); // stay on the backup for the rest of this turn
+        }
+      }
+      used = reply.model;
+      usage.input += reply.usage.input;
+      usage.output += reply.usage.output;
+      text = reply.text;
+      history.push({ role: "assistant", text: reply.text, calls: reply.calls, raw: reply.raw });
+      if (!reply.calls.length) break;
+
+      // One at a time, because each step can change the cart.
+      for (const call of reply.calls) {
+        const began = performance.now();
+        let args = Object.fromEntries(Object.entries(call.args).filter(([, v]) => v !== undefined));
+        send({ type: "tool", id: call.id, name: call.name, args });
+        let ok = false;
+        let data: any;
+        const gate = call.name === "place_order" ? gatePlaceOrder(call, answered, message) : undefined;
+        if (gate && !gate.allow) data = { code: gate.code, message: gate.message };
+        else {
+          if (gate?.allow) args = gate.args;
+          const result = await mcp.callTool({ name: call.name, arguments: args });
+          const body = JSON.parse((result.content as { text: string }[])[0].text);
+          ok = !result.isError;
+          data = ok ? body : body.error;
+        }
+
+        if (ok && call.name === "add_to_cart") { pending = null; send({ type: "cart", cart: data }); }
+        if (ok && call.name === "preview_order") {
+          pending = { confirmation_id: data.confirmation_id, total: data.total, stage: "first" };
+          send({ type: "cart", cart: data });
+          send({ type: "preview", preview: data });
+        }
+        if (ok && call.name === "place_order") {
+          pending = null;
+          send({ type: "cart", cart: { restaurant: null, items: [], item_count: 0, total: 0, eta_minutes: null, default_budget: user.budget, over_budget_by: 0 } });
+        }
+        if (ok && ["place_order", "track_order", "cancel_order"].includes(call.name)) send({ type: "order", order: data });
+        if (data.code === "HIGH_VALUE_CONFIRMATION_REQUIRED" && pending) pending = { ...pending, stage: "second" };
+        const alternatives = ok ? data.alternatives : data.details?.alternatives;
+        if (alternatives?.length) send({ type: "options", kind: "alternatives", items: alternatives });
+        else if (ok && call.name === "search_restaurants") send({ type: "options", kind: "matches", items: topMatches(data) });
+
+        send({ type: "tool_done", id: call.id, ok, code: data.code, ms: Math.round(performance.now() - began), summary: summarise(call.name, ok, data) });
+        history.push({ role: "tool", id: call.id, name: call.name, ok, data: call.name === "search_restaurants" && ok ? compactSearch(data) : data });
+      }
+    }
+    if (!text) send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
+
+    const cut = trimStart(history);
+    await pool.query(
+      `INSERT INTO conversations (user_id, turn, history, timeline, pending) VALUES ($1, 1, $2, $3, $4)
+       ON CONFLICT (user_id) DO UPDATE SET turn = conversations.turn + 1, history = $2, timeline = $3, pending = $4, updated_at = now()`,
+      [user.id, JSON.stringify(history.slice(cut)), JSON.stringify([...conversation.timeline, { kind: "user", text: message }, shown].slice(-60)), pending && JSON.stringify(pending)]);
+    emit({ type: "done", model: used, usage, tool_calls: shown.tools.length, ms: Math.round(performance.now() - started) });
+  } finally {
+    await mcp.close().catch(() => {});
+  }
+}
+
+/** Keep recent history, and always start at a user message so no tool result loses its call. */
+function trimStart(history: Message[]): number {
+  if (history.length <= HISTORY_LIMIT) return 0;
+  const next = history.findIndex((m, i) => i >= history.length - HISTORY_LIMIT && m.role === "user");
+  return next === -1 ? history.findLastIndex((m) => m.role === "user") : next;
+}
+
+const topMatches = (d: any) => d.restaurants.slice(0, 3).map((r: any) => {
+  const x = r.matching_dishes[0];
+  return { kind: "match", dish_id: x.id, dish_name: x.name, restaurant_id: r.id, restaurant_name: r.name, price: x.price, spice_level: x.spice_level, eta_minutes: x.eta_minutes, trade_offs: [] };
+});
+
+/** The model needs ids and facts, not every field. This cuts the tokens for a search by about half. */
+const compactSearch = (d: any) => ({
+  total_matches: d.total_matches, note: d.note, alternatives: d.alternatives,
+  restaurants: d.restaurants.map((r: any) => ({
+    id: r.id, name: r.name, cuisine: r.cuisine, rating: r.rating, is_open: r.is_open,
+    matching_dishes: r.matching_dishes.map((x: any) => ({ id: x.id, name: x.name, price: x.price, spice_level: x.spice_level, eta_minutes: x.eta_minutes, allergens: x.allergens })),
+  })),
+});
+
+function summarise(name: string, ok: boolean, d: any): string {
+  if (!ok) return d.message;
+  switch (name) {
+    case "search_restaurants": return d.restaurants.length ? `${d.total_matches} restaurants match` : `No match, ${d.alternatives.length} safe alternatives`;
+    case "get_menu": return `${d.dishes.filter((x: any) => x.can_order).length} of ${d.dishes.length} dishes are safe for you`;
+    case "add_to_cart": case "view_cart": return d.item_count ? `${d.item_count} in cart, ₹${d.total}` : "Cart is empty";
+    case "preview_order": return `₹${d.total}, waiting for your yes`;
+    case "place_order": return `Order placed, ₹${d.total}`;
+    default: return d.status?.replaceAll("_", " ").toLowerCase() ?? "Done";
+  }
+}
