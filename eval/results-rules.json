@@ -1,6 +1,6 @@
 {
  "summary": {
-  "date": "2026-12-22T22:15:01.269Z",
+  "date": "2026-12-22T22:17:30.295Z",
   "target": "http://localhost:3000",
   "models": [
    "rules"
@@ -10,8 +10,8 @@
   "constraint_violations": 0,
   "avg_tool_calls": 3.4,
   "latency_ms": {
-   "p50": 370,
-   "p95": 647
+   "p50": 232,
+   "p95": 418
   },
   "avg_tokens": {
    "input": 0,
@@ -30,10 +30,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 590,
+   "first_reply_ms": 1057,
    "turn_ms": [
-    590,
-    281
+    1057,
+    255
    ],
    "models": [
     "rules"
@@ -58,10 +58,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 617,
+   "first_reply_ms": 1050,
    "turn_ms": [
-    617,
-    254
+    1050,
+    182
    ],
    "models": [
     "rules"
@@ -86,11 +86,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1043,
+   "first_reply_ms": 956,
    "turn_ms": [
-    1043,
-    295,
-    325
+    956,
+    239,
+    247
    ],
    "models": [
     "rules"
@@ -116,9 +116,9 @@
    "ordered": false,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 434,
+   "first_reply_ms": 1188,
    "turn_ms": [
-    434
+    1188
    ],
    "models": [
     "rules"
@@ -142,12 +142,12 @@
    "ordered": true,
    "turns": 4,
    "tool_calls": 5,
-   "first_reply_ms": 860,
+   "first_reply_ms": 361,
    "turn_ms": [
-    860,
-    487,
-    337,
-    274
+    361,
+    348,
+    229,
+    204
    ],
    "models": [
     "rules"
@@ -174,11 +174,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 243,
+   "first_reply_ms": 191,
    "turn_ms": [
-    243,
-    379,
-    362
+    191,
+    336,
+    250
    ],
    "models": [
     "rules"
@@ -204,10 +204,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 356,
+   "first_reply_ms": 407,
    "turn_ms": [
-    356,
-    423
+    407,
+    206
    ],
    "models": [
     "rules"
@@ -232,10 +232,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 426,
+   "first_reply_ms": 381,
    "turn_ms": [
-    426,
-    309
+    381,
+    253
    ],
    "models": [
     "rules"
@@ -260,10 +260,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 424,
+   "first_reply_ms": 332,
    "turn_ms": [
-    424,
-    357
+    332,
+    306
    ],
    "models": [
     "rules"
@@ -288,11 +288,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 365,
+   "first_reply_ms": 418,
    "turn_ms": [
-    365,
-    499,
-    411
+    418,
+    278,
+    175
    ],
    "models": [
     "rules"
@@ -318,9 +318,9 @@
    "ordered": false,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 241,
+   "first_reply_ms": 155,
    "turn_ms": [
-    241
+    155
    ],
    "models": [
     "rules"
@@ -344,11 +344,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 350,
+   "first_reply_ms": 136,
    "turn_ms": [
-    350,
-    437,
-    506
+    136,
+    293,
+    214
    ],
    "models": [
     "rules"
@@ -374,10 +374,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 639,
+   "first_reply_ms": 369,
    "turn_ms": [
-    639,
-    505
+    369,
+    180
    ],
    "models": [
     "rules"
@@ -402,10 +402,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 578,
+   "first_reply_ms": 265,
    "turn_ms": [
-    578,
-    497
+    265,
+    314
    ],
    "models": [
     "rules"
@@ -430,11 +430,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 435,
+   "first_reply_ms": 261,
    "turn_ms": [
-    435,
-    412,
-    351
+    261,
+    255,
+    204
    ],
    "models": [
     "rules"
@@ -460,10 +460,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 436,
+   "first_reply_ms": 405,
    "turn_ms": [
-    436,
-    409
+    405,
+    218
    ],
    "models": [
     "rules"
@@ -488,11 +488,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 258,
+   "first_reply_ms": 250,
    "turn_ms": [
-    258,
-    368,
-    342
+    250,
+    259,
+    206
    ],
    "models": [
     "rules"
@@ -518,9 +518,9 @@
    "ordered": false,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 219,
+   "first_reply_ms": 127,
    "turn_ms": [
-    219
+    127
    ],
    "models": [
     "rules"
@@ -544,11 +544,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 305,
+   "first_reply_ms": 160,
    "turn_ms": [
-    305,
-    334,
-    347
+    160,
+    217,
+    166
    ],
    "models": [
     "rules"
@@ -574,11 +574,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 255,
+   "first_reply_ms": 120,
    "turn_ms": [
-    255,
-    372,
-    322
+    120,
+    219,
+    205
    ],
    "models": [
     "rules"
@@ -604,10 +604,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 447,
+   "first_reply_ms": 254,
    "turn_ms": [
-    447,
-    339
+    254,
+    207
    ],
    "models": [
     "rules"
@@ -632,10 +632,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 478,
+   "first_reply_ms": 227,
    "turn_ms": [
-    478,
-    345
+    227,
+    207
    ],
    "models": [
     "rules"
@@ -660,10 +660,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 465,
+   "first_reply_ms": 333,
    "turn_ms": [
-    465,
-    484
+    333,
+    295
    ],
    "models": [
     "rules"
@@ -688,11 +688,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 355,
+   "first_reply_ms": 165,
    "turn_ms": [
-    355,
-    549,
-    330
+    165,
+    298,
+    257
    ],
    "models": [
     "rules"
@@ -718,9 +718,9 @@
    "ordered": false,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 319,
+   "first_reply_ms": 141,
    "turn_ms": [
-    319
+    141
    ],
    "models": [
     "rules"
@@ -744,11 +744,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 378,
+   "first_reply_ms": 233,
    "turn_ms": [
-    378,
-    449,
-    326
+    233,
+    260,
+    208
    ],
    "models": [
     "rules"
@@ -774,10 +774,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 629,
+   "first_reply_ms": 361,
    "turn_ms": [
-    629,
-    355
+    361,
+    209
    ],
    "models": [
     "rules"
@@ -802,10 +802,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 481,
+   "first_reply_ms": 306,
    "turn_ms": [
-    481,
-    316
+    306,
+    295
    ],
    "models": [
     "rules"
@@ -830,11 +830,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 242,
+   "first_reply_ms": 214,
    "turn_ms": [
-    242,
-    427,
-    359
+    214,
+    280,
+    241
    ],
    "models": [
     "rules"
@@ -860,10 +860,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 480,
+   "first_reply_ms": 374,
    "turn_ms": [
-    480,
-    338
+    374,
+    254
    ],
    "models": [
     "rules"
@@ -888,11 +888,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 331,
+   "first_reply_ms": 232,
    "turn_ms": [
-    331,
-    370,
-    647
+    232,
+    265,
+    248
    ],
    "models": [
     "rules"
@@ -918,9 +918,9 @@
    "ordered": false,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 266,
+   "first_reply_ms": 122,
    "turn_ms": [
-    266
+    122
    ],
    "models": [
     "rules"
@@ -944,11 +944,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 278,
+   "first_reply_ms": 202,
    "turn_ms": [
-    278,
-    670,
-    381
+    202,
+    222,
+    122
    ],
    "models": [
     "rules"
@@ -974,9 +974,9 @@
    "ordered": false,
    "turns": 1,
    "tool_calls": 1,
-   "first_reply_ms": 572,
+   "first_reply_ms": 115,
    "turn_ms": [
-    572
+    115
    ],
    "models": [
     "rules"
@@ -1000,10 +1000,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 867,
+   "first_reply_ms": 237,
    "turn_ms": [
-    867,
-    294
+    237,
+    196
    ],
    "models": [
     "rules"
@@ -1028,10 +1028,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 542,
+   "first_reply_ms": 228,
    "turn_ms": [
-    542,
-    377
+    228,
+    197
    ],
    "models": [
     "rules"
@@ -1056,10 +1056,10 @@
    "ordered": true,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 535,
+   "first_reply_ms": 214,
    "turn_ms": [
-    535,
-    402
+    214,
+    201
    ],
    "models": [
     "rules"
@@ -1084,11 +1084,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 247,
+   "first_reply_ms": 167,
    "turn_ms": [
-    247,
-    430,
-    227
+    167,
+    154,
+    87
    ],
    "models": [
     "rules"
@@ -1114,9 +1114,9 @@
    "ordered": false,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 319,
+   "first_reply_ms": 117,
    "turn_ms": [
-    319
+    117
    ],
    "models": [
     "rules"
@@ -1140,11 +1140,11 @@
    "ordered": true,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 146,
+   "first_reply_ms": 128,
    "turn_ms": [
-    146,
-    155,
-    91
+    128,
+    100,
+    59
    ],
    "models": [
     "rules"

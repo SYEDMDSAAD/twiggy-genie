@@ -1,0 +1,27 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: twiggy, POSTGRES_PASSWORD: twiggy_local_only, POSTGRES_DB: twiggy }
+        ports: ["5434:5432"]
+        options: --health-cmd "pg_isready -U twiggy" --health-interval 2s --health-retries 20
+    env: { LLM_PROVIDER: rules, DATABASE_URL: "postgres://twiggy:twiggy_local_only@localhost:5434/twiggy" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run db:setup
+      - run: npm test
+      - run: npm run build
+      - name: MCP client check and all 40 intents, with the rules parser
+        run: |
+          npm start &
+          timeout 60 sh -c 'until curl -sf localhost:3000/api/health; do sleep 1; done'
+          npm run mcp:smoke
+          npm run eval

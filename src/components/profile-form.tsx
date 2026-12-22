@@ -16,8 +16,8 @@ export function readProfile(form: HTMLFormElement) {
   return { name: text("name") || undefined, diet: text("diet"), allergens: data.getAll("allergens").map(String), city: text("city"), area: text("area"), address: text("address"), budget: Number(text("budget")) || 500 };
 }
 
-export function ProfileFields({ cities, profile, short }: { cities: Cities; profile?: Profile; short?: boolean }) {
-  const [city, setCity] = useState(profile?.city ?? "Bengaluru");
+export function ProfileFields({ cities, profile, initialCity, short }: { cities: Cities; profile?: Profile; initialCity?: string; short?: boolean }) {
+  const [city, setCity] = useState(profile?.city ?? initialCity ?? "Bengaluru");
   const area = cities[city].find((a) => profile?.address.includes(a));
   return (
     <div className="grid gap-4">

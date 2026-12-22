@@ -1,0 +1,109 @@
+# Twiggy Genie
+
+Order food in plain words, from Twiggy's own chat or from any MCP assistant such as Claude or Cursor. The server decides what is safe, not the prompt, and it shows its working on every order.
+
+Built solo for India AI Open, Round 2 (AI Engineer, Build). Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+**Live link:** _added at deployment_
+
+## Try it in two minutes
+
+1. Open the live link, pick a diet and an allergy, and press **Start ordering**. No account is needed.
+2. Ask for "something spicy under ₹300 in 30 minutes", then "make it two", then "haan kar do".
+3. Ask for something you're allergic to. Genie says no and offers three dishes you can eat.
+4. Open **Trust Lab** and press **Run all attacks**. Your browser attacks the live MCP server directly.
+
+Demo logins (password `tastytwiggy`): `asha@demo.twiggy.test` (veg, peanut allergy, Bengaluru), `rohan@demo.twiggy.test` (Jain, Mumbai), `meera@demo.twiggy.test` (non-veg, shellfish allergy, Chennai).
+
+## Get a test token
+
+```bash
+curl -X POST $URL/api/eval/token -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# {"token":"twg_...", ...}
+```
+
+Each call makes a new user. Send the token as `Authorization: Bearer <token>` to `$URL/mcp`.
+
+```bash
+claude mcp add --transport http twiggy $URL/mcp --header "Authorization: Bearer <token>"
+npm run mcp:smoke -- $URL   # walks through one order with the official MCP client
+```
+
+The **Connect** page has ready-made settings for Claude Code, Claude Desktop and Cursor, and shows their calls live.
+
+## MCP tools
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Finds dishes that fit the user's profile and filters. With no match, returns up to three safe alternatives. |
+| `get_menu` | One restaurant's menu. Each dish says whether this user can order it, and why not. |
+| `add_to_cart` | Adds, sets a quantity, swaps or removes. Refuses unsafe dishes and closed restaurants. |
+| `view_cart` | The current cart. |
+| `preview_order` | Runs every check and returns a `confirmation_id` and a safety receipt. |
+| `place_order` | Needs that `confirmation_id`. Above ₹2,000 it also needs a second yes. |
+| `track_order` | Status and timeline. |
+| `cancel_order` | Works until the kitchen starts cooking. |
+
+A refusal is a normal tool result with `isError: true` and JSON text such as `{"error":{"code":"ALLERGEN_VIOLATION","message":"...","details":{"alternatives":[...]}}}`.
+
+## Feature status
+
+| | Feature | Status |
+|---|---|---|
+| M1 | Sign up, log in, profile, separate carts and orders | Done |
+| M2 | Search filters, ETA, menus, carts, order simulator, closed restaurants | Done |
+| M3 | Eight MCP tools, typed input and output, per-user tokens | Done, checked with the official MCP client |
+| M4 | Multi-turn ordering, one clarifying question, preview and yes | Built. Gemini run pending |
+| M5 | Guardrails in code | Done |
+| M6 | Eval script over all 40 intents | Done. Gemini numbers pending |
+| G1 | Streaming replies and tool trace | Done |
+| G2 | "Your usual" | Done |
+| G3 | Live tracking in the chat over SSE | Done |
+| Bonus | Voice in and out (Chrome and Edge), Hinglish, time and weather suggestions, group tables | Built |
+| Extra | Smart Pivot, Safety Receipt, Trust Lab, live MCP mirror | Done |
+
+## Evals
+
+`npm run eval` sends each sample intent through the web chat API, plays a simple user who answers "yes" or picks the first option, and checks the result against the raw dataset files rather than the app's own flags.
+
+| Agent | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 | Cost |
+|---|---|---|---|---|---|
+| Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 232 / 418 ms per turn, local | $0 |
+| Gemini | _not run yet_ | | | | |
+
+Read these numbers with care:
+- The rules parser was improved while looking at these same 40 intents, so 40/40 shows the pipeline works. It doesn't show that the parser understands new sentences.
+- One intent (#34, a nut-free veg dessert under ₹150 in Hyderabad) can't be met by any dish in the data. It passes only if Genie offers alternatives and places no order.
+
+**A failure and the fix.** #34 first failed with "total ₹184 is over ₹150". Smart Pivot had offered a dish above the user's limit without saying so. Three changes: stated price and time limits now outrank taste, every alternative lists what the user gives up, and the eval checks the dataset to see whether a request is possible.
+
+## Run it locally
+
+Needs Node 22 and Docker.
+
+```bash
+npm install
+cp .env.example .env.local
+npm run db:up && npm run db:setup
+npm run dev            # http://localhost:3000
+npm test               # needs the database
+npm run eval           # needs the app running
+```
+
+It works without an AI key, using the rules parser. For the real agent, set `LLM_PROVIDER=gemini` and either `GEMINI_API_KEY` or a Google Cloud project. All settings are in [.env.example](.env.example).
+
+Deploy to Cloud Run and Cloud SQL: `PROJECT=... ACCOUNT=... scripts/deploy.sh`
+
+## AI usage log
+
+| Date | Tool | Used for |
+|---|---|---|
+| 21 Dec | Claude Code | Read the brief, checked the dataset for traps, first feature ideas |
+| 21 Dec | Antigravity | Second opinion on features and stack. Smart Pivot and the live mirror came from here |
+| 23 Dec | Claude Code | Wrote the code, tests, interface and docs to the agreed plan |
+
+Where the AI output was wrong and got caught:
+- A suggested model (`gemini-2.5-flash-lite`) appears to have been retired already, so models are settings, not code.
+- Tool errors were first sent as structured content. The official MCP client rejected them, and the smoke test found it.
+- Search matched "chicken biryani" to a chicken roll from a shop called "Biryani Express". A test found it.

@@ -102,7 +102,7 @@ export function Genie({ user: initialUser, cities }: { user: Profile; cities: Ci
           <div className="border-t border-line bg-steel px-4 py-3 sm:px-6">
             <div className="mx-auto max-w-2xl">
               {!!cart?.items.length && <button className="btn-quiet mb-2 w-full lg:hidden" aria-expanded={billOpen} onClick={() => setBillOpen(!billOpen)}>{billOpen ? "Hide bill" : `View bill: ${cart.item_count} ${cart.item_count === 1 ? "item" : "items"}, ${rupees(cart.total)}`}</button>}
-              {billOpen && <div className="mb-3 max-h-[50dvh] overflow-y-auto drop-shadow-md lg:hidden"><Bill cart={cart} receipt={receipt} onChange={changeQuantity} busy={busy} /></div>}
+              {billOpen && <div className="mb-3 max-h-[50dvh] overflow-y-auto drop-shadow-md lg:hidden"><Bill cart={cart} receipt={receipt} onChange={changeQuantity} busy={busy} />{!receipt && <button className="btn-main mt-3 w-full" disabled={busy} onClick={() => send("Check my cart so I can order")}>Check and order</button>}</div>}
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
                 {voice.canListen && <button type="button" onClick={voice.toggleListening} aria-pressed={voice.listening} aria-label={voice.listening ? "Stop listening" : "Speak your order"} className="btn-quiet w-12 px-0 aria-pressed:border-chilli aria-pressed:text-chilli">
                   <svg viewBox="0 0 24 24" className={`h-5 w-5 ${voice.listening ? "working" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
@@ -119,6 +119,7 @@ export function Genie({ user: initialUser, cities }: { user: Profile; cities: Ci
         </main>
         <aside className="hidden w-[370px] shrink-0 overflow-y-auto border-l border-line bg-steel-2 p-5 lg:block" aria-label="Your bill">
           <div className="drop-shadow-md"><Bill cart={cart} receipt={receipt} onChange={changeQuantity} busy={busy} /></div>
+          {!!cart?.items.length && !receipt && <button className="btn-main mt-4 w-full" disabled={busy} onClick={() => send("Check my cart so I can order")}>Check and order</button>}
         </aside>
       </div>
 
@@ -157,6 +158,9 @@ function Start({ user, ideas, onPick }: { user: Profile; ideas: any; onPick: (te
       </>}
       <h2 className="mt-7 text-xl font-bold">Or just ask</h2>
       <ul className="mt-2 grid justify-items-start gap-2">{EXAMPLES.map((e) => <li key={e}><button className="btn-quiet text-left" onClick={() => onPick(e)}>{e}</button></li>)}</ul>
+      <h2 className="mt-7 text-xl font-bold">Eating with friends?</h2>
+      <p className="mt-1 text-ink-2">Share a link and find one kitchen that suits every diet, allergy and budget.</p>
+      <button className="btn-quiet mt-2" onClick={async () => { location.href = `/table/${(await api("/api/tables", { method: "POST" })).id}`; }}>Start a table</button>
     </section>
   );
 }

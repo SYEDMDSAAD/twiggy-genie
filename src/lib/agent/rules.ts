@@ -66,6 +66,7 @@ function decide(c: Context, text: string, steps: Message[], earlier: Message[]):
   if (c.pending && isYes(text)) return call("place_order", { confirmation_id: c.pending.confirmation_id });
   if (/\bcancel\b/.test(t)) return call("track_order");
   if (/\b(track|where is|where's|status|kahan|kaha)\b/.test(t)) return call("track_order");
+  if (/\b(check ?out|check my cart|preview)\b/.test(t)) return c.cart.items.length ? call("preview_order") : say("Your cart is empty. What would you like?");
   if (/\b(show|view|what'?s in).*(cart|order)\b/.test(t)) return call("view_cart");
   if (/\b(usual|same as last|wahi)\b/.test(t)) return c.usual ? call("add_to_cart", { dish_id: c.usual.dish_id }) : say("You haven't ordered with me yet, so I don't know your usual. What are you in the mood for?");
 

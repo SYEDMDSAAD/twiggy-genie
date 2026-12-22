@@ -1,0 +1,78 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { api, rupees } from "@/lib/client";
+import { VegMark } from "./food";
+import { ProfileFields, readProfile } from "./profile-form";
+
+export function Table({ id, host, city, areas, signedIn }: { id: string; host: string; city: string; areas: string[]; signedIn: boolean }) {
+  const [table, setTable] = useState<any>(null);
+  const [needsProfile, setNeedsProfile] = useState(!signedIn);
+  const [error, setError] = useState("");
+  const [added, setAdded] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const load = useCallback(() => api(`/api/tables/${id}`).then(setTable).catch((e) => setError(e.message)), [id]);
+  useEffect(() => {
+    if (needsProfile) return;
+    load();
+    const timer = setInterval(() => { if (!document.hidden) load(); }, 3000); // so friends appear as they join
+    return () => clearInterval(timer);
+  }, [needsProfile, load]);
+
+  const act = async (work: () => Promise<unknown>) => { setError(""); try { await work(); } catch (e) { setError((e as Error).message); } };
+  const join = () => act(async () => setTable(await api(`/api/tables/${id}/join`, { method: "POST" })));
+  const alert = error && <p role="alert" className="mt-4 font-semibold text-chilli">{error}</p>;
+
+  if (needsProfile) return (
+    <main className="mx-auto max-w-xl px-4 py-10">
+      <h1 className="text-4xl font-bold">{host}'s table in {city}</h1>
+      <p className="mt-2 text-ink-2">Say what you can eat. Twiggy finds one kitchen that works for everyone. Friends see your name and diet, never your allergies.</p>
+      <form className="mt-6 grid gap-4" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; act(async () => {
+        await api("/api/auth/guest", { body: readProfile(form) });
+        setNeedsProfile(false);
+        await join();
+      }); }}>
+        <label><span className="label">Your name</span><input name="name" required maxLength={40} className="field" autoComplete="given-name" /></label>
+        <ProfileFields cities={{ [city]: areas }} initialCity={city} short />
+        <button className="btn-main text-lg">Join the table</button>
+      </form>{alert}
+    </main>
+  );
+  if (!table) return <main className="mx-auto max-w-xl px-4 py-10">{alert || "Loading…"}</main>;
+  if (!table.joined) return (
+    <main className="mx-auto max-w-xl px-4 py-10">
+      <h1 className="text-4xl font-bold">{host}'s table in {city}</h1>
+      <p className="mt-2 text-ink-2">Twiggy uses your saved diet, allergies and budget. Friends see your name and diet, never your allergies.</p>
+      <button className="btn-main mt-5 text-lg" onClick={join}>Join the table</button>{alert}
+    </main>
+  );
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <h1 className="text-5xl font-bold">{host}'s table</h1>
+      <ul className="mt-5 flex flex-wrap gap-2">
+        {table.members.map((m: any, i: number) => <li key={i} className={`rounded-lg border px-3 py-1.5 ${m.you ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}>{m.you ? `${m.name} (you)` : m.name}, {m.diet}{m.ordered && ", ordered"}</li>)}
+      </ul>
+      <button className="btn-quiet mt-4" onClick={() => navigator.clipboard.writeText(location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>{copied ? "Link copied" : "Copy the invite link"}</button>
+
+      <h2 className="mt-10 text-3xl font-bold">{table.plans.length ? `${table.kitchens_that_work} ${table.kitchens_that_work === 1 ? "kitchen works" : "kitchens work"} for everyone` : "No kitchen works for everyone yet"}</h2>
+      <p className="mt-1 max-w-[62ch] text-ink-2">{table.plans.length ? "Each dish fits that person's diet, allergies and budget. Everyone adds and pays for their own." : "Someone's budget or diet rules out every open kitchen. A slightly higher budget usually helps."}</p>
+      {alert}
+      <ul className="mt-5 grid gap-5 md:grid-cols-3">
+        {table.plans.map((p: any, i: number) => (
+          <li key={p.restaurant_id} className="drop-shadow-md"><div className="bill h-full">
+            <p className="text-center font-semibold">{p.restaurant.toUpperCase()}</p>
+            <p className="text-center text-ink-2">{i === 0 ? "Best for the table" : p.cuisine}, {p.eta_minutes} min</p>
+            <div className="bill-rule" />
+            <ul className="grid gap-2.5">{p.picks.map((x: any, j: number) => <li key={j}><p className="font-semibold">{x.you ? "You" : x.name}</p><p className="bill-row"><span className="flex gap-1.5"><VegMark type={x.veg_type} />{x.dish}</span><span>{rupees(x.price)}</span></p></li>)}</ul>
+            <div className="bill-rule" />
+            <p className="bill-row font-semibold"><span>Table total</span><span>{rupees(p.total)}</span></p>
+            {added === p.restaurant_id ? <Link href="/" className="btn-main mt-4 w-full font-sans text-base">Added. Review and order</Link>
+              : <button className="btn-quiet mt-4 w-full font-sans text-base" onClick={() => act(async () => { await api("/api/cart", { body: { dish_id: p.picks.find((x: any) => x.you).dish_id, replace_cart: true } }); setAdded(p.restaurant_id); })}>Add mine to my cart</button>}
+          </div></li>
+        ))}
+      </ul>
+    </main>
+  );
+}

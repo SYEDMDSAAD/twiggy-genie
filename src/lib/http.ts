@@ -3,7 +3,7 @@ import { DomainError } from "./domain/types";
 
 const STATUS: Record<string, number> = {
   UNAUTHORIZED: 401, BAD_LOGIN: 401, RATE_LIMITED: 429, INVALID_REQUEST: 400, INVALID_DIET: 400, UNKNOWN_CITY: 400,
-  DISH_NOT_FOUND: 404, RESTAURANT_NOT_FOUND: 404, ORDER_NOT_FOUND: 404,
+  DISH_NOT_FOUND: 404, RESTAURANT_NOT_FOUND: 404, ORDER_NOT_FOUND: 404, TABLE_NOT_FOUND: 404,
 };
 
 /** Wraps a route so rule failures become clean JSON and unexpected errors never leak details. */

@@ -108,3 +108,16 @@ CREATE TABLE IF NOT EXISTS conversations (
   pending jsonb,                                   -- the preview waiting for a "yes"
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Group orders. A table only links people; each friend keeps their own cart, rules and confirmation.
+CREATE TABLE IF NOT EXISTS tables (
+  id text PRIMARY KEY,
+  host_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS table_members (
+  table_id text NOT NULL REFERENCES tables ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (table_id, user_id)
+);

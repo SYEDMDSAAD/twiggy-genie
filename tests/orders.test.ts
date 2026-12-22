@@ -5,6 +5,8 @@ import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
 import { getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
 import { cancelOrder, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
+import { violations } from "@/lib/domain/policy";
+import { createTable, joinTable, planTable, viewTable } from "@/lib/domain/tables";
 import type { Dish, Restaurant, User } from "@/lib/domain/types";
 
 let catalog: Catalog;
@@ -122,6 +124,27 @@ describe("orders belong to one user", () => {
     const user = await newUser();
     expect((await userForToken(await issueToken(user.id, "eval")))?.id).toBe(user.id);
     expect(await userForToken("twg_nope")).toBeUndefined();
+  });
+});
+
+describe("group tables", () => {
+  it("gives everyone a dish they may eat and can afford, from one open kitchen", async () => {
+    const group = [await newUser("jain", [], "Mumbai", 300), await newUser("nonveg", ["peanut"], "Mumbai", 350), await newUser("veg", ["dairy"], "Mumbai", 300)];
+    const plans = planTable(catalog, group);
+    expect(plans.length).toBeGreaterThan(0);
+    for (const plan of plans) {
+      expect(plan.restaurant.is_open).toBe(true);
+      expect(plan.picks).toHaveLength(3);
+      for (const { user, dish } of plan.picks) { expect(violations(dish, user)).toEqual([]); expect(dish.price).toBeLessThanOrEqual(user.budget); expect(dish.restaurant_id).toBe(plan.restaurant.id); }
+    }
+  });
+  it("shows friends no allergies, and strangers nothing", async () => {
+    const [host, friend, stranger] = [await newUser("veg", ["soy"]), await newUser("nonveg"), await newUser()];
+    const id = await createTable(host);
+    await joinTable(id, friend);
+    expect(JSON.stringify(await viewTable(id, friend))).not.toContain("soy");
+    expect(await viewTable(id, stranger)).toEqual({ id, host: host.name, city: host.city, joined: false });
+    expect(await code(joinTable(id, await newUser("veg", [], "Pune")))).toBe("WRONG_CITY");
   });
 });
 
