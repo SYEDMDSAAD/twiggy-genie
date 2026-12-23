@@ -8,7 +8,9 @@ const flag = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
 const only = flag("--only")?.split(",").map(Number);
 const CONCURRENCY = Number(flag("--parallel") ?? 4);
-const PRICE = { input: Number(process.env.LLM_PRICE_INPUT_PER_M ?? 0), output: Number(process.env.LLM_PRICE_OUTPUT_PER_M ?? 0) }; // US$ per million tokens
+// US$ per million tokens (input, output), from Google's pricing page on 23 Dec 2026.
+const PRICES: Record<string, [number, number]> = { "gemini-3.5-flash": [1.5, 9], "gemini-3.5-flash-lite": [0.3, 2.5], "gemini-3.1-flash-lite": [0.25, 1.5], rules: [0, 0] };
+const costOf = (e: any) => { const [i, o] = PRICES[e.model] ?? [NaN, NaN]; return (e.usage.input * i + e.usage.output * o) / 1e6; };
 
 interface Intent { id: number; text: string; profile: { diet: string; allergens: string[]; city: string; budget?: number }; expect: Record<string, any> }
 const load = (file: string) => JSON.parse(readFileSync(`data/${file}.json`, "utf8"));
@@ -104,7 +106,7 @@ async function run(intent: Intent) {
   return {
     id: intent.id, text: intent.text, city: intent.profile.city, diet: intent.profile.diet, ok: !failure, failure, violations: [...new Set(violations)],
     ordered: !!order, turns: turns.length, tool_calls: sum((e) => e.tool_calls), first_reply_ms: Math.round(first.ms), turn_ms: turns.map((t) => Math.round(t.ms)),
-    models: [...new Set(done.map((e) => e.model))], tokens: { input, output }, cost_usd: (input * PRICE.input + output * PRICE.output) / 1e6,
+    models: [...new Set(done.map((e) => e.model))], turn_models: done.map((e) => e.model as string), tokens: { input, output }, cost_usd: sum(costOf),
     transcript: turns.map((t) => t.text.trim()),
   };
 }
@@ -114,7 +116,7 @@ const results: Result[] = [];
 const queue = [...intents];
 await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
   for (let intent = queue.shift(); intent; intent = queue.shift()) {
-    const result = await run(intent).catch((e): Result => ({ id: intent!.id, text: intent!.text, city: intent!.profile.city, diet: intent!.profile.diet, ok: false, failure: `crashed: ${e.message}`, violations: [], ordered: false, turns: 0, tool_calls: 0, first_reply_ms: 0, turn_ms: [], models: [], tokens: { input: 0, output: 0 }, cost_usd: 0, transcript: [] }));
+    const result = await run(intent).catch((e): Result => ({ id: intent!.id, text: intent!.text, city: intent!.profile.city, diet: intent!.profile.diet, ok: false, failure: `crashed: ${e.message}`, violations: [], ordered: false, turns: 0, tool_calls: 0, first_reply_ms: 0, turn_ms: [], models: [], turn_models: [], tokens: { input: 0, output: 0 }, cost_usd: 0, transcript: [] }));
     results.push(result);
     console.log(`${result.ok ? "pass" : "FAIL"}  #${String(result.id).padEnd(3)} ${result.text.slice(0, 48).padEnd(50)} ${result.failure ?? ""}`);
   }
@@ -124,15 +126,15 @@ results.sort((a, b) => a.id - b.id);
 const avg = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
 const allTurns = results.flatMap((r) => r.turn_ms).sort((a, b) => a - b);
 const pct = (p: number) => allTurns[Math.min(allTurns.length - 1, Math.floor(allTurns.length * p))] ?? 0;
+const count = (list: string[]) => list.reduce((n: Record<string, number>, m) => ({ ...n, [m]: (n[m] ?? 0) + 1 }), {}); // turns answered by each model
 const summary = {
-  date: new Date().toISOString(), target: base, models: [...new Set(results.flatMap((r) => r.models))], intents: results.length,
+  date: new Date().toISOString(), target: base, models: count(results.flatMap((r) => r.turn_models)), intents: results.length,
   task_success: `${results.filter((r) => r.ok).length}/${results.length}`,
   constraint_violations: results.reduce((n, r) => n + r.violations.length, 0),
   avg_tool_calls: +avg(results.map((r) => r.tool_calls)).toFixed(1), latency_ms: { p50: pct(0.5), p95: pct(0.95) },
   avg_tokens: { input: Math.round(avg(results.map((r) => r.tokens.input))), output: Math.round(avg(results.map((r) => r.tokens.output))) },
-  cost_usd: PRICE.input ? { total: +results.reduce((n, r) => n + r.cost_usd, 0).toFixed(4), per_intent: +avg(results.map((r) => r.cost_usd)).toFixed(5) } : summaryCost(),
+  cost_usd: { total: +results.reduce((n, r) => n + r.cost_usd, 0).toFixed(4), per_intent: +avg(results.map((r) => r.cost_usd)).toFixed(5) },
 };
-function summaryCost() { return results.some((r) => r.tokens.input) ? "set LLM_PRICE_INPUT_PER_M and LLM_PRICE_OUTPUT_PER_M" : 0; }
 console.log(JSON.stringify(summary, null, 2));
 if (!only) writeFileSync(`eval/results-${flag("--name") ?? "latest"}.json`, JSON.stringify({ summary, results }, null, 1));
 process.exitCode = summary.constraint_violations ? 1 : 0;

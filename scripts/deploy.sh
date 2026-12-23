@@ -4,8 +4,8 @@
 set -euo pipefail
 : "${PROJECT:?Set PROJECT}" "${ACCOUNT:?Set ACCOUNT}"
 REGION=${REGION:-asia-south1}   # Mumbai
-MODEL=${LLM_MODEL:-gemini-3.5-flash}
-FALLBACK=${LLM_FALLBACK_MODEL:-gemini-3.1-flash-lite}
+MODEL=${LLM_MODEL:-gemini-3.5-flash-lite}
+FALLBACK=${LLM_FALLBACK_MODEL:-gemini-3.5-flash,gemini-3.1-flash-lite}
 g() { gcloud "$@" --project="$PROJECT" --account="$ACCOUNT" --quiet 2>&1 | cat; }
 exists() { gcloud "$@" --project="$PROJECT" --account="$ACCOUNT" --quiet >/dev/null 2>&1 || gcloud "$@" --project="$PROJECT" --account="$ACCOUNT" --quiet 2>/dev/null | grep -q .; }
 SA="twiggy-run@$PROJECT.iam.gserviceaccount.com"
@@ -57,7 +57,8 @@ g run jobs execute twiggy-setup --region="$REGION" --wait
 # One warm instance avoids cold starts. Three at most caps the cost.
 g run deploy twiggy-genie --image="$IMAGE" --region="$REGION" --service-account="$SA" --add-cloudsql-instances="$SQL" \
   --set-secrets=DATABASE_URL=twiggy-database-url:latest --allow-unauthenticated --min-instances=1 --max-instances=3 --memory=512Mi --cpu=1 --timeout=600 \
-  --set-env-vars="LLM_PROVIDER=gemini,LLM_MODEL=$MODEL,LLM_FALLBACK_MODEL=$FALLBACK,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global,COOKIE_SECURE=true,DB_POOL_MAX=5"
+  --set-env-vars="^;^LLM_PROVIDER=gemini;LLM_MODEL=$MODEL;LLM_FALLBACK_MODEL=$FALLBACK;GOOGLE_CLOUD_PROJECT=$PROJECT;GOOGLE_CLOUD_LOCATION=global;COOKIE_SECURE=true;DB_POOL_MAX=5"
+g run services update-traffic twiggy-genie --region="$REGION" --to-latest
 
 # The graders depend on this endpoint, so a deploy without it is a failed deploy.
 URL=$(gcloud run services describe twiggy-genie --region="$REGION" --project="$PROJECT" --account="$ACCOUNT" --format='value(status.url)')

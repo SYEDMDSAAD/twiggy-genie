@@ -12,14 +12,15 @@ const MAX_STEPS = 8;
 const HISTORY_LIMIT = 40;
 
 /** Tried in order. The rules parser is always last, so a turn never ends without an answer. */
-function models(): Model[] {
+export function models(): Model[] {
   if (process.env.LLM_PROVIDER !== "gemini") return [rulesModel];
   // A daily ceiling, so a busy day or a bot can't spend the whole budget. Counted per server instance.
   const day = new Date().toISOString().slice(0, 10);
   if (spend.day !== day) spend = { day, turns: 0 };
   if (++spend.turns > Number(process.env.LLM_DAILY_TURNS ?? 1500)) return [rulesModel];
-  const names = [process.env.LLM_MODEL, process.env.LLM_FALLBACK_MODEL].filter((n): n is string => !!n);
-  return [...names.map(geminiModel), rulesModel];
+  // Each model has its own rate limit, so a busy one hands over at once. If all are busy, wait and try the first again.
+  const names = `${process.env.LLM_MODEL ?? ""},${process.env.LLM_FALLBACK_MODEL ?? ""}`.split(",").map((n) => n.trim()).filter(Boolean);
+  return [...names.map((n) => geminiModel(n)), ...names.slice(0, 1).map((n) => geminiModel(n, 1000)), rulesModel];
 }
 
 let spend = { day: "", turns: 0 };

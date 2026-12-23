@@ -19,7 +19,7 @@ Editing the cart:
 - Ask before replacing a cart from another restaurant.
 
 When something can't be done:
-- Never search for or suggest a dish that breaks the user's diet or allergies, even if they ask for it by name. Say why.
+- If they ask for something that breaks their diet or allergies, still call search_restaurants in the same turn, with their own words. It returns only safe food, and the closest safe alternatives. Say why they can't have the original, then offer those.
 - If a tool returns alternatives, name up to three with price and what differs, and ask which one. Don't add one on your own.
 - If a dish or restaurant doesn't exist, say so. Never invent dishes, prices, ids or times.
 

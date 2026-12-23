@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { gatePlaceOrder, isYes } from "@/lib/agent/gate";
 import { parseRequest } from "@/lib/agent/rules";
 
@@ -20,4 +20,13 @@ describe("backup parser", () => {
   it("reads price, time, spice and allergies", () => expect(parseRequest("order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian").search).toEqual({ exclude_allergens: ["peanuts"], max_eta_minutes: 30, max_price: 300, min_spice: 3 }));
   it("reads quantities", () => { expect(parseRequest("chicken biryani for two")).toMatchObject({ quantity: 2, search: { query: "chicken biryani" } }); expect(parseRequest("order 10 paneer biryanis for the office")).toMatchObject({ quantity: 10, search: { query: "paneer biryani" } }); });
   it("knows when there is nothing to go on", () => expect(parseRequest("something nice").hasSignal).toBe(false));
+});
+
+describe("model order", () => {
+  it("tries each model, waits, retries the first, and ends with the rules parser", async () => {
+    const { models } = await import("@/lib/agent/run");
+    vi.stubEnv("LLM_PROVIDER", "gemini"); vi.stubEnv("LLM_MODEL", "a"); vi.stubEnv("LLM_FALLBACK_MODEL", "b, c");
+    expect(models().map((m) => m.name)).toEqual(["a", "b", "c", "a", "rules"]);
+    vi.unstubAllEnvs();
+  });
 });

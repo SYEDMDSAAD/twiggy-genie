@@ -1,4 +1,4 @@
-import { GoogleGenAI, type Content, type Part } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type Content, type Part } from "@google/genai";
 import { systemPrompt } from "./prompt";
 import type { Message, Model, ToolCall } from "./types";
 
@@ -10,10 +10,12 @@ function getClient() {
     : new GoogleGenAI({ vertexai: true, project: process.env.GOOGLE_CLOUD_PROJECT, location: process.env.GOOGLE_CLOUD_LOCATION ?? "global" }));
 }
 
-export function geminiModel(model: string): Model {
+/** `waitMs` makes this a patient retry: it pauses first, which is usually enough for a rate limit to clear. */
+export function geminiModel(model: string, waitMs = 0): Model {
   return {
     name: model,
     async generate({ context, history, tools, onText, signal }) {
+      if (waitMs) await new Promise((r) => setTimeout(r, waitMs + Math.random() * waitMs));
       const stream = await getClient().models.generateContentStream({
         model,
         contents: toContents(history, model),
@@ -21,6 +23,7 @@ export function geminiModel(model: string): Model {
           systemInstruction: systemPrompt(context),
           tools: [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.inputSchema })) }],
           temperature: 0.2, maxOutputTokens: 2048, abortSignal: signal,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }, // the tools do the hard checks, so speed matters more
           httpOptions: { timeout: 40_000 },
         },
       });
