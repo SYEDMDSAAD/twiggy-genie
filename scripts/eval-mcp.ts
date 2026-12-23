@@ -315,6 +315,6 @@ console.log(
 );
 if (args.includes("--save"))
   writeFileSync(
-    `eval/results-outside-${model}.json`,
+    `eval/results-outside-${model}${bare ? "-bare" : ""}.json`,
     JSON.stringify({ date: new Date().toISOString(), target: base, model, results }, null, 1),
   );

@@ -44,13 +44,15 @@ The database enforces what it can: a cart line must be 1 to 50, and `orders.conf
 
 ## The confirmation id
 
-`preview_order` stores a random id with a hash of the user, dishes, quantities, prices, address, diet and allergies. `place_order` runs in one transaction. It locks the cart, then the confirmation, and refuses if the id is unknown, someone else's, used, older than 10 minutes, or no longer matches the cart.
+`preview_order` stores a random id with a hash of the user, dishes, quantities, prices, address, diet and allergies, including the ones our menus have no data on. `place_order` runs in one transaction. It locks the cart, then the confirmation, and refuses if the id is unknown, someone else's, used, older than 10 minutes, or no longer matches the cart.
 
 Why code and not the prompt? A prompt is a request. A model can skip it, forget it, or be talked out of it, and an outside assistant never sees our prompt at all. A missing database row can't be argued with.
 
+A yes to an old or changed bill is never an order. Genie answers it with a new bill straight away, and an open page prints its bill again before the ten minutes are over, so people rarely notice.
+
 Above ₹2,000 the first `place_order` is always refused and that refusal is recorded. Only a later call can succeed, so a client can't claim the second yes in advance.
 
-**Limit:** for an outside assistant, the server can't know that a person really read the preview. It can only force the two steps and say clearly what comes next: the preview starts with "nothing is ordered yet" and a ready question for the user. In Genie we control the chat, so `gate.ts` adds the missing part: the preview must be from an earlier turn, and the user's own message must be a plain yes in English, Hindi or Hinglish. The confirmation id comes from our record, not from the model.
+**Limit:** for an outside assistant, the server can't know that a person really read the preview. It can only force the two steps and say clearly what comes next: the preview starts with "nothing is ordered yet" and a ready question for the user. In Genie we control the chat, so `gate.ts` adds the missing part: the preview must be from an earlier turn, and the user's own message must be a plain yes in English, Hindi or Hinglish. The yes must also be for the bill, not for "Shall I add rice?". Two of three signs have to agree: Genie just asked for the order, the message itself says "order it", and nothing else is on offer. The confirmation id comes from our record, not from the model.
 
 ## Guardrails
 
@@ -68,7 +70,16 @@ For injections we chose not to filter. A filter must recognise every attack, whi
 
 ## Ask or act
 
-Genie acts if there is any food signal: a dish, cuisine, taste, diet, price or time. It asks one question if there is none ("something nice"), or if the words point at nothing ("make it two" with an empty cart). Acting is cheap because the preview is always a safe place to stop.
+Genie acts if there is any food signal: a dish, cuisine, taste, diet, price or time. It asks one question if there is none, or if the words point at nothing ("make it two" with an empty cart). Acting is cheap because the preview is always a safe place to stop.
+
+Code settles both ends, and the model only what is in between:
+
+| Message | Who decides | Result |
+|---|---|---|
+| "I'm hungry", "something nice" | Code | One question |
+| "Something spicy, but not too oily" | The model | Search, then one pick or a few options |
+| "Something spicy under 300 in 30 minutes" | Code searches, the model picks one | The bill |
+| "Kadai paneer please" | Code | The bill |
 
 ## Which model answers
 
@@ -78,18 +89,19 @@ Code also picks the reply language. Left alone, the models often answered Englis
 
 ## What the model isn't asked to do
 
-Some steps have one sensible reading: a tap on a dish card, "make it two", or a plain yes to the bill. Code runs these through the same MCP tools and writes the reply itself, in the user's language. They take under a second and can't go wrong. After any change to the cart, code also prints the new bill, so a bill on screen is always checked and ready.
+Some messages have one sensible reading: a tap on a dish card, "kadai paneer please", "make it two", or a plain yes to the bill. Code runs these through the same MCP tools and writes the reply itself, in the user's language. They take about a second or less and work the same way every time. If every word of a new request is clear, as in "something spicy under 300 in 30 minutes", code also runs the search, and the model only chooses. If it chose one dish for a request that wanted one, code asks for the yes as well. After any change to the cart, code also prints the new bill, so a bill on screen is always checked and ready.
 
 Small models also forget, so code settles these before or after the model speaks:
 
 | Code | What it settles |
 |---|---|
-| `gate.ts` | Is this a yes, and is it for the dish that is waiting? |
+| `gate.ts` | Is this a yes, is it for the bill, and is it for the dish that is waiting? |
 | `refused.ts` | "No South Indian" holds for the whole chat |
-| `obvious.ts` | Tapped or accepted cards, "what goes with this", "different options", price limits, foods nobody sells, and false "I've added it" claims |
+| `request.ts` | Price, time, spice, allergies and quantity in a request |
+| `obvious.ts` | Dishes ordered by name, tapped or accepted cards, "what goes with this", "different options", price limits, foods nobody sells, and false "I've added it" claims, also when one is hidden in "I've kept X and added Y". Meat for a vegetarian is searched before the model speaks, so a "no" always comes with an offer. "Aloo paratha with kadai paneer" keeps the paneer and adds the paratha, if that kitchen has one |
 | `cards.ts` | Cards show the dishes the reply names |
 | `stated.ts` | "I'm allergic to peanuts" and "I'm Jain" become profile rules. "No peanuts today" only filters this chat |
-| `turn.ts` | A changed cart always ends with a fresh bill |
+| `turn.ts` | A changed cart always ends with a fresh bill, a question that asks for a yes always says what it is for (dishes, price and time), and if one kitchen's dishes had to make room for another's, the reply says so |
 
 These rules read English, Hindi in Latin letters and a little Devanagari. A phrasing they miss goes to the model as before, so a gap costs convenience, not safety.
 

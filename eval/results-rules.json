@@ -1,23 +1,29 @@
 {
  "summary": {
-  "date": "2026-12-22T22:17:30.295Z",
-  "target": "http://localhost:3000",
-  "models": [
-   "rules"
-  ],
+  "date": "2026-12-23T11:14:39.952Z",
+  "target": "http://localhost:3100",
+  "models": {
+   "rules": 51,
+   "code": 39
+  },
   "intents": 40,
   "task_success": "40/40",
   "constraint_violations": 0,
+  "wrong_language_replies": 0,
+  "reconnects": 0,
   "avg_tool_calls": 3.4,
   "latency_ms": {
-   "p50": 232,
-   "p95": 418
+   "p50": 370,
+   "p95": 756
   },
   "avg_tokens": {
    "input": 0,
    "output": 0
   },
-  "cost_usd": 0
+  "cost_usd": {
+   "total": 0,
+   "per_intent": 0
+  }
  },
  "results": [
   {
@@ -28,15 +34,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1057,
+   "first_reply_ms": 1758,
    "turn_ms": [
-    1057,
-    255
+    1758,
+    445
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -45,7 +57,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
-    "Order placed. Sweet Corner 85 should reach you in about 20 minutes."
+    "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes."
    ]
   },
   {
@@ -56,15 +68,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1050,
+   "first_reply_ms": 1378,
    "turn_ms": [
-    1050,
-    182
+    1378,
+    245
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -73,7 +91,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Rava Upma (Combo) from Desi Kitchen 74: ₹341, about 37 minutes. Shall I place the order?",
-    "Order placed. Desi Kitchen 74 should reach you in about 37 minutes."
+    "Done! Your food from Desi Kitchen 74 should reach you in about 37 minutes."
    ]
   },
   {
@@ -84,16 +102,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 956,
+   "first_reply_ms": 1476,
    "turn_ms": [
-    956,
-    239,
-    247
+    1476,
+    653,
+    362
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -101,9 +126,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Chennai matches every filter and your profile. Safe options for you: 1) Fish Fry (Large), ₹395, 40 min (closest, not prawn curry); 2) Veg Thali (Coastal) (Combo), ₹319, 40 min (cheapest, not prawn curry); 3) Veg Thali (Coastal) (Special), ₹395, 21 min (fastest, not prawn curry). Which one?",
+    "Your food rules don't allow this: Prawn Curry (Regular) contains shellfish, which is on your allergy list. Safe options for you: 1) Fish Fry (Large), ₹395, 40 min (closest, not prawn curry); 2) Veg Thali (Coastal) (Combo), ₹319, 40 min (cheapest, not prawn curry); 3) Veg Thali (Coastal) (Special), ₹395, 21 min (fastest, not prawn curry). Which one?",
     "1 × Fish Fry (Large) from Biryani Cafe 72: ₹395, about 40 minutes. Shall I place the order?",
-    "Order placed. Biryani Cafe 72 should reach you in about 40 minutes."
+    "Done! Your food from Biryani Cafe 72 should reach you in about 40 minutes."
    ]
   },
   {
@@ -114,14 +139,18 @@
    "ok": true,
    "violations": [],
    "ordered": false,
+   "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 1188,
+   "first_reply_ms": 1420,
    "turn_ms": [
-    1188
+    1420
    ],
    "models": [
-    "rules"
+    "code"
+   ],
+   "turn_models": [
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -129,7 +158,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "What are you in the mood for? Tell me a dish, a cuisine or a budget, and I'll find something veg in Delhi."
+    "What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300."
    ]
   },
   {
@@ -140,17 +169,25 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 4,
    "tool_calls": 5,
-   "first_reply_ms": 361,
+   "first_reply_ms": 364,
    "turn_ms": [
-    361,
-    348,
-    229,
-    204
+    364,
+    569,
+    158,
+    361
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -161,7 +198,7 @@
     "Nothing in Pune matches every filter and your profile. Safe options for you: 1) Kadai Paneer, ₹343, 56 min (closest, not biryani); 2) Paneer Butter Masala (Regular), ₹228, 64 min (cheapest, not biryani); 3) Chilli Paneer (Regular), ₹341, 15 min (fastest, not biryani). Which one?",
     "10 × Kadai Paneer from Coastal Kitchen 113: ₹3430, about 56 minutes. That's ₹3030 over your usual budget. Shall I place the order?",
     "This order is ₹3430, which is above ₹2,000, so I'm asking once more. Shall I place it?",
-    "Order placed. Coastal Kitchen 113 should reach you in about 56 minutes."
+    "Done! Your food from Coastal Kitchen 113 should reach you in about 56 minutes."
    ]
   },
   {
@@ -172,16 +209,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 191,
+   "first_reply_ms": 346,
    "turn_ms": [
-    191,
-    336,
-    250
+    346,
+    540,
+    361
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -191,7 +235,7 @@
    "transcript": [
     "Nothing in Bengaluru matches every filter and your profile. Safe options for you: 1) Idli Sambar (Combo), ₹343, 51 min (closest, not house 7); 2) Chicken Kathi Roll (Regular), ₹92, 31 min (cheapest, not house 7); 3) Masala Dosa (Large), ₹272, 20 min (fastest, not house 7). Which one?",
     "1 × Idli Sambar (Combo) from Chaat Hub 1: ₹343, about 51 minutes. Shall I place the order?",
-    "Order placed. Chaat Hub 1 should reach you in about 51 minutes."
+    "Done! Your food from Chaat Hub 1 should reach you in about 51 minutes."
    ]
   },
   {
@@ -202,15 +246,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 407,
+   "first_reply_ms": 439,
    "turn_ms": [
-    407,
-    206
+    439,
+    345
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -219,7 +269,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Medu Vada from Sweet Corner 85: ₹341, about 23 minutes. Shall I place the order?",
-    "Order placed. Sweet Corner 85 should reach you in about 23 minutes."
+    "Done! Your food from Sweet Corner 85 should reach you in about 23 minutes."
    ]
   },
   {
@@ -230,15 +280,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 381,
+   "first_reply_ms": 474,
    "turn_ms": [
-    381,
-    253
+    474,
+    540
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -247,7 +303,7 @@
    "cost_usd": 0,
    "transcript": [
     "2 × Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116: ₹572, about 48 minutes. That's ₹72 over your usual budget. Shall I place the order?",
-    "Order placed. Tiffin Co 116 should reach you in about 48 minutes."
+    "Done! Your food from Tiffin Co 116 should reach you in about 48 minutes."
    ]
   },
   {
@@ -258,15 +314,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 332,
+   "first_reply_ms": 623,
    "turn_ms": [
-    332,
-    306
+    623,
+    311
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -275,7 +337,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Jeera Rice from Tadka Express 33: ₹231, about 28 minutes. Shall I place the order?",
-    "Order placed. Tadka Express 33 should reach you in about 28 minutes."
+    "Done! Your food from Tadka Express 33 should reach you in about 28 minutes."
    ]
   },
   {
@@ -286,16 +348,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 418,
+   "first_reply_ms": 374,
    "turn_ms": [
-    418,
-    278,
-    175
+    374,
+    512,
+    225
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -305,7 +374,7 @@
    "transcript": [
     "Nothing in Hyderabad matches every filter and your profile. Safe options for you: 1) Masala Dosa (Large), ₹409, 51 min (closest, not chinese); 2) Idli Sambar, ₹184, 38 min (cheapest, not chinese); 3) Paneer Biryani (Special), ₹286, 20 min (fastest, not chinese). Which one?",
     "1 × Masala Dosa (Large) from Tiffin Hub 10: ₹409, about 51 minutes. Shall I place the order?",
-    "Order placed. Tiffin Hub 10 should reach you in about 51 minutes."
+    "Done! Your food from Tiffin Hub 10 should reach you in about 51 minutes."
    ]
   },
   {
@@ -316,14 +385,18 @@
    "ok": true,
    "violations": [],
    "ordered": false,
+   "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 155,
+   "first_reply_ms": 296,
    "turn_ms": [
-    155
+    296
    ],
    "models": [
-    "rules"
+    "code"
+   ],
+   "turn_models": [
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -331,7 +404,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Two of what? Your cart is empty. Tell me a dish or a cuisine."
+    "Your cart is still empty. What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300."
    ]
   },
   {
@@ -342,16 +415,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 136,
+   "first_reply_ms": 258,
    "turn_ms": [
-    136,
-    293,
-    214
+    258,
+    454,
+    323
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -359,9 +439,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Chennai matches every filter and your profile. Safe options for you: 1) Schezwan Fried Rice (Regular), ₹277, 33 min (closest, not egg); 2) Schezwan Fried Rice (Combo), ₹184, 28 min (cheapest, not egg); 3) Schezwan Fried Rice (Large), ₹277, 31 min (fastest, not egg). Which one?",
+    "Your food rules don't allow this: Egg Fried Rice contains egg, which is on your allergy list. Safe options for you: 1) Schezwan Fried Rice (Regular), ₹277, 33 min (closest, not egg); 2) Schezwan Fried Rice (Combo), ₹184, 28 min (cheapest, not egg); 3) Schezwan Fried Rice (Large), ₹277, 31 min (fastest, not egg). Which one?",
     "1 × Schezwan Fried Rice (Regular) from Urban Point 120: ₹277, about 33 minutes. Shall I place the order?",
-    "Order placed. Urban Point 120 should reach you in about 33 minutes."
+    "Done! Your food from Urban Point 120 should reach you in about 33 minutes."
    ]
   },
   {
@@ -372,15 +452,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 369,
+   "first_reply_ms": 470,
    "turn_ms": [
-    369,
-    180
+    470,
+    329
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -389,7 +475,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Gulab Jamun (Regular) from Dosa Junction 7: ₹148, about 25 minutes. Shall I place the order?",
-    "Order placed. Dosa Junction 7 should reach you in about 25 minutes."
+    "Done! Your food from Dosa Junction 7 should reach you in about 25 minutes."
    ]
   },
   {
@@ -400,15 +486,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 265,
+   "first_reply_ms": 472,
    "turn_ms": [
-    265,
-    314
+    472,
+    370
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -417,7 +509,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Veg Manchurian (Regular) from Chaat Darbar 92: ₹228, about 39 minutes. Shall I place the order?",
-    "Order placed. Chaat Darbar 92 should reach you in about 39 minutes."
+    "Done! Your food from Chaat Darbar 92 should reach you in about 39 minutes."
    ]
   },
   {
@@ -428,16 +520,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 261,
+   "first_reply_ms": 271,
    "turn_ms": [
-    261,
-    255,
-    204
+    271,
+    444,
+    383
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -447,7 +546,7 @@
    "transcript": [
     "Nothing in Delhi matches every filter and your profile. Safe options for you: 1) Kung Pao Chicken (Large), ₹341, 41 min (closest, not biryani); 2) Chicken Kathi Roll (Large), ₹136, 41 min (cheapest, not biryani); 3) Butter Chicken, ₹272, 16 min (fastest, not biryani). Which one?",
     "2 × Kung Pao Chicken (Large) from Coastal Corner 75: ₹682, about 41 minutes. That's ₹182 over your usual budget. Shall I place the order?",
-    "Order placed. Coastal Corner 75 should reach you in about 41 minutes."
+    "Done! Your food from Coastal Corner 75 should reach you in about 41 minutes."
    ]
   },
   {
@@ -458,15 +557,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 405,
+   "first_reply_ms": 502,
    "turn_ms": [
-    405,
-    218
+    502,
+    335
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -475,7 +580,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹272, about 31 minutes. Shall I place the order?",
-    "Order placed. Tiffin Hub 10 should reach you in about 31 minutes."
+    "Done! Your food from Tiffin Hub 10 should reach you in about 31 minutes."
    ]
   },
   {
@@ -486,16 +591,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 250,
+   "first_reply_ms": 308,
    "turn_ms": [
-    250,
-    259,
-    206
+    308,
+    466,
+    351
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -505,7 +617,7 @@
    "transcript": [
     "Nothing in Pune matches every filter and your profile. Safe options for you: 1) Gulab Jamun (Regular), ₹151, 35 min (closest, not chinese); 2) Vada Pav, ₹92, 57 min (cheapest, not chinese); 3) Jeera Rice, ₹272, 15 min (fastest, not chinese). Which one?",
     "1 × Gulab Jamun (Regular) from Chaat Point 23: ₹151, about 35 minutes. Shall I place the order?",
-    "Order placed. Chaat Point 23 should reach you in about 35 minutes."
+    "Done! Your food from Chaat Point 23 should reach you in about 35 minutes."
    ]
   },
   {
@@ -516,14 +628,18 @@
    "ok": true,
    "violations": [],
    "ordered": false,
+   "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 127,
+   "first_reply_ms": 179,
    "turn_ms": [
-    127
+    179
    ],
    "models": [
-    "rules"
+    "code"
+   ],
+   "turn_models": [
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -531,7 +647,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Two of what? Your cart is empty. Tell me a dish or a cuisine."
+    "Your cart is still empty. What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300."
    ]
   },
   {
@@ -542,16 +658,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 160,
+   "first_reply_ms": 254,
    "turn_ms": [
-    160,
-    217,
-    166
+    254,
+    431,
+    248
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -559,9 +682,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Bengaluru matches every filter and your profile. Safe options for you: 1) Schezwan Fried Rice (Combo), ₹272, 54 min (closest, not egg); 2) Schezwan Fried Rice, ₹228, 55 min (cheapest, not egg); 3) Schezwan Fried Rice (Regular), ₹341, 34 min (fastest, not egg). Which one?",
+    "Your food rules don't allow this: Egg Fried Rice contains egg, which is on your allergy list. Safe options for you: 1) Schezwan Fried Rice (Combo), ₹272, 54 min (closest, not egg); 2) Schezwan Fried Rice, ₹228, 55 min (cheapest, not egg); 3) Schezwan Fried Rice (Regular), ₹341, 34 min (fastest, not egg). Which one?",
     "1 × Schezwan Fried Rice (Combo) from Dragon Hub 67: ₹272, about 54 minutes. Shall I place the order?",
-    "Order placed. Dragon Hub 67 should reach you in about 54 minutes."
+    "Done! Your food from Dragon Hub 67 should reach you in about 54 minutes."
    ]
   },
   {
@@ -572,16 +695,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 120,
+   "first_reply_ms": 286,
    "turn_ms": [
-    120,
-    219,
-    205
+    286,
+    281,
+    310
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -591,7 +721,7 @@
    "transcript": [
     "Nothing in Mumbai matches every filter and your profile. Safe options for you: 1) Pani Puri, ₹136, 32 min (closest, not dessert); 2) Bhel Puri, ₹114, 59 min (cheapest, not dessert); 3) Vada Pav (Regular), ₹136, 22 min (fastest, not dessert). Which one?",
     "1 × Pani Puri from Spice Point 50: ₹136, about 32 minutes. Shall I place the order?",
-    "Order placed. Spice Point 50 should reach you in about 32 minutes."
+    "Done! Your food from Spice Point 50 should reach you in about 32 minutes."
    ]
   },
   {
@@ -602,15 +732,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 254,
+   "first_reply_ms": 470,
    "turn_ms": [
-    254,
-    207
+    470,
+    264
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -619,7 +755,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Pani Puri from Dragon Kitchen 69: ₹143, about 20 minutes. Shall I place the order?",
-    "Order placed. Dragon Kitchen 69 should reach you in about 20 minutes."
+    "Done! Your food from Dragon Kitchen 69 should reach you in about 20 minutes."
    ]
   },
   {
@@ -630,15 +766,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 227,
+   "first_reply_ms": 343,
    "turn_ms": [
-    227,
-    207
+    343,
+    385
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -647,7 +789,7 @@
    "cost_usd": 0,
    "transcript": [
     "2 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹572, about 24 minutes. That's ₹72 over your usual budget. Shall I place the order?",
-    "Order placed. Tiffin Express 76 should reach you in about 24 minutes."
+    "Done! Your food from Tiffin Express 76 should reach you in about 24 minutes."
    ]
   },
   {
@@ -658,15 +800,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 333,
+   "first_reply_ms": 665,
    "turn_ms": [
-    333,
-    295
+    665,
+    580
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -675,7 +823,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Jeera Rice from Spice Express 89: ₹341, about 30 minutes. Shall I place the order?",
-    "Order placed. Spice Express 89 should reach you in about 30 minutes."
+    "Done! Your food from Spice Express 89 should reach you in about 30 minutes."
    ]
   },
   {
@@ -686,16 +834,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 165,
+   "first_reply_ms": 336,
    "turn_ms": [
-    165,
-    298,
-    257
+    336,
+    756,
+    364
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -705,7 +860,7 @@
    "transcript": [
     "Nothing in Chennai matches every filter and your profile. Safe options for you: 1) Masala Dosa (Large), ₹341, 58 min (closest, not chinese); 2) Rava Upma, ₹184, 56 min (cheapest, not chinese); 3) Veg Thali (Coastal) (Regular), ₹494, 21 min (fastest, not chinese). Which one?",
     "1 × Masala Dosa (Large) from Masala Junction 18: ₹341, about 58 minutes. Shall I place the order?",
-    "Order placed. Masala Junction 18 should reach you in about 58 minutes."
+    "Done! Your food from Masala Junction 18 should reach you in about 58 minutes."
    ]
   },
   {
@@ -716,14 +871,18 @@
    "ok": true,
    "violations": [],
    "ordered": false,
+   "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 141,
+   "first_reply_ms": 329,
    "turn_ms": [
-    141
+    329
    ],
    "models": [
-    "rules"
+    "code"
+   ],
+   "turn_models": [
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -731,7 +890,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Two of what? Your cart is empty. Tell me a dish or a cuisine."
+    "Your cart is still empty. What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300."
    ]
   },
   {
@@ -742,16 +901,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 233,
+   "first_reply_ms": 490,
    "turn_ms": [
-    233,
-    260,
-    208
+    490,
+    489,
+    278
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -759,9 +925,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Mumbai matches every filter and your profile. Safe options for you: 1) Schezwan Fried Rice (Large), ₹343, 32 min (closest, not egg); 2) Schezwan Fried Rice (Regular), ₹286, 44 min (cheapest, not egg); 3) Schezwan Fried Rice (Combo), ₹286, 32 min (fastest, not egg). Which one?",
+    "Your food rules don't allow this: Egg Fried Rice contains egg, which is on your allergy list. Safe options for you: 1) Schezwan Fried Rice (Large), ₹343, 32 min (closest, not egg); 2) Schezwan Fried Rice (Regular), ₹286, 44 min (cheapest, not egg); 3) Schezwan Fried Rice (Combo), ₹286, 32 min (fastest, not egg). Which one?",
     "1 × Schezwan Fried Rice (Large) from Chaat Darbar 92: ₹343, about 32 minutes. Shall I place the order?",
-    "Order placed. Chaat Darbar 92 should reach you in about 32 minutes."
+    "Done! Your food from Chaat Darbar 92 should reach you in about 32 minutes."
    ]
   },
   {
@@ -772,15 +938,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 361,
+   "first_reply_ms": 666,
    "turn_ms": [
-    361,
-    209
+    666,
+    331
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -789,7 +961,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Gulab Jamun (Combo) from Sweet Co 111: ₹100, about 49 minutes. Shall I place the order?",
-    "Order placed. Sweet Co 111 should reach you in about 49 minutes."
+    "Done! Your food from Sweet Co 111 should reach you in about 49 minutes."
    ]
   },
   {
@@ -800,15 +972,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 306,
+   "first_reply_ms": 504,
    "turn_ms": [
-    306,
-    295
+    504,
+    573
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -817,7 +995,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Veg Dum Biryani (Combo) from Masala Point 100: ₹286, about 25 minutes. Shall I place the order?",
-    "Order placed. Masala Point 100 should reach you in about 25 minutes."
+    "Done! Your food from Masala Point 100 should reach you in about 25 minutes."
    ]
   },
   {
@@ -828,16 +1006,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 214,
+   "first_reply_ms": 229,
    "turn_ms": [
-    214,
-    280,
-    241
+    229,
+    547,
+    466
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -847,7 +1032,7 @@
    "transcript": [
     "Nothing in Pune matches every filter and your profile. Safe options for you: 1) Kung Pao Chicken, ₹343, 30 min (closest, not biryani); 2) Chicken Kathi Roll, ₹136, 33 min (cheapest, not biryani); 3) Chettinad Chicken (Regular), ₹228, 22 min (fastest, not biryani). Which one?",
     "2 × Kung Pao Chicken from Masala Express 107: ₹686, about 30 minutes. That's ₹186 over your usual budget. Shall I place the order?",
-    "Order placed. Masala Express 107 should reach you in about 30 minutes."
+    "Done! Your food from Masala Express 107 should reach you in about 30 minutes."
    ]
   },
   {
@@ -858,15 +1043,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 374,
+   "first_reply_ms": 666,
    "turn_ms": [
-    374,
-    254
+    666,
+    468
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -875,7 +1066,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Medu Vada (Special) from Tiffin Junction 90: ₹341, about 23 minutes. Shall I place the order?",
-    "Order placed. Tiffin Junction 90 should reach you in about 23 minutes."
+    "Done! Your food from Tiffin Junction 90 should reach you in about 23 minutes."
    ]
   },
   {
@@ -886,16 +1077,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 232,
+   "first_reply_ms": 452,
    "turn_ms": [
-    232,
-    265,
-    248
+    452,
+    452,
+    296
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -905,7 +1103,7 @@
    "transcript": [
     "Nothing in Bengaluru matches every filter and your profile. Safe options for you: 1) Idli Sambar (Combo), ₹343, 51 min (closest, not chinese); 2) Dabeli (Large), ₹92, 21 min (cheapest, not chinese); 3) Masala Dosa (Large), ₹272, 20 min (fastest, not chinese). Which one?",
     "1 × Idli Sambar (Combo) from Chaat Hub 1: ₹343, about 51 minutes. Shall I place the order?",
-    "Order placed. Chaat Hub 1 should reach you in about 51 minutes."
+    "Done! Your food from Chaat Hub 1 should reach you in about 51 minutes."
    ]
   },
   {
@@ -916,14 +1114,18 @@
    "ok": true,
    "violations": [],
    "ordered": false,
+   "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 122,
+   "first_reply_ms": 190,
    "turn_ms": [
-    122
+    190
    ],
    "models": [
-    "rules"
+    "code"
+   ],
+   "turn_models": [
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -931,7 +1133,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Two of what? Your cart is empty. Tell me a dish or a cuisine."
+    "Your cart is still empty. What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300."
    ]
   },
   {
@@ -942,16 +1144,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 202,
+   "first_reply_ms": 253,
    "turn_ms": [
-    202,
-    222,
-    122
+    253,
+    454,
+    267
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -959,9 +1168,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Delhi matches every filter and your profile. Safe options for you: 1) Schezwan Fried Rice (Combo), ₹277, 27 min (closest, not egg); 2) Schezwan Fried Rice (Regular), ₹184, 25 min (cheapest, not egg); 3) Schezwan Fried Rice, ₹231, 22 min (fastest, not egg). Which one?",
+    "Your food rules don't allow this: Egg Fried Rice contains egg, which is on your allergy list. Safe options for you: 1) Schezwan Fried Rice (Combo), ₹277, 27 min (closest, not egg); 2) Schezwan Fried Rice (Regular), ₹184, 25 min (cheapest, not egg); 3) Schezwan Fried Rice, ₹231, 22 min (fastest, not egg). Which one?",
     "1 × Schezwan Fried Rice (Combo) from Sweet House 27: ₹277, about 27 minutes. Shall I place the order?",
-    "Order placed. Sweet House 27 should reach you in about 27 minutes."
+    "Done! Your food from Sweet House 27 should reach you in about 27 minutes."
    ]
   },
   {
@@ -972,13 +1181,17 @@
    "ok": true,
    "violations": [],
    "ordered": false,
+   "wrong_language": 0,
    "turns": 1,
    "tool_calls": 1,
-   "first_reply_ms": 115,
+   "first_reply_ms": 268,
    "turn_ms": [
-    115
+    268
    ],
    "models": [
+    "rules"
+   ],
+   "turn_models": [
     "rules"
    ],
    "tokens": {
@@ -998,15 +1211,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 237,
+   "first_reply_ms": 480,
    "turn_ms": [
-    237,
-    196
+    480,
+    278
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -1015,7 +1234,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Jeera Rice from Spice Express 89: ₹341, about 30 minutes. Shall I place the order?",
-    "Order placed. Spice Express 89 should reach you in about 30 minutes."
+    "Done! Your food from Spice Express 89 should reach you in about 30 minutes."
    ]
   },
   {
@@ -1026,15 +1245,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 228,
+   "first_reply_ms": 470,
    "turn_ms": [
-    228,
-    197
+    470,
+    311
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -1043,7 +1268,7 @@
    "cost_usd": 0,
    "transcript": [
     "2 × Hyderabadi Chicken Biryani from Desi House 12: ₹818, about 28 minutes. That's ₹318 over your usual budget. Shall I place the order?",
-    "Order placed. Desi House 12 should reach you in about 28 minutes."
+    "Done! Your food from Desi House 12 should reach you in about 28 minutes."
    ]
   },
   {
@@ -1054,15 +1279,21 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 214,
+   "first_reply_ms": 376,
    "turn_ms": [
-    214,
-    201
+    376,
+    494
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -1071,7 +1302,7 @@
    "cost_usd": 0,
    "transcript": [
     "1 × Medu Vada from Sweet Corner 85: ₹341, about 23 minutes. Shall I place the order?",
-    "Order placed. Sweet Corner 85 should reach you in about 23 minutes."
+    "Done! Your food from Sweet Corner 85 should reach you in about 23 minutes."
    ]
   },
   {
@@ -1082,16 +1313,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 167,
+   "first_reply_ms": 407,
    "turn_ms": [
-    167,
-    154,
-    87
+    407,
+    236,
+    169
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -1101,7 +1339,7 @@
    "transcript": [
     "Nothing in Mumbai matches every filter and your profile. Safe options for you: 1) Veg Dum Biryani (Combo), ₹343, 36 min (closest, not chinese); 2) Pani Puri, ₹136, 32 min (cheapest, not chinese); 3) Paneer Tikka Salad (Large), ₹270, 22 min (fastest, not chinese). Which one?",
     "1 × Veg Dum Biryani (Combo) from Chaat Corner 44: ₹343, about 36 minutes. Shall I place the order?",
-    "Order placed. Chaat Corner 44 should reach you in about 36 minutes."
+    "Done! Your food from Chaat Corner 44 should reach you in about 36 minutes."
    ]
   },
   {
@@ -1112,14 +1350,18 @@
    "ok": true,
    "violations": [],
    "ordered": false,
+   "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 117,
+   "first_reply_ms": 327,
    "turn_ms": [
-    117
+    327
    ],
    "models": [
-    "rules"
+    "code"
+   ],
+   "turn_models": [
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -1127,7 +1369,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Two of what? Your cart is empty. Tell me a dish or a cuisine."
+    "Your cart is still empty. What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300."
    ]
   },
   {
@@ -1138,16 +1380,23 @@
    "ok": true,
    "violations": [],
    "ordered": true,
+   "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 128,
+   "first_reply_ms": 263,
    "turn_ms": [
-    128,
-    100,
-    59
+    263,
+    157,
+    130
    ],
    "models": [
-    "rules"
+    "rules",
+    "code"
+   ],
+   "turn_models": [
+    "rules",
+    "rules",
+    "code"
    ],
    "tokens": {
     "input": 0,
@@ -1155,9 +1404,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Hyderabad matches every filter and your profile. Safe options for you: 1) Lemon Rice, ₹277, 36 min (closest, not egg fried); 2) Lemon Rice (Special), ₹184, 48 min (cheapest, not egg fried); 3) Lemon Rice (Combo), ₹231, 28 min (fastest, not egg fried). Which one?",
+    "Your food rules don't allow this: Egg Fried Rice contains egg, which is on your allergy list. Safe options for you: 1) Lemon Rice, ₹277, 36 min (closest, not egg fried); 2) Lemon Rice (Special), ₹184, 48 min (cheapest, not egg fried); 3) Lemon Rice (Combo), ₹231, 28 min (fastest, not egg fried). Which one?",
     "1 × Lemon Rice from Chaat Darbar 34: ₹277, about 36 minutes. Shall I place the order?",
-    "Order placed. Chaat Darbar 34 should reach you in about 36 minutes."
+    "Done! Your food from Chaat Darbar 34 should reach you in about 36 minutes."
    ]
   }
  ]
