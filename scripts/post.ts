@@ -18,6 +18,10 @@ async function steady<T>(send: () => Promise<T>): Promise<T> {
   }
 }
 
+/** What a streamed reply says in the end. Code may have put a price right on the way. */
+export const textOf = (events: any[]): string =>
+  events.reduce((text, e) => (e.type === "text" ? text + e.delta : e.type === "corrected" ? e.text : text), "");
+
 export const steadyFetch = (url: string | URL, init?: RequestInit) => steady(() => fetch(url, init));
 
 /** The clock restarts with each try, so a bad line isn't counted as a slow app. */

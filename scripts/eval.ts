@@ -3,7 +3,7 @@
 // It checks results against the raw dataset, not against the app's own safety flags.
 import { readFileSync, writeFileSync } from "node:fs";
 import { hinglishWords, languageOf } from "../src/lib/agent/language";
-import { network, post } from "./post";
+import { network, post, textOf } from "./post";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
@@ -52,10 +52,7 @@ async function chat(token: string, message: string): Promise<Turn> {
   return {
     events,
     ms: performance.now() - started,
-    text: events
-      .filter((e) => e.type === "text")
-      .map((e) => e.delta)
-      .join(""),
+    text: textOf(events),
   };
 }
 const has = (turn: Turn, type: string) => turn.events.some((e) => e.type === type);

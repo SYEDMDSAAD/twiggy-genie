@@ -227,6 +227,16 @@ describe("ordering", () => {
     const two = await (await person()).say("a dosa and a dessert", [["add_to_cart", DOSA]], "₹343 so far. Which dessert?");
     expect(two.text).toBe("₹343 so far. Which dessert?");
   });
+  it("puts a wrong price right, on the screen, on the card and in the model's memory", async () => {
+    const user = await person();
+    const reply = await user.say("a dosa under 400", "How about Mysore Masala Dosa from Chaat Hub 1 for ₹184?");
+    expect(reply.text).toBe("How about Mysore Masala Dosa from Chaat Hub 1 for ₹343?");
+    expect(reply.events).toContainEqual({ type: "corrected", text: reply.text });
+    expect(reply.options!.items).toMatchObject([{ dish_name: expect.stringMatching(/^Mysore Masala Dosa/), price: 343 }]);
+    await user.say("is it spicy?", "Yes.");
+    expect(JSON.stringify(seen)).toContain("for ₹343?");
+    expect(JSON.stringify(seen)).not.toContain("₹184");
+  });
   it("adds the price to a question that leaves it out", async () => {
     const user = await person();
     const vague = await user.say("something crispy", [["add_to_cart", DOSA]], ASK);

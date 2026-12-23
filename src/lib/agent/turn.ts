@@ -31,6 +31,7 @@ import {
   unkeptClaim,
 } from "./obvious";
 import { askForAWish, askToOrder, kitchenChanged, missingPrice, nowTheSecond, offerSecond, orderPlaced } from "./phrases";
+import { pricesIn, truePrices } from "./prices";
 import { CUISINES, refusedCuisines, withoutRefusals } from "./refused";
 import { clearSearch, isVague, parseRequest, platesOfOneDish, understood } from "./request";
 import { statedRules } from "./stated";
@@ -372,8 +373,23 @@ class Turn {
     if (!this.text) this.say("I couldn't finish that. Could you say it another way?");
   }
 
-  /** If the reply says a dish was added, or asks for a yes, code makes sure that is really so. */
+  /** A wrong price behind a dish is put right on the screen and in the model's memory. */
+  private correctPrices() {
+    const known = pricesIn([this.context, this.cart, this.history]);
+    const fix = (text: string) =>
+      truePrices(text, known, this.deck.kitchens, (dish, words) => this.deck.priceOf(dish, words, text));
+    const text = fix(this.shown.text);
+    if (text === this.shown.text) return;
+    console.warn(`${this.used} gave a wrong price, corrected`);
+    this.send({ type: "corrected", text });
+    this.text = fix(this.text);
+    const last = this.history.at(-1);
+    if (last?.role === "assistant") Object.assign(last, { text: fix(last.text), raw: undefined });
+  }
+
+  /** If the reply names a price, says a dish was added, or asks for a yes, code makes sure that is really so. */
   async makeTheReplyTrue() {
+    this.correctPrices();
     const { text, shown } = this;
     if (shown.order) return;
     const added = shown.tools.some((t) => t.name === "add_to_cart" && t.ok);
@@ -614,6 +630,9 @@ class Turn {
     switch (event.type) {
       case "text":
         shown.text += event.delta;
+        break;
+      case "corrected":
+        shown.text = event.text;
         break;
       case "tool":
         shown.tools.push({ id: event.id, name: event.name, args: event.args });

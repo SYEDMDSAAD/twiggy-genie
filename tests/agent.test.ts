@@ -19,6 +19,7 @@ import {
   unkeptClaim,
 } from "@/lib/agent/obvious";
 import { askToOrder, nowTheSecond, offerSecond } from "@/lib/agent/phrases";
+import { pricesIn, truePrices } from "@/lib/agent/prices";
 import { refusedCuisines, withoutRefusals } from "@/lib/agent/refused";
 import { clearSearch, isVague, parseRequest, platesOfOneDish } from "@/lib/agent/request";
 import { spokenText } from "@/lib/agent/speech";
@@ -323,6 +324,13 @@ describe("cards match the reply", () => {
       .items.map((i) => i.dish_name);
   it("shows the dish in the words, not the last search", () =>
     expect(names("How about Jeera Rice for ₹272 with your Kadai Paneer?", ["Kadai Paneer"])).toEqual(["Jeera Rice"]));
+  it("knows a dish with brackets in its name, with and without them", () => {
+    const d = new CardDeck();
+    const dishes = [dish("D8", "Veg Thali (Coastal)", 319), dish("D9", "Jeera Rice", 272)];
+    d.add("get_menu", true, { restaurant: { id: "R9", name: "Coastal Co 5" }, dishes });
+    for (const reply of ["How about Veg Thali for ₹319?", "Veg Thali (Coastal), ₹319?"])
+      expect(d.pick(reply, [])!.items.map((i) => i.dish_id)).toEqual(["D8"]);
+  });
   it("doesn't mistake a longer name for a shorter one", () =>
     expect(names("Try the Mysore Masala Dosa")).toEqual(["Mysore Masala Dosa"]));
   it("also if the longer name is in the cart", () =>
@@ -380,6 +388,35 @@ describe("cards match the reply", () => {
     expect(ids("Kadai Paneer from Tadka Cafe 73 is ₹272. Shall I add the Kadai Paneer?")).toEqual(["paneer-tadka"]);
     expect(ids("Kadai Paneer from Dosa Co 25 for ₹272 or Tadka Cafe 73 for ₹272?")).toEqual(["paneer-dosa", "paneer-tadka"]);
   });
+});
+
+describe("truePrices", () => {
+  const known = pricesIn({
+    restaurants: [
+      { name: "Chaat House 49", matching_dishes: [{ name: "Kadai Paneer (Combo)", price: 184 }] },
+      { name: "Chaat House 49", matching_dishes: [{ name: "Aloo Paratha (Combo)", price: 231 }] },
+    ],
+    cart: { items: [{ name: "Chilli Paneer", price: 409, quantity: 1 }] },
+  });
+  const check = (text: string) =>
+    truePrices(text, known, ["Chaat House 49"], (dish) => known.find((k) => k.name.toLowerCase().startsWith(dish))?.price);
+  it("finds every dish that has a price", () => expect(known.map((k) => k.price)).toEqual([184, 231, 409]));
+  it.each([
+    [
+      "Would you like Aloo Paratha (Combo) for ₹184 with Kadai Paneer (Combo) from Chaat House 49?",
+      "Would you like Aloo Paratha (Combo) for ₹231 with Kadai Paneer (Combo) from Chaat House 49?",
+    ],
+    ["aloo paratha from Chaat House 49, ₹1,184 ka hai", "aloo paratha from Chaat House 49, ₹231 ka hai"],
+    ["Your Chili Paneer is ₹400.", "Your Chili Paneer is ₹409."],
+  ])("puts right: %s", (said, fixed) => expect(check(said)).toBe(fixed));
+  it.each([
+    "Kadai Paneer (Combo) for ₹184 or Aloo Paratha for ₹231?",
+    "Kadai Paneer with Aloo Paratha from Chaat House 49 for ₹415, or all three with Chilli Paneer for ₹824?",
+    "2 × Aloo Paratha (Combo): ₹462",
+    "Adding the Aloo Paratha brings it to ₹613, which is ₹113 over your ₹500 budget.",
+    "Aloo Paratha (Large) for ₹300", // a size nobody has looked up
+    "Rasmalai for ₹124",
+  ])("leaves alone: %s", (said) => expect(check(said)).toBe(said));
 });
 
 describe("refused cuisines", () => {

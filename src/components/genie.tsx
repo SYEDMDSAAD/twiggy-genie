@@ -113,6 +113,9 @@ export function Genie({
           case "text":
             said += e.delta;
             return patch((l) => ({ text: l.text + e.delta }));
+          case "corrected":
+            said = e.text;
+            return patch(() => ({ text: e.text }));
           case "tool":
             return patch((l) => ({ tools: [...l.tools, e] }));
           case "tool_done":

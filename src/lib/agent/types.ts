@@ -111,6 +111,7 @@ export interface SecondOrder {
 /** Events streamed to the browser during a turn. */
 export type TurnEvent =
   | { type: "text"; delta: string }
+  | { type: "corrected"; text: string } // the whole reply, after code put a price right
   | { type: "tool"; id: string; name: string; args: object }
   | { type: "tool_done"; id: string; ok: boolean; code?: string; ms: number; summary: string }
   | { type: "cart"; cart: CartView }

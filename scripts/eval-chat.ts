@@ -2,7 +2,7 @@
 // Usage: npm run eval:chat -- [url] [--repeat 2]
 import { readFileSync, writeFileSync } from "node:fs";
 import { hinglishWords } from "../src/lib/agent/language";
-import { network, post } from "./post";
+import { network, post, textOf } from "./post";
 
 const args = process.argv.slice(2);
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
@@ -75,10 +75,10 @@ const cardsKeepTheirWord: Check = [
         .flatMap((m, i) => (m[0] === kind(c.dish_name) ? text.slice(m.index, mentions[i + 1]?.index).split(/[.!?]\s|\n/)[0] : []))
         .join(" ");
       const prices: string[] = words.match(/₹\d+/g) ?? [];
+      const beside = [...dishes.values()].filter((d) => d.restaurant_id === c.restaurant_id).map((d) => d.price); // "both for ₹415"
+      const priced = [0, ...beside].some((more) => prices.includes(`₹${c.price + more}`));
       const from = kitchens.filter((k) => words.includes(`from ${k}`) || words.includes(`at ${k}`));
-      return (
-        (!prices.length || prices.includes(`₹${c.price}`)) && (!from.length || words.includes(c.restaurant_name.toLowerCase()))
-      );
+      return (!prices.length || priced) && (!from.length || words.includes(c.restaurant_name.toLowerCase()));
     });
   },
 ];
@@ -308,10 +308,7 @@ async function run(chat: (typeof CHATS)[number]) {
     const last = (type: string) => events.findLast((e) => e.type === type);
     cart = last("cart")?.cart ?? cart;
     const turn: Turn = {
-      text: events
-        .filter((e) => e.type === "text")
-        .map((e) => e.delta)
-        .join(""),
+      text: textOf(events),
       cards: last("options")?.items ?? [],
       preview: last("preview")?.preview,
       order: last("order")?.order,
