@@ -112,6 +112,30 @@ describe("ordering", () => {
     expect(reply.options!.items.length).toBeGreaterThan(0);
     expect(JSON.stringify(seen)).toContain("Masala Dosa"); // the model sees what was found
   });
+  it("asks for the yes itself once a clear request has its dish, so the price is always named", async () => {
+    const reply = await (await person()).say("a dosa under 400", [["add_to_cart", DOSA]], "never said");
+    expect(reply.steps).toEqual(["search_restaurants", "add_to_cart", "preview_order"]);
+    expect(reply.text).toMatch(/^1 × Mysore Masala Dosa.*: ₹343, about \d+ minutes\. Shall I place the order\?$/);
+    expect(reply.linesLeft).toBe(1);
+    expect(reply.events.at(-1)).toMatchObject({ type: "done", model: "script" }); // the model chose the dish
+  });
+  it("lets the model go on if the request has a second part, or the wrong number of plates", async () => {
+    const two = await (await person()).say("a dosa and a dessert", [["add_to_cart", DOSA]], "₹343 so far. Which dessert?");
+    expect(two.text).toBe("₹343 so far. Which dessert?");
+    const plates = await (await person()).say("a dosa for two", [["add_to_cart", DOSA]], "One plate is ₹343. Is that enough?");
+    expect(plates.text).toBe("One plate is ₹343. Is that enough?");
+  });
+  it("adds the price to a question that leaves it out", async () => {
+    const user = await person();
+    const vague = await user.say("surprise me", [["add_to_cart", DOSA]], ASK);
+    expect(vague.text).toMatch(/^Shall I place the order\? That's 1 × Mysore Masala Dosa.* for ₹343, in about \d+ minutes\.$/);
+    expect((await user.say("yes")).steps).toEqual(["place_order"]);
+    const exact = "The Mysore Masala Dosa is ₹343. Shall I place the order?";
+    expect((await user.say("surprise me", [["add_to_cart", DOSA]], exact)).text).toBe(exact);
+    // ₹3430 isn't ₹343, and now there are two in the cart.
+    const wrong = await user.say("mujhe kuch bhi mangwa do", [["add_to_cart", DOSA]], "₹3430. Order kar doon?");
+    expect(wrong.text).toMatch(/^₹3430\. Order kar doon\? Yani 2 × Mysore Masala Dosa.*, ₹686, lagbhag \d+ minute mein\.$/);
+  });
   it("places the order on a clear yes without the model, and answers in the user's language", async () => {
     const user = await person();
     await user.say("ek dosa mangwa do", [["add_to_cart", DOSA]], "Order place kar doon?");
@@ -216,7 +240,8 @@ describe("ordering", () => {
   });
   it("doesn't take a yes to another question as a yes to the order", async () => {
     const user = await person();
-    await user.say("a dosa", [["add_to_cart", DOSA]], "Shall I add a Medu Vada too?");
+    const question = "Shall I add a Medu Vada too?";
+    expect((await user.say("surprise me", [["add_to_cart", DOSA]], question)).text).toBe(question);
     const reply = await user.say("yes", "Adding it.");
     expect(reply.steps).toEqual([]);
     expect(await user.orders()).toEqual([]);

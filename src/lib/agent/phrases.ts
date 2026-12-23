@@ -24,6 +24,15 @@ export function askToOrder(
   return `${renewed ? "Your last bill was out of date, so here is a new one. " : ""}${dishes} from ${kitchen}: ₹${total}, about ${minutes} minutes.${replaced ? ` One order comes from one kitchen, so your ${replaced} dishes are out of the cart.` : ""}${over ? ` That's ₹${over} over your usual budget.` : ""}${missing ? ` The menu doesn't say if there is ${missing} in it, so please ask the restaurant.` : ""} Shall I place the order?`;
 }
 
+/** What a yes would order, for a reply that asks for one without naming the price. Undefined if the price is there. */
+export function missingPrice(reply: string, bill: Preview, language: Language): string | undefined {
+  const { total, eta_minutes: minutes } = bill;
+  if (new RegExp(`(?<!\\d)${total}(?!\\d)`).test(reply.replace(/,/g, ""))) return undefined;
+  if (language.startsWith("Hindi")) return `यानी ${list(bill.items)}, ₹${total}, लगभग ${minutes} मिनट में।`;
+  if (language.startsWith("Hinglish")) return `Yani ${list(bill.items)}, ₹${total}, lagbhag ${minutes} minute mein.`;
+  return `That's ${list(bill.items)} for ₹${total}, in about ${minutes} minutes.`;
+}
+
 export function orderPlaced({ restaurant, eta_minutes: minutes }: OrderView, language: Language): string {
   if (language.startsWith("Hindi")) return `हो गया! ${restaurant.name} से आपका खाना लगभग ${minutes} मिनट में पहुँच जाएगा।`;
   if (language.startsWith("Hinglish"))

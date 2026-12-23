@@ -64,3 +64,7 @@ export function clearSearch(text: string, menuWords: string[]): Record<string, a
   const clear = words.every((w) => known.has(w)) && !parseAllergens(search.exclude_allergens ?? []).unverified.length;
   return clear && Object.keys(search).length ? search : undefined;
 }
+
+const SEVERAL = /\b(?:and|aur|with|saath|plus|also|bhi|both)\b|, |[+&]/i;
+/** How many plates a request wants if it is for a single dish: 1 for "something spicy", 2 for "biryani for two". */
+export const platesOfOneDish = (text: string) => (SEVERAL.test(text) ? undefined : parseRequest(text).quantity);

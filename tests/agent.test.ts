@@ -16,10 +16,19 @@ import {
 } from "@/lib/agent/obvious";
 import { askToOrder } from "@/lib/agent/phrases";
 import { refusedCuisines } from "@/lib/agent/refused";
-import { clearSearch, parseRequest } from "@/lib/agent/request";
+import { clearSearch, parseRequest, platesOfOneDish } from "@/lib/agent/request";
 import { spokenText } from "@/lib/agent/speech";
 import { statedRules } from "@/lib/agent/stated";
 import { boldParts } from "@/lib/client";
+
+describe("platesOfOneDish", () => {
+  it("counts the plates of a request for one dish, and leaves the rest to the model", () => {
+    expect(platesOfOneDish("something spicy under ₹1,300 in 30 minutes")).toBe(1);
+    expect(platesOfOneDish("paneer biryani for two")).toBe(2);
+    for (const text of ["a dosa and a lassi", "biryani with raita", "chole aur rice", "dosa, vada"])
+      expect(platesOfOneDish(text), text).toBeUndefined();
+  });
+});
 
 describe("isYes", () => {
   it.each([
@@ -340,10 +349,23 @@ describe("steps that need no model", () => {
     expect(plan("can you suggest me something mutton spicy")).toEqual([{ query: "mutton", min_spice: 3 }]);
   });
   it("knows when a reply asks to place the order", () => {
-    for (const t of ["Would you like to place this order?", "Shall I place the order?", "Kya main order place kar doon?"])
-      expect(asksToOrder(t)).toBe(true);
-    for (const t of ["I've placed your order.", "Which one would you like?", "Would you like to keep your current order?"])
-      expect(asksToOrder(t)).toBe(false);
+    for (const t of [
+      "Would you like to place this order?",
+      "Shall I place the order?",
+      "Shall I order it for you?",
+      "Kya main order place kar doon?",
+      "Kya main yeh order kar doon?",
+      "क्या मैं इसे आर्डर करूँ?",
+    ])
+      expect(asksToOrder(t), t).toBe(true);
+    for (const t of [
+      "I've placed your order.",
+      "Which one would you like?",
+      "Would you like to keep your current order?",
+      "What would you like to order?",
+      "Kya aap kuch aur order karna chahenge?",
+    ])
+      expect(asksToOrder(t), t).toBe(false);
   });
   it("catches a reply that claims an add that never happened", () => {
     const rice = { dish_id: "D5", restaurant_id: "R1" };

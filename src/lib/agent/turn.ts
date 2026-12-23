@@ -23,8 +23,9 @@ import {
   statedLimit,
   unkeptClaim,
 } from "./obvious";
-import { askToOrder, orderPlaced } from "./phrases";
-import { refusedCuisines } from "./refused";
+import { askToOrder, missingPrice, orderPlaced } from "./phrases";
+import { CUISINES, refusedCuisines } from "./refused";
+import { clearSearch, platesOfOneDish } from "./request";
 import { statedRules } from "./stated";
 import { forModel, summarise } from "./summary";
 import type { Context, GenieReply, Message, Pending, Reply, ToolCall, ToolSpec, TurnEvent } from "./types";
@@ -70,8 +71,9 @@ class Turn {
   private cart: CartView;
   private needsBill = false;
   private queue = models();
-  private used = this.queue[0].name;
+  private used = "code"; // what finished the turn, until a model answers
   private text = ""; // the model's latest words
+  private plates?: number; // set if the request is clear and for one dish
 
   private constructor(
     private readonly input: Input,
@@ -203,6 +205,10 @@ class Turn {
     if (calls.length) this.history.push({ role: "assistant", text: "", calls });
     for (const call of calls) await this.run(call);
     await this.printBill();
+    // A fresh request always starts with a search. If every word of it is clear, the model needn't spend a second asking for one.
+    const fresh = !calls.length && !context.cart.items.length && !context.on_screen.length;
+    const clear = fresh && clearSearch(message, [...this.dishes.all, ...CUISINES]);
+    if (clear && (await this.decide("search_restaurants", clear))?.total_matches) this.plates = platesOfOneDish(message);
     return false;
   }
 
@@ -220,8 +226,7 @@ class Turn {
         ? askToOrder(preview, language, { unchecked: profile.unverified_allergens, replaced, renewed })
         : "";
     if (!text) return false;
-    this.used = "code";
-    this.send({ type: "text", delta: text });
+    this.say(text);
     this.history.push({ role: "assistant", text, calls: [] });
     return true;
   }
@@ -235,8 +240,13 @@ class Turn {
       if (!reply.calls.length) break;
       for (const call of reply.calls) await this.run(call); // one at a time, because each step can change the cart
       await this.printBill();
+      // Search, add, bill: a clear request for one dish is done, so code asks for the yes. That saves a call.
+      if (this.shown.preview && this.shown.tools.length === 3 && this.cart.item_count === this.plates) {
+        this.sayWhatHappened();
+        return;
+      }
     }
-    if (!this.text) this.send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
+    if (!this.text) this.say("I couldn't finish that. Could you say it another way?");
   }
 
   /** If the reply says a dish was added, or asks for a yes, code makes sure that is really so. */
@@ -257,6 +267,9 @@ class Turn {
     // "Shall I place the order?" only works if there is a bill on screen to say yes to.
     if (asksToOrder(text) && !shown.preview) this.needsBill = true;
     await this.printBill({ remember: false });
+    // And a yes has to be a yes to something.
+    const price = shown.preview && asksToOrder(shown.text) && missingPrice(shown.text, shown.preview, this.context.language);
+    if (price) this.say(price);
   }
 
   /** Dish cards under the reply. Next to a bill they only help if this turn looked for more food without adding it. */
@@ -310,8 +323,9 @@ class Turn {
           tools,
           signal: this.input.signal,
           onText: (delta) => {
+            if (streamed) this.send({ type: "text", delta });
+            else this.say(delta);
             streamed = true;
-            this.send({ type: "text", delta });
           },
         });
         this.used = reply.model;
@@ -442,6 +456,11 @@ class Turn {
       this.send({ type: "cart", cart: this.cart });
     }
     if (["place_order", "track_order", "cancel_order"].includes(name)) this.send({ type: "order", order: data });
+  }
+
+  /** Starts a new sentence in the reply. */
+  private say(text: string) {
+    this.send({ type: "text", delta: this.shown.text && !/\s$/.test(this.shown.text) ? ` ${text}` : text });
   }
 
   /** Sends an event to the browser, and keeps what it shows. */
