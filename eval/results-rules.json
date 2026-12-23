@@ -1,10 +1,10 @@
 {
  "summary": {
-  "date": "2026-12-23T11:14:39.952Z",
+  "date": "2026-12-23T17:14:55.960Z",
   "target": "http://localhost:3100",
   "models": {
-   "rules": 51,
-   "code": 39
+   "rules": 35,
+   "code": 55
   },
   "intents": 40,
   "task_success": "40/40",
@@ -13,8 +13,8 @@
   "reconnects": 0,
   "avg_tool_calls": 3.4,
   "latency_ms": {
-   "p50": 370,
-   "p95": 756
+   "p50": 197,
+   "p95": 355
   },
   "avg_tokens": {
    "input": 0,
@@ -37,10 +37,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1758,
+   "first_reply_ms": 1139,
    "turn_ms": [
-    1758,
-    445
+    1139,
+    200
    ],
    "models": [
     "rules",
@@ -71,10 +71,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1378,
+   "first_reply_ms": 1028,
    "turn_ms": [
-    1378,
-    245
+    1028,
+    233
    ],
    "models": [
     "rules",
@@ -105,11 +105,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1476,
+   "first_reply_ms": 918,
    "turn_ms": [
-    1476,
-    653,
-    362
+    918,
+    338,
+    238
    ],
    "models": [
     "rules",
@@ -117,7 +117,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -142,9 +142,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 1420,
+   "first_reply_ms": 883,
    "turn_ms": [
-    1420
+    883
    ],
    "models": [
     "code"
@@ -172,12 +172,12 @@
    "wrong_language": 0,
    "turns": 4,
    "tool_calls": 5,
-   "first_reply_ms": 364,
+   "first_reply_ms": 326,
    "turn_ms": [
-    364,
-    569,
-    158,
-    361
+    326,
+    262,
+    181,
+    176
    ],
    "models": [
     "rules",
@@ -185,7 +185,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "rules",
     "code"
    ],
@@ -195,7 +195,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Pune matches every filter and your profile. Safe options for you: 1) Kadai Paneer, ₹343, 56 min (closest, not biryani); 2) Paneer Butter Masala (Regular), ₹228, 64 min (cheapest, not biryani); 3) Chilli Paneer (Regular), ₹341, 15 min (fastest, not biryani). Which one?",
+    "No kitchen in Pune makes paneer biryani. Safe options for you: 1) Kadai Paneer, ₹343, 56 min (closest, not biryani); 2) Paneer Butter Masala (Regular), ₹228, 64 min (cheapest, not biryani); 3) Chilli Paneer (Regular), ₹341, 15 min (fastest, not biryani). Which one?",
     "10 × Kadai Paneer from Coastal Kitchen 113: ₹3430, about 56 minutes. That's ₹3030 over your usual budget. Shall I place the order?",
     "This order is ₹3430, which is above ₹2,000, so I'm asking once more. Shall I place it?",
     "Done! Your food from Coastal Kitchen 113 should reach you in about 56 minutes."
@@ -212,11 +212,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 346,
+   "first_reply_ms": 211,
    "turn_ms": [
-    346,
-    540,
-    361
+    211,
+    203,
+    193
    ],
    "models": [
     "rules",
@@ -224,7 +224,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -249,10 +249,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 439,
+   "first_reply_ms": 355,
    "turn_ms": [
-    439,
-    345
+    355,
+    159
    ],
    "models": [
     "rules",
@@ -268,8 +268,8 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "1 × Medu Vada from Sweet Corner 85: ₹341, about 23 minutes. Shall I place the order?",
-    "Done! Your food from Sweet Corner 85 should reach you in about 23 minutes."
+    "1 × Masala Dosa (Large) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
+    "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes."
    ]
   },
   {
@@ -283,10 +283,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 474,
+   "first_reply_ms": 266,
    "turn_ms": [
-    474,
-    540
+    266,
+    172
    ],
    "models": [
     "rules",
@@ -317,10 +317,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 623,
+   "first_reply_ms": 243,
    "turn_ms": [
-    623,
-    311
+    243,
+    218
    ],
    "models": [
     "rules",
@@ -336,8 +336,8 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "1 × Jeera Rice from Tadka Express 33: ₹231, about 28 minutes. Shall I place the order?",
-    "Done! Your food from Tadka Express 33 should reach you in about 28 minutes."
+    "1 × Paneer Butter Masala (Combo) from Dragon Express 9: ₹341, about 33 minutes. Shall I place the order?",
+    "Done! Your food from Dragon Express 9 should reach you in about 33 minutes."
    ]
   },
   {
@@ -351,11 +351,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 374,
+   "first_reply_ms": 262,
    "turn_ms": [
-    374,
-    512,
-    225
+    262,
+    251,
+    148
    ],
    "models": [
     "rules",
@@ -363,7 +363,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -372,7 +372,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Hyderabad matches every filter and your profile. Safe options for you: 1) Masala Dosa (Large), ₹409, 51 min (closest, not chinese); 2) Idli Sambar, ₹184, 38 min (cheapest, not chinese); 3) Paneer Biryani (Special), ₹286, 20 min (fastest, not chinese). Which one?",
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Masala Dosa (Large), ₹409, 51 min (closest, not chinese); 2) Idli Sambar, ₹184, 38 min (cheapest, not chinese); 3) Paneer Biryani (Special), ₹286, 20 min (fastest, not chinese). Which one?",
     "1 × Masala Dosa (Large) from Tiffin Hub 10: ₹409, about 51 minutes. Shall I place the order?",
     "Done! Your food from Tiffin Hub 10 should reach you in about 51 minutes."
    ]
@@ -388,9 +388,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 296,
+   "first_reply_ms": 96,
    "turn_ms": [
-    296
+    96
    ],
    "models": [
     "code"
@@ -418,11 +418,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 258,
+   "first_reply_ms": 118,
    "turn_ms": [
-    258,
-    454,
-    323
+    118,
+    207,
+    223
    ],
    "models": [
     "rules",
@@ -430,7 +430,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -455,10 +455,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 470,
+   "first_reply_ms": 272,
    "turn_ms": [
-    470,
-    329
+    272,
+    233
    ],
    "models": [
     "rules",
@@ -489,10 +489,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 472,
+   "first_reply_ms": 258,
    "turn_ms": [
-    472,
-    370
+    258,
+    231
    ],
    "models": [
     "rules",
@@ -523,11 +523,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 271,
+   "first_reply_ms": 146,
    "turn_ms": [
-    271,
-    444,
-    383
+    146,
+    210,
+    171
    ],
    "models": [
     "rules",
@@ -535,7 +535,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -544,7 +544,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Delhi matches every filter and your profile. Safe options for you: 1) Kung Pao Chicken (Large), ₹341, 41 min (closest, not biryani); 2) Chicken Kathi Roll (Large), ₹136, 41 min (cheapest, not biryani); 3) Butter Chicken, ₹272, 16 min (fastest, not biryani). Which one?",
+    "No kitchen in Delhi makes chicken biryani. Safe options for you: 1) Kung Pao Chicken (Large), ₹341, 41 min (closest, not biryani); 2) Chicken Kathi Roll (Large), ₹136, 41 min (cheapest, not biryani); 3) Butter Chicken, ₹272, 16 min (fastest, not biryani). Which one?",
     "2 × Kung Pao Chicken (Large) from Coastal Corner 75: ₹682, about 41 minutes. That's ₹182 over your usual budget. Shall I place the order?",
     "Done! Your food from Coastal Corner 75 should reach you in about 41 minutes."
    ]
@@ -560,10 +560,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 502,
+   "first_reply_ms": 279,
    "turn_ms": [
-    502,
-    335
+    279,
+    185
    ],
    "models": [
     "rules",
@@ -594,11 +594,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 308,
+   "first_reply_ms": 180,
    "turn_ms": [
-    308,
-    466,
-    351
+    180,
+    220,
+    174
    ],
    "models": [
     "rules",
@@ -606,7 +606,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -615,7 +615,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Pune matches every filter and your profile. Safe options for you: 1) Gulab Jamun (Regular), ₹151, 35 min (closest, not chinese); 2) Vada Pav, ₹92, 57 min (cheapest, not chinese); 3) Jeera Rice, ₹272, 15 min (fastest, not chinese). Which one?",
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Gulab Jamun (Regular), ₹151, 35 min (closest, not chinese); 2) Vada Pav, ₹92, 57 min (cheapest, not chinese); 3) Jeera Rice, ₹272, 15 min (fastest, not chinese). Which one?",
     "1 × Gulab Jamun (Regular) from Chaat Point 23: ₹151, about 35 minutes. Shall I place the order?",
     "Done! Your food from Chaat Point 23 should reach you in about 35 minutes."
    ]
@@ -631,9 +631,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 179,
+   "first_reply_ms": 82,
    "turn_ms": [
-    179
+    82
    ],
    "models": [
     "code"
@@ -661,11 +661,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 254,
+   "first_reply_ms": 120,
    "turn_ms": [
-    254,
-    431,
-    248
+    120,
+    255,
+    145
    ],
    "models": [
     "rules",
@@ -673,7 +673,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -698,11 +698,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 286,
+   "first_reply_ms": 149,
    "turn_ms": [
-    286,
-    281,
-    310
+    149,
+    197,
+    178
    ],
    "models": [
     "rules",
@@ -710,7 +710,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -719,7 +719,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Mumbai matches every filter and your profile. Safe options for you: 1) Pani Puri, ₹136, 32 min (closest, not dessert); 2) Bhel Puri, ₹114, 59 min (cheapest, not dessert); 3) Vada Pav (Regular), ₹136, 22 min (fastest, not dessert). Which one?",
+    "No kitchen in Mumbai makes dessert. Safe options for you: 1) Pani Puri, ₹136, 32 min (closest, not dessert); 2) Bhel Puri, ₹114, 59 min (cheapest, not dessert); 3) Vada Pav (Regular), ₹136, 22 min (fastest, not dessert). Which one?",
     "1 × Pani Puri from Spice Point 50: ₹136, about 32 minutes. Shall I place the order?",
     "Done! Your food from Spice Point 50 should reach you in about 32 minutes."
    ]
@@ -735,10 +735,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 470,
+   "first_reply_ms": 227,
    "turn_ms": [
-    470,
-    264
+    227,
+    184
    ],
    "models": [
     "rules",
@@ -754,8 +754,8 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "1 × Pani Puri from Dragon Kitchen 69: ₹143, about 20 minutes. Shall I place the order?",
-    "Done! Your food from Dragon Kitchen 69 should reach you in about 20 minutes."
+    "1 × Schezwan Fried Rice (Combo) from Royal Point 3: ₹277, about 37 minutes. Shall I place the order?",
+    "Done! Your food from Royal Point 3 should reach you in about 37 minutes."
    ]
   },
   {
@@ -769,10 +769,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 343,
+   "first_reply_ms": 223,
    "turn_ms": [
-    343,
-    385
+    223,
+    172
    ],
    "models": [
     "rules",
@@ -803,10 +803,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 665,
+   "first_reply_ms": 289,
    "turn_ms": [
-    665,
-    580
+    289,
+    141
    ],
    "models": [
     "rules",
@@ -822,8 +822,8 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "1 × Jeera Rice from Spice Express 89: ₹341, about 30 minutes. Shall I place the order?",
-    "Done! Your food from Spice Express 89 should reach you in about 30 minutes."
+    "1 × Paneer Butter Masala (Regular) from Spice Express 89: ₹341, about 17 minutes. Shall I place the order?",
+    "Done! Your food from Spice Express 89 should reach you in about 17 minutes."
    ]
   },
   {
@@ -837,11 +837,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 336,
+   "first_reply_ms": 87,
    "turn_ms": [
-    336,
-    756,
-    364
+    87,
+    248,
+    158
    ],
    "models": [
     "rules",
@@ -849,7 +849,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -858,7 +858,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Chennai matches every filter and your profile. Safe options for you: 1) Masala Dosa (Large), ₹341, 58 min (closest, not chinese); 2) Rava Upma, ₹184, 56 min (cheapest, not chinese); 3) Veg Thali (Coastal) (Regular), ₹494, 21 min (fastest, not chinese). Which one?",
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Masala Dosa (Large), ₹341, 58 min (closest, not chinese); 2) Rava Upma, ₹184, 56 min (cheapest, not chinese); 3) Veg Thali (Coastal) (Regular), ₹494, 21 min (fastest, not chinese). Which one?",
     "1 × Masala Dosa (Large) from Masala Junction 18: ₹341, about 58 minutes. Shall I place the order?",
     "Done! Your food from Masala Junction 18 should reach you in about 58 minutes."
    ]
@@ -874,9 +874,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 329,
+   "first_reply_ms": 82,
    "turn_ms": [
-    329
+    82
    ],
    "models": [
     "code"
@@ -904,11 +904,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 490,
+   "first_reply_ms": 133,
    "turn_ms": [
-    490,
-    489,
-    278
+    133,
+    180,
+    165
    ],
    "models": [
     "rules",
@@ -916,7 +916,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -941,10 +941,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 666,
+   "first_reply_ms": 228,
    "turn_ms": [
-    666,
-    331
+    228,
+    156
    ],
    "models": [
     "rules",
@@ -975,10 +975,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 504,
+   "first_reply_ms": 225,
    "turn_ms": [
-    504,
-    573
+    225,
+    205
    ],
    "models": [
     "rules",
@@ -1009,11 +1009,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 229,
+   "first_reply_ms": 64,
    "turn_ms": [
-    229,
-    547,
-    466
+    64,
+    226,
+    214
    ],
    "models": [
     "rules",
@@ -1021,7 +1021,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -1030,7 +1030,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Pune matches every filter and your profile. Safe options for you: 1) Kung Pao Chicken, ₹343, 30 min (closest, not biryani); 2) Chicken Kathi Roll, ₹136, 33 min (cheapest, not biryani); 3) Chettinad Chicken (Regular), ₹228, 22 min (fastest, not biryani). Which one?",
+    "No kitchen in Pune makes chicken biryani. Safe options for you: 1) Kung Pao Chicken, ₹343, 30 min (closest, not biryani); 2) Chicken Kathi Roll, ₹136, 33 min (cheapest, not biryani); 3) Chettinad Chicken (Regular), ₹228, 22 min (fastest, not biryani). Which one?",
     "2 × Kung Pao Chicken from Masala Express 107: ₹686, about 30 minutes. That's ₹186 over your usual budget. Shall I place the order?",
     "Done! Your food from Masala Express 107 should reach you in about 30 minutes."
    ]
@@ -1046,10 +1046,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 666,
+   "first_reply_ms": 240,
    "turn_ms": [
-    666,
-    468
+    240,
+    225
    ],
    "models": [
     "rules",
@@ -1065,8 +1065,8 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "1 × Medu Vada (Special) from Tiffin Junction 90: ₹341, about 23 minutes. Shall I place the order?",
-    "Done! Your food from Tiffin Junction 90 should reach you in about 23 minutes."
+    "1 × Lemon Rice (Combo) from Tiffin Junction 90: ₹272, about 26 minutes. Shall I place the order?",
+    "Done! Your food from Tiffin Junction 90 should reach you in about 26 minutes."
    ]
   },
   {
@@ -1080,11 +1080,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 452,
+   "first_reply_ms": 162,
    "turn_ms": [
-    452,
-    452,
-    296
+    162,
+    228,
+    140
    ],
    "models": [
     "rules",
@@ -1092,7 +1092,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -1101,7 +1101,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Bengaluru matches every filter and your profile. Safe options for you: 1) Idli Sambar (Combo), ₹343, 51 min (closest, not chinese); 2) Dabeli (Large), ₹92, 21 min (cheapest, not chinese); 3) Masala Dosa (Large), ₹272, 20 min (fastest, not chinese). Which one?",
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Idli Sambar (Combo), ₹343, 51 min (closest, not chinese); 2) Dabeli (Large), ₹92, 21 min (cheapest, not chinese); 3) Masala Dosa (Large), ₹272, 20 min (fastest, not chinese). Which one?",
     "1 × Idli Sambar (Combo) from Chaat Hub 1: ₹343, about 51 minutes. Shall I place the order?",
     "Done! Your food from Chaat Hub 1 should reach you in about 51 minutes."
    ]
@@ -1117,9 +1117,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 190,
+   "first_reply_ms": 129,
    "turn_ms": [
-    190
+    129
    ],
    "models": [
     "code"
@@ -1147,11 +1147,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 253,
+   "first_reply_ms": 107,
    "turn_ms": [
-    253,
-    454,
-    267
+    107,
+    239,
+    151
    ],
    "models": [
     "rules",
@@ -1159,7 +1159,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -1184,9 +1184,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 1,
-   "first_reply_ms": 268,
+   "first_reply_ms": 154,
    "turn_ms": [
-    268
+    154
    ],
    "models": [
     "rules"
@@ -1200,7 +1200,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Hyderabad matches every filter and your profile. Safe options for you: 1) Idli Sambar, ₹184, 38 min (closest, not dessert, ₹34 over your limit); 2) Mysore Masala Dosa, ₹184, 28 min (cheapest, not dessert, ₹34 over your limit); 3) Sprouts Chaat (Special), ₹270, 27 min (fastest, not dessert, ₹120 over your limit). Which one?"
+    "No kitchen in Hyderabad makes dessert. Safe options for you: 1) Idli Sambar, ₹184, 38 min (closest, not dessert, ₹34 over your limit); 2) Mysore Masala Dosa, ₹184, 28 min (cheapest, not dessert, ₹34 over your limit); 3) Sprouts Chaat (Special), ₹270, 27 min (fastest, not dessert, ₹120 over your limit). Which one?"
    ]
   },
   {
@@ -1214,10 +1214,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 480,
+   "first_reply_ms": 261,
    "turn_ms": [
-    480,
-    278
+    261,
+    156
    ],
    "models": [
     "rules",
@@ -1233,8 +1233,8 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "1 × Jeera Rice from Spice Express 89: ₹341, about 30 minutes. Shall I place the order?",
-    "Done! Your food from Spice Express 89 should reach you in about 30 minutes."
+    "1 × Chole Bhature (Combo) from Spice Express 89: ₹341, about 25 minutes. Shall I place the order?",
+    "Done! Your food from Spice Express 89 should reach you in about 25 minutes."
    ]
   },
   {
@@ -1248,10 +1248,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 470,
+   "first_reply_ms": 236,
    "turn_ms": [
-    470,
-    311
+    236,
+    162
    ],
    "models": [
     "rules",
@@ -1282,10 +1282,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 376,
+   "first_reply_ms": 186,
    "turn_ms": [
-    376,
-    494
+    186,
+    215
    ],
    "models": [
     "rules",
@@ -1301,8 +1301,8 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "1 × Medu Vada from Sweet Corner 85: ₹341, about 23 minutes. Shall I place the order?",
-    "Done! Your food from Sweet Corner 85 should reach you in about 23 minutes."
+    "1 × Idli Sambar from Sweet Corner 85: ₹409, about 20 minutes. Shall I place the order?",
+    "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes."
    ]
   },
   {
@@ -1316,11 +1316,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 407,
+   "first_reply_ms": 154,
    "turn_ms": [
-    407,
-    236,
-    169
+    154,
+    168,
+    114
    ],
    "models": [
     "rules",
@@ -1328,7 +1328,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {
@@ -1337,7 +1337,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Nothing in Mumbai matches every filter and your profile. Safe options for you: 1) Veg Dum Biryani (Combo), ₹343, 36 min (closest, not chinese); 2) Pani Puri, ₹136, 32 min (cheapest, not chinese); 3) Paneer Tikka Salad (Large), ₹270, 22 min (fastest, not chinese). Which one?",
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Veg Dum Biryani (Combo), ₹343, 36 min (closest, not chinese); 2) Pani Puri, ₹136, 32 min (cheapest, not chinese); 3) Paneer Tikka Salad (Large), ₹270, 22 min (fastest, not chinese). Which one?",
     "1 × Veg Dum Biryani (Combo) from Chaat Corner 44: ₹343, about 36 minutes. Shall I place the order?",
     "Done! Your food from Chaat Corner 44 should reach you in about 36 minutes."
    ]
@@ -1353,9 +1353,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 327,
+   "first_reply_ms": 122,
    "turn_ms": [
-    327
+    122
    ],
    "models": [
     "code"
@@ -1383,11 +1383,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 263,
+   "first_reply_ms": 165,
    "turn_ms": [
-    263,
-    157,
-    130
+    165,
+    120,
+    88
    ],
    "models": [
     "rules",
@@ -1395,7 +1395,7 @@
    ],
    "turn_models": [
     "rules",
-    "rules",
+    "code",
     "code"
    ],
    "tokens": {

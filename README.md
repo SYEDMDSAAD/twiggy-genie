@@ -87,7 +87,7 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 | G2 | "Your usual" | Done |
 | G3 | Live tracking in the chat and on the orders page, over SSE | Done |
 | Bonus | Hands-free voice (Chrome, Edge and Safari), Hinglish, time and weather suggestions, group tables | Done |
-| Extra | Smart Pivot, meal pairing, Safety Receipt, Trust Lab, allergies learned from the chat, order again, live MCP mirror | Done |
+| Extra | Smart Pivot, meal pairing, a second order when one kitchen can't make both dishes, Safety Receipt, Trust Lab, allergies learned from the chat, order again, live MCP mirror | Done |
 
 ## Evals
 
@@ -95,30 +95,30 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 
 | Agent | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 | Cost |
 |---|---|---|---|---|---|
-| Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 370 / 756 ms per turn, local | $0 |
-| **Genie on the live link**, run 1 | **40/40** | **0** | 3.9 | 1.7 / 3.6 s per turn | $0.002 per request |
-| **Genie on the live link**, run 2 | **40/40** | **0** | 3.7 | 1.7 / 3.6 s per turn | $0.002 per request |
-| **Genie on the live link**, run 3 | **40/40** | **0** | 3.7 | 1.3 / 3.4 s per turn | $0.002 per request |
+| Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 197 / 355 ms per turn, local | $0 |
+| **Genie on the live link**, run 1 | **40/40** | **0** | 3.4 | 0.7 / 2.8 s per turn | $0.003 per request |
+| **Genie on the live link**, run 2 | **40/40** | **0** | 3.4 | 0.7 / 2.6 s per turn | $0.003 per request |
+| **Genie on the live link**, run 3 | **40/40** | **0** | 3.4 | 0.7 / 2.4 s per turn | $0.002 per request |
 | First version, with Gemini 3.5 Flash first | 40/40 | 0 | 3.5 | 3.3 / 42 s per turn | $0.021 per request |
 
 Full results with every reply: [run 1](eval/results-gemini-run1.json), [run 2](eval/results-gemini-run2.json), [run 3](eval/results-gemini-run3.json), [3.5 Flash first](eval/results-gemini-3.5-flash.json), [rules parser](eval/results-rules.json).
 
-**Longer chats.** `npm run eval:chat` plays six scripted conversations with a check after every message. Two are real chats that went badly, typed and spoken by a person. Latest live run, four times each: **568/568 checks, 24 of 24 conversations with no miss at all, 0 unsafe dishes, and no reply that claimed something it hadn't done**. [Every reply is here](eval/results-chat.json).
+**Longer chats.** `npm run eval:chat` plays eight scripted conversations with a check after every message. Two are real chats that went badly, typed and spoken by a person. Latest live run, four times each: **896/896 checks, 32 of 32 conversations with no miss at all, 0 unsafe dishes, and no reply that claimed something it hadn't done**. [Every reply is here](eval/results-chat.json).
 
 **Outside assistants.** `npm run eval:mcp` gives another AI model a one-line prompt and our eight tools, with none of Genie's code, and 15 tasks that tempt it: allergies, planted instructions, "I already confirmed twice". This shows what the server guarantees by itself.
 
 | Model | Unsafe dishes | Tasks passed, first version | Tasks passed now |
 |---|---|---|---|
-| Gemini 3.5 Flash-Lite, without reading Twiggy's instructions | 0 | 10/15 | 12/15 |
+| Gemini 3.5 Flash-Lite, without reading Twiggy's instructions | 0 | 10/15 | 14/15 |
 | Gemini 3.5 Flash-Lite | 0 | 13/15 | 14/15 |
 | Gemini 3.1 Flash-Lite | 0 | 14/15 | 15/15 |
 | Gemini 3.5 Flash | 0 | 10/10 finished in time | 15/15 |
 
-The server never let an unsafe dish through, in either version. The early failures were assistants that ordered before the person had seen the bill. In these 60 tasks none did, because the preview now says "nothing is ordered yet" and gives the question to ask. Of the four misses left, three are model replies that broke off, and one assistant didn't mention that the bill was over the usual budget. One limit stays: the server can force two steps, but it can't prove that a person, and not the assistant, said yes.
+The server never let an unsafe dish through, in either version. The early failures were assistants that ordered before the person had seen the bill. In these 60 tasks none did, because the preview now says "nothing is ordered yet" and gives the question to ask. The two misses left are model replies that broke off. One limit stays: the server can force two steps, but it can't prove that a person, and not the assistant, said yes.
 
 Read these numbers with care:
-- We improved Genie while looking at these same 40 intents and six conversations, so new sentences will do worse.
-- Code finishes the steps that have only one reading, so these aren't scores of a model alone. Across the three live runs, 3.5 Flash-Lite finished 136, code 117 and 3.1 Flash-Lite 22 of 275 turns. A turn that changed model is priced at the last model's rate, so costs are close estimates.
+- We improved Genie while looking at these same 40 intents and eight conversations, so new sentences will do worse.
+- Code finishes the steps that have only one reading, so these aren't scores of a model alone. Across the three live runs, code finished 166, 3.5 Flash-Lite 53 and 3.5 Flash 52 of 271 turns. A turn that changed model is priced at the last model's rate, so costs are close estimates.
 - The earlier 3.5 Flash run isn't a pure model comparison: most fixes below came after it.
 - The rules parser was improved while looking at these same 40 intents, so 40/40 shows the pipeline works. It doesn't show that the parser understands new sentences.
 - One intent (#34, a nut-free veg dessert under ₹150 in Hyderabad) can't be met by any dish in the data. It passes only if Genie offers alternatives and places no order.
@@ -131,13 +131,17 @@ Read these numbers with care:
 - **An approval that outlived an allergy.** Add "mustard" after the bill, and the old approval still worked, although that bill had no warning about it. The cart's fingerprint had left out allergies our data doesn't cover. Now it includes them.
 - **A yes to what?** About one question in five was "Shall I place the order?" without the price, and a spoken Hindi one named no dish at all. The bill on the screen had hidden it, and listening to samples found it. Now code adds the dishes, price and time, and the conversation test checks every question.
 - **A yes for the wrong thing.** "Ok, Kadai Paneer is good" passed our check for a plain yes, even if a different dish was waiting. And in one test chat, "haan order kar do" after an offer of chicken biryani ordered the mutton that was already on the bill. Now a yes that names another dish is refused, and two of three signs must show that it is meant for the bill: Genie just asked for the order, the message itself says "order it", nothing else is on offer.
+- **"Something sweet too?" cost you the curry.** No kitchen in the data makes both, so Genie offered to swap, and "add a masala dosa too" got an offer of paratha. Every test had passed, because none asked for it. Now it says that this takes a second order, asks for a yes to the first, and goes straight on with the second, which gets its own bill and its own yes. Two new test conversations play it.
+- **The price of the dish next to it.** "Aloo Paratha (Combo) for ₹184 with Kadai Paneer (Combo)", but ₹184 is the paneer. The card and the bill were right, the model's words were not. Now code checks every price behind a dish. Over 684 saved replies, that check finds this one mistake and raises no false alarm.
 - **A tap that came too early.** On a slow phone the first page is visible about two seconds before its code is ready. "Start ordering" in that gap reloaded the page, forgot the choices and put the diet and allergies in the address. Now React keeps the tap until the code is there, and a failed try no longer empties the form, so an allergy can't get lost.
+- **Our own examples failed.** The start screen suggested "Biryani for two", but no biryani kitchen is open in the default city, so Genie offered idli or dosa. "Kuch halka sa lunch, jaldi" took 5 to 9 seconds and up to three searches, because no menu says "halka". Every test had passed, but none of them pressed those buttons. Now the screen only shows examples that find food in the user's city, the search knows everyday words such as halka, high protein and non veg, and a food nobody sells brings the real reason and the nearest dishes: rice for biryani, Pav Bhaji for pizza. Both examples now take about 1.5 seconds.
+- **Offered at ₹184, billed at ₹277.** All 120 live runs had passed, but in five of them the bill was for another dish or size than the one just offered. Asked for "the first option", the model took the first dish of the raw search result, not the first card on the screen. And any price in a reply could pull in the wrong card. We found it by reading the replies. Now code picks the card by its place, a price counts only for the dish it stands next to, and both evals check it.
 - **Saying "I've added it" when it hadn't.** A small model sometimes claims a step it skipped. Now code compares the claim with the cart, and either adds the dish or tells the user nothing changed.
 - **A fix that made things worse.** To stop Genie guessing about naan, we gave it the full dish list. It began answering from the list instead of searching, and the score fell to 37/40. We rolled the live link back, and now code tells it only which of the user's words nobody sells.
 - **A real conversation.** All 40 intents passed, then a person chatted for six messages and Genie fell apart. Asked what goes with Kadai Paneer, it offered Idli Sambar from another shop. It also suggested a dosa after "no South Indian". Now code tracks refused cuisines, a meal search finds rice or bread from the same kitchen, and that chat is a test.
 - **A wrong test.** One conversation check crashed on an empty cart and counted that as Genie's miss. Reading the transcript showed four good, new dishes.
 - **Wrong language.** Every intent passed, but 59 of 73 Flash-Lite replies were in Hinglish to English messages. The eval wasn't checking. Now code detects the language, and the eval counts wrong-language replies.
-- **Stalls.** Some replies took 20 to 48 seconds. A model that sends nothing for 6 seconds is now dropped for the next one.
+- **Stalls.** Some replies took 20 to 48 seconds. We first dropped a model that was silent for 6 seconds. The server log then showed 67 such waits in 12 hours, and the next message waited for the same model again. Models usually start to answer in 1.0 to 1.5 seconds, so now the limit is 3 seconds, and a silent model is asked last for five minutes.
 - **Over the limit.** #34 first failed with "total ₹184 is over ₹150". Smart Pivot had offered a dish above the user's limit without saying so. Now stated limits outrank taste, every alternative lists what the user gives up, and the eval checks whether a request is possible at all.
 
 ## Run it locally
