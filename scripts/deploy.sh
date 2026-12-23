@@ -13,24 +13,42 @@ SQL="$PROJECT:$REGION:twiggy-db"
 
 g services enable run.googleapis.com sqladmin.googleapis.com aiplatform.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com
 
-# The app gets its own identity with only the three permissions it needs.
-exists iam service-accounts describe "$SA" || g iam service-accounts create twiggy-run --display-name="Twiggy app"
-for role in aiplatform.user cloudsql.client secretmanager.secretAccessor; do
-  g projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role="roles/$role" --condition=None >/dev/null
-done
-
-exists sql instances describe twiggy-db || g sql instances create twiggy-db --database-version=POSTGRES_17 --edition=enterprise \
-  --tier=db-f1-micro --region="$REGION" --storage-size=10 --no-storage-auto-increase --backup-start-time=20:00
-exists sql databases describe twiggy --instance=twiggy-db || g sql databases create twiggy --instance=twiggy-db
-if ! exists secrets describe twiggy-database-url; then
-  PASSWORD=$(openssl rand -hex 24)
-  g sql users create twiggy --instance=twiggy-db --password="$PASSWORD" >/dev/null
-  printf 'postgres://twiggy:%s@/twiggy?host=/cloudsql/%s' "$PASSWORD" "$SQL" | g secrets create twiggy-database-url --data-file=- >/dev/null
-fi
-
-exists artifacts repositories describe twiggy --location="$REGION" || g artifacts repositories create twiggy --repository-format=docker --location="$REGION"
 IMAGE="$REGION-docker.pkg.dev/$PROJECT/twiggy/app:$(git rev-parse --short HEAD)"
-g builds submit --region="$REGION" --tag="$IMAGE" .
+
+# The app gets its own identity with only the three permissions it needs.
+identity() {
+  exists iam service-accounts describe "$SA" || g iam service-accounts create twiggy-run --display-name="Twiggy app"
+  for role in aiplatform.user cloudsql.client secretmanager.secretAccessor; do
+    # A new account can take a few seconds to become visible.
+    for try in 1 2 3 4 5; do
+      g projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role="roles/$role" --condition=None >/dev/null && break
+      [ "$try" = 5 ] && return 1
+      sleep 5
+    done
+  done
+}
+
+database() {
+  exists sql instances describe twiggy-db || g sql instances create twiggy-db --database-version=POSTGRES_17 --edition=enterprise \
+    --tier=db-f1-micro --region="$REGION" --storage-size=10 --no-storage-auto-increase --backup-start-time=20:00 --timeout=1500 || return 1
+  exists sql databases describe twiggy --instance=twiggy-db || g sql databases create twiggy --instance=twiggy-db || return 1
+  exists secrets describe twiggy-database-url && return 0
+  local password; password=$(openssl rand -hex 24)
+  g sql users create twiggy --instance=twiggy-db --password="$password" >/dev/null || return 1
+  printf 'postgres://twiggy:%s@/twiggy?host=/cloudsql/%s' "$password" "$SQL" | g secrets create twiggy-database-url --data-file=- >/dev/null
+}
+
+image() {
+  exists artifacts docker images describe "$IMAGE" && return 0
+  exists artifacts repositories describe twiggy --location="$REGION" || g artifacts repositories create twiggy --repository-format=docker --location="$REGION" || return 1
+  g builds submit --region="$REGION" --tag="$IMAGE" .
+}
+
+# These three don't depend on each other, so they run together. The first deploy waits mostly for the database.
+identity & I=$!; database & D=$!; image & B=$!
+FAILED=
+wait $I || FAILED="$FAILED identity"; wait $D || FAILED="$FAILED database"; wait $B || FAILED="$FAILED image"
+[ -z "$FAILED" ] || { echo "Failed:$FAILED" >&2; exit 1; }
 
 COMMON=(--image="$IMAGE" --region="$REGION" --service-account="$SA" --set-cloudsql-instances="$SQL" --set-secrets=DATABASE_URL=twiggy-database-url:latest)
 g run jobs deploy twiggy-setup "${COMMON[@]}" --command=node --args=setup-db.mjs --max-retries=1
