@@ -3,7 +3,7 @@ import { callTool } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes, namesOtherDish } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
-import { acceptedDish, notSoldWords, obviousCalls, statedLimit } from "@/lib/agent/obvious";
+import { acceptedDish, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "@/lib/agent/obvious";
 import { refusedCuisines } from "@/lib/agent/refused";
 import { parseRequest } from "@/lib/agent/rules";
 
@@ -112,6 +112,14 @@ describe("steps that need no model", () => {
     const lastSearch = { min_spice: 3, query: "kadai paneer" };
     for (const m of ["no any more options tell me at least four more options different", "show me something else", "kuch aur dikhao"]) expect(plan(m, { lastSearch, alreadyOffered: ["Kadai Paneer"] })).toEqual([{ min_spice: 3, exclude_dishes: ["Kadai Paneer"], limit: 6 }]);
     expect(plan("one more please", { lastSearch })).toEqual([]);
+  });
+  it("catches a reply that claims an add that never happened", () => {
+    const rice = { dish_id: "D5", restaurant_id: "R1" };
+    expect(unkeptClaim("I've added Jeera Rice for ₹409.", false, [rice], "R1")).toEqual({ dish_id: "D5" });
+    expect(unkeptClaim("Jeera Rice add kar diya hai", false, [rice], "R1")).toEqual({ dish_id: "D5" });
+    expect(unkeptClaim("I've added Jeera Rice", true, [rice], "R1")).toBeUndefined();
+    expect(unkeptClaim("Should I add Jeera Rice?", false, [rice], "R1")).toBeUndefined();
+    expect(unkeptClaim("I've added Jeera Rice", false, [rice], "R2")).toBe("unclear");
   });
   it("remembers a price limit for a few messages", () => {
     expect(statedLimit(["a dessert under ₹150", "the first one"])).toBe(150);

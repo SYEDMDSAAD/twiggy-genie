@@ -41,7 +41,16 @@ export class CardDeck {
 
   /** Up to five cards for dishes the reply names, in its order. If it names none, the last search. */
   pick(reply: string, inCart: string[]): Options | undefined {
-    if (!this.last && !this.seen.size) return undefined;
+    const items = this.named(reply, inCart);
+    if (items.length) return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items };
+    const text = spell(reply);
+    const have = [...new Set(inCart.map((n) => spell(baseName(n))))];
+    if (have.some((n) => text.includes(n))) return undefined; // the reply is about the cart, so other cards would confuse
+    return this.last && { ...this.last, items: this.last.items.filter((i) => !have.includes(spell(baseName(i.dish_name)))) };
+  }
+
+  /** The dishes a reply names that aren't in the cart, in its order. */
+  named(reply: string, inCart: string[]): Card[] {
     const text = spell(reply);
     const have = new Set(inCart.map((n) => spell(baseName(n))));
     const best = new Map<string, { card: Card; score: number; at: number }>();
@@ -54,10 +63,7 @@ export class CardDeck {
     }
     // "Masala Dosa" is inside "Mysore Masala Dosa", so keep the longer name.
     const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys()], text));
-    const items = names.map((n) => best.get(n)!).sort((a, b) => a.at - b.at).slice(0, 5).map((x) => x.card);
-    if (items.length) return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items };
-    if ([...have].some((n) => text.includes(n))) return undefined; // the reply is about the cart, so other cards would confuse
-    return this.last && { ...this.last, items: this.last.items.filter((i) => !have.has(spell(baseName(i.dish_name)))) };
+    return names.map((n) => best.get(n)!).sort((a, b) => a.at - b.at).slice(0, 5).map((x) => x.card);
   }
 }
 

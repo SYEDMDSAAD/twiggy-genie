@@ -9,7 +9,7 @@ import { gatePlaceOrder, isYes, namesOtherDish } from "./gate";
 import { geminiModel } from "./gemini";
 import { languageOf } from "./language";
 import { getMoment } from "./moment";
-import { notSoldWords, obviousCalls, statedLimit } from "./obvious";
+import { notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "./obvious";
 import { refusedCuisines } from "./refused";
 import { rulesModel } from "./rules";
 import type { Context, Message, Model, Pending, Reply, ToolCall, TurnEvent } from "./types";
@@ -161,6 +161,16 @@ export async function runTurn({ user, token, message, emit, signal }: {
       for (const call of reply.calls) await execute(call); // one at a time, because each step can change the cart
     }
     if (!text) send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
+    // Never let "I've added it" stand when nothing was added.
+    const added = shown.tools.some((t: any) => t.name === "add_to_cart" && t.ok);
+    const claim = shown.order ? undefined : unkeptClaim(text, added, deck.named(text, inCart), cart.restaurant?.id);
+    if (claim === "unclear") send({ type: "text", delta: "\n\n(Your cart hasn't changed yet. Tap a dish to add it.)" });
+    else if (claim) {
+      const call = { id: `code_claim_${Date.now()}`, name: "add_to_cart", args: { dish_id: claim.dish_id, quantity: 1, mode: "set" } };
+      history.push({ role: "assistant", text: "", calls: [call] });
+      await execute(call);
+      history.push({ role: "assistant", text, calls: [] });
+    }
     // "Shall I place the order?" only works if there is a preview to say yes to. If the model changed the cart and forgot, do it here.
     const changedCart = shown.tools.some((t: any) => t.name === "add_to_cart" && t.ok);
     if (changedCart && !pending && inCart.length) {

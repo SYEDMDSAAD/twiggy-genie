@@ -77,3 +77,13 @@ export function notSoldWords(message: string, allDishes: string[]): string[] {
   const names = allDishes.join(" ").toLowerCase();
   return FOODS.filter((f) => (words.has(f) || words.has(`${f}s`)) && !names.includes(f)).map((f) => (f === "icecream" ? "ice cream" : f));
 }
+
+const CLAIMS_ADDED = /\b(?:i'?ve|i have|have been|has been|i) (?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
+/**
+ * The reply says a dish was added, but no tool added anything. Returns the one dish it can mean, if that dish is from
+ * the kitchen already in the cart, so the claim can be made true. "unclear" means the user has to be told otherwise.
+ */
+export function unkeptClaim(reply: string, addedThisTurn: boolean, named: { dish_id: string; restaurant_id: string }[], cartRestaurant: string | undefined): { dish_id: string } | "unclear" | undefined {
+  if (addedThisTurn || !CLAIMS_ADDED.test(reply)) return undefined;
+  return named.length === 1 && cartRestaurant === named[0].restaurant_id ? { dish_id: named[0].dish_id } : named.length ? "unclear" : undefined;
+}
