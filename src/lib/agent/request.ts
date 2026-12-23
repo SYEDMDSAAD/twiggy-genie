@@ -60,8 +60,9 @@ export function parseRequest(text: string): Parsed {
 
 /** The choice is Genie's. */
 const ANYTHING = /\b(anything|surprise|(?:you|u) (?:choose|decide|pick)|kuch bhi|jo bhi)\b/i;
-/** "Not biryani" and "paneer nahi chahiye" name a dish only to refuse it. And only the model reads Hindi letters. */
-const UNREAD = /\bnot (?!spicy)|\b(?:nahi|nahin|mat|except)\b|\p{Script=Devanagari}/iu;
+/** "Not biryani" names a dish to refuse it, and "is dal chawal healthy?" to ask about it. Hindi letters are for the model too. */
+const UNREAD =
+  /\bnot (?!spicy)|\b(?:nahi|nahin|mat|except)\b|^\s*(?:is|are|does|did|why|how|what|which|who)\b|\p{Script=Devanagari}/iu;
 
 /** The search for a request in which every word is understood, such as "something spicy under 300 in 30 minutes" or "pizza". */
 export function clearSearch(text: string, menuWords: string[]): Record<string, any> | undefined {

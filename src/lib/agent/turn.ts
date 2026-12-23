@@ -79,6 +79,7 @@ class Turn {
   private used = "code"; // what finished the turn, until a model answers
   private text = ""; // the model's latest words
   private plates?: number; // set if the request is clear and for one dish
+  private onlySubstitutes = false; // what they asked for isn't there, so the choice of something else is theirs
 
   private constructor(
     private readonly input: Input,
@@ -450,6 +451,8 @@ class Turn {
       this.pending = null;
       this.needsBill = true;
     }
+    if (ok && call.name === "search_restaurants" && isByCode(call))
+      this.onlySubstitutes = !data.total_matches && data.alternatives.length > 0;
     this.deck.add(call.name, ok, data, { onlyIfNamed: args.meal === "for_cart" && !!args.query });
     this.send({
       type: "tool_done",
@@ -473,6 +476,11 @@ class Turn {
     if (wrongName) return wrongName;
     if (call.name === "preview_order" && !this.cart.items.length)
       return { code: "EMPTY_CART", message: "The cart is empty. Add a dish first, or ask what the user wants." };
+    if (call.name === "add_to_cart" && this.onlySubstitutes && !isByCode(call))
+      return {
+        code: "ASK_FIRST",
+        message: "They didn't ask for this dish. Name the alternatives with prices, and ask which one.",
+      };
   }
 
   /** Adds what the user already told us, so it doesn't depend on the model's memory. */
@@ -575,6 +583,7 @@ const byCode = (name: string, args: Record<string, unknown> = {}): ToolCall => (
   name,
   args,
 });
+const isByCode = (call: ToolCall) => call.id.startsWith("code_");
 
 const lastCards = ({ timeline }: Conversation): Card[] =>
   timeline.findLast((t): t is GenieReply => t.kind === "genie")?.options?.items ?? [];

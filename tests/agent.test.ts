@@ -152,6 +152,7 @@ describe("backup parser", () => {
       "not biryani",
       "paneer nahi chahiye",
       "मुझे paneer नहीं चाहिए",
+      "is kadai paneer healthy?",
     ])
       expect(clear(unclear), unclear).toBeUndefined();
   });

@@ -30,6 +30,7 @@ It is one Next.js app. Genie is a normal MCP client of our own server. It has no
 | `src/lib/domain/tables.ts` | Group planning |
 | `src/lib/mcp/` | Tool schemas and the MCP server |
 | `src/lib/agent/turn.ts`, `gate.ts` | One chat turn from message to reply, and the "did they say yes" gate |
+| `src/lib/agent/moment.ts` | The start screen: ideas for the hour and the weather, and examples that were tried first |
 | `src/lib/agent/speech.ts`, `src/components/voice.ts` | Genie's voice, and listening |
 | `src/components/genie.tsx`, `chat.tsx`, `food.tsx` | The chat screen, one reply, and the bill, dish cards and tracker |
 
@@ -79,7 +80,10 @@ Code settles both ends, and the model only what is in between:
 | "I'm hungry", "something nice" | Code | One question |
 | "Something spicy, but not too oily" | The model | Search, then one pick or a few options |
 | "Something spicy under 300 in 30 minutes" | Code searches, the model picks one | The bill |
-| "Kadai paneer please" | Code | The bill |
+| "Pizza", where nobody sells it | Code searches, the model explains | The reason, and the nearest dishes |
+| "Kadai paneer please", "dal chawal" | Code | The bill |
+
+People also ask for things no menu says, such as "kuch halka", "high protein" or "non veg". Two short tables cover them: `SAID` in `catalog.ts` turns everyday words into menu words, and `WISHES` in `pivot.ts` lists the dishes that fulfil a wish. They serve every assistant, not only Genie. A word they don't know goes to the model.
 
 ## Which model answers
 
@@ -113,7 +117,7 @@ Browsers turn speech into text for free, but their own voices sound harsh. Genie
 
 ## Smart Pivot
 
-When a request can't be met, code scores every open, safe dish in the city against it: shared words, cuisine, spice and price. It returns the closest, the cheapest and the fastest, each with what the user gives up. Diet, allergies and city are never relaxed. A stated price or time is relaxed only if nothing fits it.
+When a request can't be met, code scores every open, safe dish in the city against it: shared words, cuisine, spice and price. It returns the closest, the cheapest and the fastest, each with what the user gives up. A table of foods people often ask for says what comes close, so pizza leads to Pav Bhaji, and biryani to rice dishes where no biryani kitchen is open. The real reason comes along: your food rules, nobody sells it, no kitchen in this city makes it, or they are all closed. Diet, allergies and city are never relaxed. A stated price or time is relaxed only if nothing fits it.
 
 ## Group tables
 

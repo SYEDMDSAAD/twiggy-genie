@@ -227,6 +227,17 @@ describe("ordering", () => {
     ]);
     expect(reply.linesLeft).toBe(1);
   });
+  it("lets the user choose if only substitutes are left, even if the model picks one", async () => {
+    const user = await person();
+    const reply = await user.say("biryani", [["add_to_cart", DOSA]], "No biryani here. How about Lemon Rice?");
+    expect(reply).toMatchObject({ steps: ["search_restaurants"], text: "No biryani here. How about Lemon Rice?" });
+    expect(reply.preview).toBeUndefined();
+    expect(reply.options!.items.map((i) => i.dish_name).join()).toMatch(/^Lemon Rice.*,.*Rice.*,.*Rice/);
+    expect(JSON.stringify(seen)).toContain("ASK_FIRST");
+    expect((await user.say("ok lemon rice", "never said")).preview!.items).toMatchObject([
+      { name: expect.stringMatching(/^Lemon/) },
+    ]);
+  });
   it("leaves the meal to the model if part of it can't be had", async () => {
     const roti = await (await person()).say("dal roti", "Nobody sells roti. How about Aloo Paratha?");
     expect(roti).toMatchObject({ steps: ["search_restaurants"], text: "Nobody sells roti. How about Aloo Paratha?" });
@@ -364,12 +375,12 @@ describe("food rules said in the chat", () => {
   it("saves an allergy, and the server enforces it from that moment", async () => {
     const user = await person("veg");
     const reply = await user.say(
-      "I'm allergic to peanuts, get me lemon rice",
+      "I'm allergic to peanuts, get me some tangy lemon rice",
       [["add_to_cart", { dish_id: "D0010" }]],
       "I can't add that.",
     );
     expect(reply.saved_rules).toEqual(["peanut allergy"]);
-    expect(reply.steps).toEqual(["search_restaurants", "add_to_cart ALLERGEN_VIOLATION"]);
+    expect(reply.steps).toEqual(["add_to_cart ALLERGEN_VIOLATION"]);
     expect((await user.now()).allergens).toEqual(["peanut"]);
   });
   it("makes the diet stricter, but never looser", async () => {
