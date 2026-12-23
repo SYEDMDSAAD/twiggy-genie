@@ -11,7 +11,7 @@ const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
 const only = flag("--only")?.split(",").map(Number);
 const CONCURRENCY = Number(flag("--parallel") ?? 4);
 // US$ per million tokens (input, output), from Google's pricing page on 23 Dec 2026.
-const PRICES: Record<string, [number, number]> = { "gemini-3.5-flash": [1.5, 9], "gemini-3.5-flash-lite": [0.3, 2.5], "gemini-3.1-flash-lite": [0.25, 1.5], rules: [0, 0] };
+const PRICES: Record<string, [number, number]> = { "gemini-3.5-flash": [1.5, 9], "gemini-3.5-flash-lite": [0.3, 2.5], "gemini-3.1-flash-lite": [0.25, 1.5], rules: [0, 0], code: [0, 0] };
 const costOf = (e: any) => { const [i, o] = PRICES[e.model] ?? [NaN, NaN]; return (e.usage.input * i + e.usage.output * o) / 1e6; };
 
 interface Intent { id: number; text: string; profile: { diet: string; allergens: string[]; city: string; budget?: number }; expect: Record<string, any> }
