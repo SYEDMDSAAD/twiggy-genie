@@ -22,6 +22,7 @@ export function cartHash(cart: Cart, user: User): string {
         user.id,
         user.diet,
         [...user.allergens].sort(),
+        [...user.unverified_allergens].sort(), // the bill warns about these
         user.address,
         user.lat,
         user.lng,

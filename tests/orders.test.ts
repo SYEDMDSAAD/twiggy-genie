@@ -139,6 +139,11 @@ describe("confirmation id", () => {
       "CONFIRMATION_EXPIRED",
     );
   });
+  it("refuses if an allergy we can't check was added after the preview, because the bill has no warning about it", async () => {
+    const { user, preview } = await ready();
+    const allergic = { ...user, unverified_allergens: ["mustard"] };
+    expect(await code(placeOrder(allergic, { confirmation_id: preview.confirmation_id }))).toBe("CART_CHANGED");
+  });
   it("refuses if the cart or the profile changed after the preview", async () => {
     const { user, preview } = await ready();
     await addToCart(user, { dish_id: "D0001" });
