@@ -18,14 +18,14 @@ export const DELETE = route(async (request) => {
 export const POST = route(async (request) => {
   const { user, token } = await requireUser(request);
   rateLimit(request, "chat", 20, user.id); // each message costs money
-  const { message } = await body(request, z.object({ message: z.string().trim().min(1).max(1000) }));
+  const { message, tap } = await body(request, z.object({ message: z.string().trim().min(1).max(1000), tap: z.object({ dish_id: z.string().max(20).optional() }).optional() }));
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       let ordered = false;
       const emit = (event: TurnEvent) => { if (event.type === "order") ordered = true; try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)); } catch { /* browser left; let the turn finish and save */ } };
       try {
-        await runTurn({ user, token, message, emit });
+        await runTurn({ user, token, message, tap, emit });
       } catch (error) {
         console.error("Chat turn failed", error);
         emit({ type: "error", message: ordered ? "Your order is in, but I lost my train of thought after it. Ask me to track it." : "I lost my train of thought. Please try again. If you had just said yes, ask me to track your order first." });

@@ -3,7 +3,8 @@ import { callTool, misspelled } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes, namesOtherDish } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
-import { acceptedDish, asksToOrder, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "@/lib/agent/obvious";
+import { acceptedDish, asksToOrder, newQuantity, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "@/lib/agent/obvious";
+import { askToOrder } from "@/lib/agent/phrases";
 import { refusedCuisines } from "@/lib/agent/refused";
 import { parseRequest } from "@/lib/agent/rules";
 import { spokenText } from "@/lib/agent/speech";
@@ -26,6 +27,7 @@ describe("gate", () => {
 describe("backup parser", () => {
   it("reads price, time, spice and allergies", () => expect(parseRequest("order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian").search).toEqual({ exclude_allergens: ["peanuts"], max_eta_minutes: 30, max_price: 300, min_spice: 3 }));
   it("reads quantities", () => { expect(parseRequest("chicken biryani for two")).toMatchObject({ quantity: 2, search: { query: "chicken biryani" } }); expect(parseRequest("order 10 paneer biryanis for the office")).toMatchObject({ quantity: 10, search: { query: "paneer biryani" } }); });
+  it("skips Hindi filler words", () => expect(parseRequest("kuch thanda meetha bhi milega?").search).toEqual({ query: "dessert" }));
   it("knows when there is nothing to go on", () => expect(parseRequest("something nice").hasSignal).toBe(false));
 });
 
@@ -172,6 +174,21 @@ describe("food rules stated in a message", () => {
   ])("%s", (message, rules) => expect(statedRules(message)).toEqual(rules));
   it.each(["no peanuts please", "my friend is allergic to nuts", "I'm not allergic to peanuts", "is there a peanut allergy warning?", "I want veg biryani", "I'm veg today", "jain food for my mother"])(
     "changes nothing for: %s", (message) => expect(statedRules(message)).toEqual(none));
+});
+
+describe("sentences that code writes", () => {
+  const bill = { items: [{ quantity: 2, name: "Masala Dosa" }], restaurant: { name: "Dosa Express 1" }, total: 686, eta_minutes: 22, over_budget_by: 186 } as any;
+  it.each(["English", "Hinglish (Hindi in Latin letters)", "Hindi in Devanagari script"] as const)("ask for a yes, say what is over budget and what isn't checked: %s", (language) => {
+    const text = askToOrder(bill, language, ["mustard"]);
+    expect(asksToOrder(text)).toBe(true);
+    for (const part of ["2 × Masala Dosa", "Dosa Express 1", "₹686", "₹186", "22", "mustard"]) expect(text).toContain(part);
+  });
+  it("reads a new quantity only when it can mean one dish", () => {
+    const one = [{ dish_id: "D1", name: "Masala Dosa" }];
+    for (const [said, n] of [["make it two", 2], ["Make it 3 please", 3], ["do kar do", 2], ["change it to four", 4]] as const) expect(newQuantity(said, one)).toBe(n);
+    for (const said of ["kar do", "make it two and add rice", "make it spicy", "two"]) expect(newQuantity(said, one)).toBeUndefined();
+    expect(newQuantity("make it two", [...one, ...one])).toBeUndefined();
+  });
 });
 
 describe("spoken text", () => {

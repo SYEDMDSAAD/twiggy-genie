@@ -8,7 +8,7 @@ export interface Usage { input: number; output: number }
 
 /** Conversation history in our own format, so it isn't tied to one model provider. */
 export type Message =
-  | { role: "user"; text: string }
+  | { role: "user"; text: string; button?: boolean } // a button's words are ours, not the user's
   | { role: "assistant"; text: string; calls: ToolCall[]; raw?: { model: string; parts: unknown[] } }
   | { role: "tool"; id: string; name: string; ok: boolean; data: any };
 

@@ -3,6 +3,7 @@ export type Language = "English" | "Hinglish (Hindi in Latin letters)" | "Hindi 
 // Words that are common in Hinglish and aren't English words or dish names.
 const HINGLISH = /\b(hai|hain|haan|nahi|nahin|kuch|kya|karo|kardo|kar do|kar dein|karein|chahiye|mujhe|mera|mere|meri|aap|aapka|aapke|bhai|yaar|wala|wali|wale|andar|teekha|theek|thoda|zyada|accha|acha|jaldi|bhookh|khana|dikhao|batao|mangwao|manga|gaya|liye|aur|dhundo|abhi|kitna|kitne|mein|iske|uske|saath|milega|milegi|milta|bhi|koi|yeh|woh|hoga|wahi|lao|bolo)\b/gi;
 
+export const withoutHinglish = (text: string) => text.replace(HINGLISH, " ");
 export const hinglishWords = (text: string) => text.match(HINGLISH)?.length ?? 0;
 
 /** The model kept answering English messages in Hinglish, so code picks the language. Short replies like "2" keep the earlier one. */

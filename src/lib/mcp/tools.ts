@@ -19,7 +19,7 @@ const restaurant = z.object({
 });
 const alternative = z.object({
   kind: z.enum(["closest", "cheapest", "fastest"]), dish_id: z.string(), dish_name: z.string(), restaurant_id: z.string(),
-  restaurant_name: z.string(), price: z.number(), spice_level: z.number(), eta_minutes: z.number(),
+  restaurant_name: z.string(), veg_type: z.enum(["veg", "egg", "nonveg"]), price: z.number(), spice_level: z.number(), eta_minutes: z.number(),
   trade_offs: z.array(z.string()).describe("How this differs from the request. Tell the user."),
 });
 const cart = z.object({

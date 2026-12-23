@@ -1,5 +1,6 @@
 // Some messages leave nothing to interpret. Code handles those steps before the model speaks, so they work every time.
 import { spell } from "./cards";
+import { N, num } from "./numbers";
 import type { ToolCall } from "./types";
 
 interface Item { dish_id: string; name: string; restaurant?: string; quantity?: number }
@@ -25,6 +26,13 @@ export function acceptedDish(message: string, onScreen: Item[], inCart: Item[]):
   if (others.length) return undefined; // two dishes in one message: let the model read it
   return best.find((i) => text.includes(spell(i.name)) && i.restaurant && text.includes(spell(i.restaurant)))
     ?? best.find((i) => i.restaurant && text.includes(spell(i.restaurant))) ?? best.find((i) => i.quantity) ?? best[0];
+}
+
+const QUANTITY = new RegExp(`^(?:please )?(?:(?:make|change) (?:it|that)(?: to)? ${N}|${N} kar ?do)(?: please)?[.!]?$`, "i");
+/** "Make it two" or "do kar do": the new quantity, when the cart holds a single dish. */
+export function newQuantity(message: string, inCart: Item[]): number | undefined {
+  const m = message.trim().match(QUANTITY);
+  return m && inCart.length === 1 ? num(m[1] ?? m[2]) : undefined;
 }
 
 const MORE = /\b((?:any |some |show |tell |give )?(?:me )?(?:more|other|different|another|new)\b.{0,30}\b(?:options?|choices?|dish(?:es)?|items?|suggestions?)|options? different|something (?:else|different)|anything else|what else|kuch aur|aur (?:dikhao|batao))\b/i;

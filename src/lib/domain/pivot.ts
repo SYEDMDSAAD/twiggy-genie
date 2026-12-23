@@ -13,7 +13,7 @@ export interface Wanted {
 export interface Alternative {
   kind: "closest" | "cheapest" | "fastest";
   dish_id: string; dish_name: string; restaurant_id: string; restaurant_name: string;
-  price: number; spice_level: number; eta_minutes: number; trade_offs: string[];
+  veg_type: Dish["veg_type"]; price: number; spice_level: number; eta_minutes: number; trade_offs: string[];
 }
 
 export const excluded = (r: Restaurant, cuisines: string[] = []) => cuisines.some((c) => c.trim() && r.cuisine.toLowerCase().includes(c.toLowerCase().trim()));
@@ -67,7 +67,7 @@ export function pivot(catalog: Catalog, user: User, eater: Eater, want: Wanted):
     used.add(baseName(c.dish.name));
     picks.push({
       kind, dish_id: c.dish.id, dish_name: c.dish.name, restaurant_id: c.restaurant.id, restaurant_name: c.restaurant.name,
-      price: c.dish.price, spice_level: c.dish.spice_level, eta_minutes: c.eta, trade_offs: tradeOffs(c, want),
+      veg_type: c.dish.veg_type, price: c.dish.price, spice_level: c.dish.spice_level, eta_minutes: c.eta, trade_offs: tradeOffs(c, want),
     });
   };
   pick("closest", pool);

@@ -49,10 +49,11 @@ async function person(diet = "veg", allergens: string[] = [], budget = 500) {
     id, token, now: async () => (await userForToken(token))!, orders: () => rows<{ total: number }>(pool, "SELECT total FROM orders WHERE user_id = $1", [id]),
     bill: async () => (await printBill(new Request("http://x/api/bill", { method: "POST", headers: { Authorization: `Bearer ${token}` } }))).json(),
     /** Says something while the model follows these lines. Returns the reply as the browser would draw it. */
-    async say(message: string, ...lines: Line[]) {
+    say(message: string, ...lines: Line[]) { return this.press(message, undefined, ...lines); },
+    async press(message: string, tap: { dish_id?: string } | undefined, ...lines: Line[]) {
       script.splice(0, script.length, ...lines);
       const events: TurnEvent[] = [];
-      await runTurn({ user: (await userForToken(token))!, token, message, emit: (e) => events.push(e) });
+      await runTurn({ user: (await userForToken(token))!, token, message, tap, emit: (e) => events.push(e) });
       const reply = (await loadConversation(id)).timeline.at(-1)!;
       if (reply.kind !== "genie") throw new Error("no reply saved");
       return { ...reply, events, steps: reply.tools.map((t) => `${t.name}${t.ok ? "" : ` ${t.code}`}`), linesLeft: script.length };
@@ -71,20 +72,38 @@ describe("ordering", () => {
     expect(reply.linesLeft).toBe(0);
     expect(JSON.stringify(seen)).toContain("This bill is now on the user's screen");
   });
-  it("places the order at once on a clear yes, before the model says a word", async () => {
+  it("places the order on a clear yes without the model, and answers in the user's language", async () => {
     const user = await person();
-    await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
-    const reply = await user.say("haan kar do", "Ho gaya!");
+    await user.say("ek dosa mangwa do", [["add_to_cart", DOSA]], "Order place kar doon?");
+    const reply = await user.say("haan kar do", "never said");
     expect(reply.steps).toEqual(["place_order"]);
-    expect(reply.events.findIndex((e) => e.type === "order")).toBeLessThan(reply.events.findIndex((e) => e.type === "text"));
+    expect(reply.text).toMatch(/^Ho gaya! .+ minute mein pahunch jayega\.$/);
+    expect(reply.linesLeft).toBe(1);
     expect(await user.orders()).toEqual([{ total: 343 }]);
   });
-  it("makes one order, even if the model tries to place it again", async () => {
+  it("makes one order from one yes, whatever is said next", async () => {
     const user = await person();
     await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
-    const reply = await user.say("yes", [["place_order", { confirmation_id: "again" }]], "Done.");
-    expect(reply.steps).toEqual(["place_order", "place_order PREVIEW_NOT_SEEN"]);
+    await user.say("yes");
+    expect((await user.say("yes", [["place_order", { confirmation_id: "again" }]], "Done.")).steps).toEqual(["place_order PREVIEW_NOT_SEEN"]);
     expect(await user.orders()).toHaveLength(1);
+  });
+  it("needs no model for a tap on a dish card, or for a new quantity", async () => {
+    const user = await person();
+    await user.say("kuch halka chahiye", "Kaisa khana pasand hai?");
+    const card = await user.press("Add Masala Dosa from Dosa Express 1", { dish_id: "D0001" }, "never said");
+    expect(card).toMatchObject({ steps: ["add_to_cart", "preview_order"], preview: { total: 343 }, linesLeft: 1 });
+    expect(card.text).toMatch(/lagbhag \d+ minute\. Order place kar doon\?$/); // the button's English doesn't change the language
+    const two = await user.press("Make it two", {}, "never said");
+    expect(two).toMatchObject({ steps: ["add_to_cart", "preview_order"], preview: { total: 686 }, linesLeft: 1 });
+    expect(two.text).toContain("budget se ₹186 zyada");
+    await user.press("Yes, place the order", {});
+    expect(await user.orders()).toEqual([{ total: 686 }]);
+  });
+  it("lets the model explain when a tapped dish is refused", async () => {
+    const user = await person("veg", ["peanut"]);
+    const reply = await user.press("Add Lemon Rice from Dosa Express 1", { dish_id: "D0010" }, "That one has peanuts.");
+    expect(reply).toMatchObject({ steps: ["add_to_cart ALLERGEN_VIOLATION"], text: "That one has peanuts.", linesLeft: 0 });
   });
   it("doesn't take a yes to another question as a yes to the order", async () => {
     const user = await person();
@@ -106,7 +125,7 @@ describe("ordering", () => {
     expect(first.steps).toEqual(["place_order HIGH_VALUE_CONFIRMATION_REQUIRED"]);
     expect(first.ask_again).toBe(3430);
     expect(await user.orders()).toEqual([]);
-    expect((await user.say("Yes, place the order for ₹3,430", "Done.")).steps).toEqual(["place_order"]);
+    expect((await user.press("Yes, place the order for ₹3,430", {})).steps).toEqual(["place_order"]);
     expect(await user.orders()).toEqual([{ total: 3430 }]);
   });
   it("orders what the bill shows after a tap on plus", async () => {
@@ -114,7 +133,7 @@ describe("ordering", () => {
     await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
     await pool.query("UPDATE cart_items SET quantity = 2 WHERE user_id = $1", [user.id]);
     expect(await user.bill()).toMatchObject({ total: 686, item_count: 2 });
-    expect((await user.say("yes", "Done.")).steps).toEqual(["place_order"]);
+    expect((await user.say("yes")).steps).toEqual(["place_order"]);
     expect(await user.orders()).toEqual([{ total: 686 }]);
   });
   it("hides the model's own slips, and tells it what went wrong", async () => {

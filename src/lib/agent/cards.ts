@@ -3,11 +3,11 @@ import { baseName } from "../domain/pivot";
 
 export interface Card {
   kind: string; dish_id: string; dish_name: string; restaurant_id: string; restaurant_name: string;
-  price: number; spice_level: number; eta_minutes: number; trade_offs: string[];
+  veg_type?: string; price: number; spice_level: number; eta_minutes: number; trade_offs: string[];
 }
 export interface Options { kind: "matches" | "alternatives"; items: Card[] }
 
-const card = (d: any, r: any): Card => ({ kind: "match", dish_id: d.id, dish_name: d.name, restaurant_id: r.id, restaurant_name: r.name, price: d.price, spice_level: d.spice_level, eta_minutes: d.eta_minutes, trade_offs: [] });
+const card = (d: any, r: any): Card => ({ kind: "match", dish_id: d.id, dish_name: d.name, restaurant_id: r.id, restaurant_name: r.name, veg_type: d.veg_type, price: d.price, spice_level: d.spice_level, eta_minutes: d.eta_minutes, trade_offs: [] });
 
 /** Models write both "chili" and "chilli". */
 export const spell = (s: string) => s.toLowerCase().replace(/chill?[iy]/g, "chilli");

@@ -10,7 +10,8 @@ import { gatePlaceOrder, isYes, namesOtherDish } from "./gate";
 import { languageOf } from "./language";
 import { models } from "./models";
 import { getMoment } from "./moment";
-import { asksToOrder, claimsAdded, namedDishes, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "./obvious";
+import { asksToOrder, claimsAdded, namedDishes, newQuantity, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "./obvious";
+import { askToOrder, orderPlaced } from "./phrases";
 import { refusedCuisines } from "./refused";
 import { statedRules } from "./stated";
 import { forModel, summarise } from "./summary";
@@ -18,16 +19,23 @@ import type { Context, GenieReply, Message, Pending, Reply, ToolCall, ToolSpec, 
 
 const MAX_STEPS = 8;
 
-interface Input { user: User; token: string; message: string; emit: (event: TurnEvent) => void; signal?: AbortSignal }
+interface Input {
+  user: User; token: string; message: string;
+  /** Set when the user pressed a button instead of typing, with the dish if it was a dish card. */
+  tap?: { dish_id?: string };
+  emit: (event: TurnEvent) => void; signal?: AbortSignal;
+}
 
 /** One user message in, a stream of events out. Genie reaches Twiggy only through /mcp, like any outside assistant. */
 export async function runTurn(input: Input) {
   const turn = await Turn.start(input);
   try {
-    await turn.doTheObvious();
-    await turn.letTheModelWork();
-    await turn.makeTheReplyTrue();
-    turn.showCards();
+    const finished = await turn.doTheObvious();
+    if (!finished) {
+      await turn.letTheModelWork();
+      await turn.makeTheReplyTrue();
+      turn.showCards();
+    }
     await turn.save();
   } finally {
     await turn.close();
@@ -54,7 +62,7 @@ class Turn {
     private readonly conversation: Conversation, private readonly context: Context,
     private readonly dishes: { here: string[]; all: string[] }, private readonly known: { limit?: number; avoid: string[] },
   ) {
-    this.history = [...conversation.history, { role: "user", text: input.message }];
+    this.history = [...conversation.history, { role: "user", text: input.message, ...(input.tap && { button: true }) }];
     this.answered = this.pending = conversation.pending;
     this.cart = context.cart;
     this.waiting = this.inCart;
@@ -76,7 +84,8 @@ class Turn {
     ]);
 
     // What the user said earlier in the chat, worked out by code so that it doesn't depend on the model's memory.
-    const said = [...conversation.history.flatMap((m) => (m.role === "user" ? [m.text] : [])), message];
+    // Buttons don't count: their words are ours, and always English.
+    const said = [...conversation.history.flatMap((m) => (m.role === "user" && !m.button ? [m.text] : [])), ...(input.tap ? [] : [message])];
     const avoid = pastSearches(conversation).flatMap((args) => (Array.isArray(args.exclude_allergens) ? args.exclude_allergens : []));
     const all: string[] = [...dishes.in_your_city, ...dishes.only_in_other_cities];
     const context: Context = {
@@ -89,22 +98,40 @@ class Turn {
     return turn;
   }
 
-  /** Steps with only one sensible reading don't wait for the model: a yes to the bill on screen, or a tap on a card. */
-  async doTheObvious() {
-    const { message } = this.input;
+  /** Steps with only one sensible reading don't wait for the model. Returns true if they were all this turn needed. */
+  async doTheObvious(): Promise<boolean> {
+    const { message, tap } = this.input;
     const { answered, context, conversation } = this;
+    const quantity = newQuantity(message, context.cart.items);
+    if (tap?.dish_id || quantity) {
+      await this.decide("add_to_cart", tap?.dish_id ? { dish_id: tap.dish_id, quantity: 1, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
+        : { dish_id: context.cart.items[0].dish_id, quantity, mode: "set" });
+      await this.printBill();
+      return this.sayWhatHappened();
+    }
     if (answered && isYes(message) && !namesOtherDish(message, this.waiting, this.dishes.all)) {
       if (this.askedToOrder()) await this.decide("place_order");
-      return; // any other yes, such as "yes, add the rice", is for the model to read
+      return this.sayWhatHappened(); // any other yes, such as "yes, add the rice", is for the model to read
     }
     const calls = obviousCalls({
       message, onScreen: context.on_screen, inCart: context.cart.items, alreadyOffered: context.already_offered, dishNames: this.dishes.here,
       earlier: dishesFound(conversation), lastSearch: pastSearches(conversation).findLast((args) => !args.meal),
     });
-    if (!calls.length) return;
-    this.history.push({ role: "assistant", text: "", calls });
+    if (calls.length) this.history.push({ role: "assistant", text: "", calls });
     for (const call of calls) await this.run(call);
     await this.printBill();
+    return false;
+  }
+
+  /** A new bill or a placed order needs no model to describe it. Anything else, such as a refusal, does. */
+  private sayWhatHappened(): boolean {
+    const { shown: { order, preview }, context: { language, profile } } = this;
+    const text = order ? orderPlaced(order, language) : preview ? askToOrder(preview, language, profile.unverified_allergens) : "";
+    if (!text) return false;
+    this.used = "code";
+    this.send({ type: "text", delta: text });
+    this.history.push({ role: "assistant", text, calls: [] });
+    return true;
   }
 
   /** The agent loop: the model asks for tools, code runs them, until the model has only words left. */

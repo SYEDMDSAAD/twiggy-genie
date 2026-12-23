@@ -2,12 +2,12 @@
 // live link keeps working. It uses the same tools and the same gate, only with less understanding.
 import { queryTokens } from "../domain/catalog";
 import { isYes } from "./gate";
+import { withoutHinglish } from "./language";
+import { N, num } from "./numbers";
 import { PAIR } from "./obvious";
+import { askToOrder, orderPlaced } from "./phrases";
 import type { Context, Message, Model, Reply, ToolCall } from "./types";
 
-const NUMBERS: Record<string, number> = { one: 1, ek: 1, two: 2, do: 2, couple: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, paanch: 5, six: 6, ten: 10, das: 10 };
-const num = (w: string | undefined) => (w === undefined ? undefined : /^\d+$/.test(w) ? Number(w) : NUMBERS[w.toLowerCase()]);
-const N = `(\\d+|${Object.keys(NUMBERS).join("|")})`;
 const NOISE = new Set("less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around".split(" "));
 
 interface Parsed { search: Record<string, any>; quantity: number; hasSignal: boolean }
@@ -34,7 +34,7 @@ export function parseRequest(text: string): Parsed {
   const quantity = Math.min(50, Math.max(1, num(people?.[1]) ?? 1));
   if (price) search.max_price = Math.floor(Number(price[1]) / quantity);
 
-  const words = queryTokens(t).filter((w) => !NOISE.has(w));
+  const words = queryTokens(withoutHinglish(t)).filter((w) => !NOISE.has(w));
   if (words.length) search.query = words.join(" ");
   const diet = /\b(veg|vegetarian|jain|lunch|dinner|breakfast)\b/.test(t);
   return { search, quantity, hasSignal: diet || Object.keys(search).length > 0 };
@@ -122,12 +122,8 @@ function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]
   }
   switch (last.name) {
     case "add_to_cart": return call("preview_order");
-    case "preview_order": {
-      const items = d.items.map((i: any) => `${i.quantity} × ${i.name}`).join(", ");
-      const over = d.over_budget_by ? ` That's ₹${d.over_budget_by} over your usual budget.` : "";
-      return say(`${items} from ${d.restaurant.name}: ₹${d.total}, about ${d.eta_minutes} minutes.${over} Shall I place the order?`);
-    }
-    case "place_order": return say(`Order placed. ${d.restaurant.name} should reach you in about ${d.eta_minutes} minutes.`);
+    case "preview_order": return say(askToOrder(d, c.language, c.profile.unverified_allergens));
+    case "place_order": return say(orderPlaced(d, c.language));
     case "cancel_order": return say("Done, that order is cancelled.");
     case "track_order":
       if (/\bcancel\b/.test(t) && !steps.some((m) => m.role === "tool" && m.name === "cancel_order")) {

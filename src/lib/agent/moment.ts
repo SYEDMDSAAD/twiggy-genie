@@ -27,18 +27,20 @@ export async function getMoment(city: string, now = new Date()) {
   return { time: `${String(hour).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} IST`, part_of_day: part, weather: await hit.weather };
 }
 
-/** Search filters that suit the moment. Used by the suggestion chips. */
-export function ideasFor(moment: { part_of_day: string; weather: string | null }) {
-  const ideas: { label: string; search: { query?: string; cuisine?: string; min_spice?: number; max_spice?: number } }[] = [];
+interface Idea { label: string; search: { cuisine?: string; min_spice?: number; max_spice?: number; sort_by?: "eta" | "price" } }
+/** Search filters that suit the moment, best first. The start screen shows the first three that find a dish. */
+export function ideasFor(moment: { part_of_day: string; weather: string | null }): Idea[] {
+  const ideas: Idea[] = [];
   if (moment.weather?.startsWith("raining")) ideas.push({ label: "Rainy day bite", search: { cuisine: "Street Food" } });
   else if (moment.weather?.startsWith("hot")) ideas.push({ label: "Light for the heat", search: { cuisine: "Healthy", max_spice: 2 } });
   else if (moment.weather?.startsWith("cool")) ideas.push({ label: "Something warming", search: { min_spice: 3 } });
-  const byTime: Record<string, (typeof ideas)[number]> = {
+  const byTime: Record<string, Idea> = {
     breakfast: { label: "Breakfast", search: { cuisine: "South Indian", max_spice: 2 } },
     lunch: { label: "Lunch", search: { cuisine: "North Indian" } },
     "evening snack": { label: "Evening snack", search: { cuisine: "Street Food" } },
     dinner: { label: "Dinner", search: { cuisine: "Biryani" } },
     "late night": { label: "Late night sweet", search: { cuisine: "Desserts" } },
   };
-  return [...ideas, byTime[moment.part_of_day], { label: "Quick and healthy", search: { cuisine: "Healthy" } }, { label: "Loved nearby", search: {} }];
+  return [...ideas, byTime[moment.part_of_day], { label: "Quick and healthy", search: { cuisine: "Healthy" } }, { label: "Loved nearby", search: {} },
+    { label: "Fastest to you", search: { sort_by: "eta" } }, { label: "Easy on the wallet", search: { sort_by: "price" } }]; // the last two always find something
 }

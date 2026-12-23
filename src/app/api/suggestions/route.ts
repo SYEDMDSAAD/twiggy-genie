@@ -11,11 +11,12 @@ export const GET = route(async (request) => {
   const ideas = [];
   const seen = new Set<string>();
   for (const idea of ideasFor(moment)) {
-    const { restaurants } = await searchRestaurants(user, { ...idea.search, limit: 3 });
-    const hit = restaurants.map((r) => ({ r, d: r.matching_dishes[0] })).find((x) => !seen.has(x.d.name));
+    const { restaurants } = await searchRestaurants(user, { ...idea.search, limit: 5 });
+    const hit = restaurants.flatMap((r) => r.matching_dishes.map((d) => ({ r, d }))).find((x) => !seen.has(x.d.name));
     if (!hit) continue;
     seen.add(hit.d.name);
-    ideas.push({ label: idea.label, dish: hit.d.name, restaurant: hit.r.name, price: hit.d.price, eta_minutes: hit.d.eta_minutes, prompt: `Order ${hit.d.name} from ${hit.r.name}` });
+    ideas.push({ label: idea.label, dish_id: hit.d.id, dish: hit.d.name, veg_type: hit.d.veg_type, restaurant: hit.r.name, price: hit.d.price, eta_minutes: hit.d.eta_minutes });
+    if (ideas.length === 3) break;
   }
-  return Response.json({ moment, usual, ideas: ideas.slice(0, 3) });
+  return Response.json({ moment, usual, ideas });
 });
