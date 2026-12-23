@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { post } from "./post";
+import { post, steadyFetch } from "./post";
 
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -202,7 +202,10 @@ async function run(task: Task) {
   const { token } = await (await post(`${base}/api/eval/token`, { budget: 500, ...task.profile })).response.json();
   const mcp = new Client({ name: "outside-assistant", version: "1.0.0" });
   await mcp.connect(
-    new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }),
+    new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+      fetch: steadyFetch,
+    }),
   );
   const { tools } = await mcp.listTools();
   const use = async (name: string, input: any) => {

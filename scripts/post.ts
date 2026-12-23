@@ -4,17 +4,11 @@ export const network = { reconnects: 0 };
 // With these errors the request never left this computer, so sending it again is safe and says nothing about the app.
 const NEVER_SENT = new Set(["UND_ERR_CONNECT_TIMEOUT", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH", "ENETDOWN"]);
 
-/** POST with a retry for a dropped connection only. The clock restarts, so a bad line isn't counted as a slow app. */
-export async function post(url: string, body: object, token?: string): Promise<{ response: Response; started: number }> {
+/** Tries again after a dropped connection only. */
+async function steady<T>(send: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
-    const started = performance.now();
     try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
-        body: JSON.stringify(body),
-      });
-      return { response, started };
+      return await send();
     } catch (error) {
       const code = ((error as Error).cause as { code?: string } | undefined)?.code ?? "";
       if (!NEVER_SENT.has(code) || attempt === 4) throw error;
@@ -23,3 +17,17 @@ export async function post(url: string, body: object, token?: string): Promise<{
     }
   }
 }
+
+export const steadyFetch = (url: string | URL, init?: RequestInit) => steady(() => fetch(url, init));
+
+/** The clock restarts with each try, so a bad line isn't counted as a slow app. */
+export const post = (url: string, body: object, token?: string) =>
+  steady(async () => {
+    const started = performance.now();
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
+      body: JSON.stringify(body),
+    });
+    return { response, started };
+  });
