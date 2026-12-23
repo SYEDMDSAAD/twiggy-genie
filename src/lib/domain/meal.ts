@@ -4,7 +4,7 @@ import { loadCart } from "./cart";
 import { dishView, getCatalog, queryTokens, restaurantView, type SearchInput } from "./catalog";
 import { etaMinutes } from "./geo";
 import { baseName, excluded, isNear, notSold } from "./pivot";
-import { isSafe, parseAllergens } from "./policy";
+import { eaterFor, isSafe, mentions } from "./policy";
 import type { Dish, User } from "./types";
 
 type Role = "curry" | "staple" | "side" | "sweet" | "full";
@@ -33,8 +33,7 @@ export async function pairWithCart(user: User, input: SearchInput) {
   }
   const { restaurant } = cart;
   const catalog = await getCatalog();
-  const extra = parseAllergens(input.exclude_allergens ?? []);
-  const eater = { diet: user.diet, allergens: [...user.allergens, ...extra.known] };
+  const { eater, untracked } = eaterFor(user, input.exclude_allergens);
   const have = new Set(cart.lines.map((l) => baseName(l.dish.name)));
   const roles = wantedRoles(cart.lines.map((l) => roleOf(l.dish.name)));
 
@@ -43,7 +42,7 @@ export async function pairWithCart(user: User, input: SearchInput) {
     && d.price <= (input.max_price ?? Infinity) && etaMinutes(d.prep_minutes, restaurant, user) <= (input.max_eta_minutes ?? Infinity)
     && d.spice_level >= (input.min_spice ?? 0) && d.spice_level <= (input.max_spice ?? 5));
   const tokens = queryTokens(input.query ?? "").filter((t) => t !== "spicy" && t !== "mild");
-  const named = (d: Dish) => tokens.some((t) => d.name.toLowerCase().includes(t) || isNear(t, d.name));
+  const named = (d: Dish) => tokens.some((t) => mentions(d.name, t) || isNear(t, d.name));
   safe.sort((a, b) => Number(named(b)) - Number(named(a)) || roles.indexOf(roleOf(a.name)) - roles.indexOf(roleOf(b.name)) || b.rating - a.rating || a.price - b.price);
 
   // One size of each dish. Three sizes of Jeera Rice isn't a choice.
@@ -51,12 +50,12 @@ export async function pairWithCart(user: User, input: SearchInput) {
   for (const d of safe) if (picks.length < 5 && !picks.some((p) => baseName(p.name) === baseName(d.name))) picks.push(d);
 
   const dishes = picks.map((d) => dishView(d, restaurant, user));
-  const missing = tokens.filter((t) => !picks.some((d) => d.name.toLowerCase().includes(t)));
+  const missing = tokens.filter((t) => !picks.some((d) => mentions(d.name, t)));
   const notes = [
     dishes.length ? `These go with ${[...have].join(" and ")} and come from the same kitchen, ${restaurant.name}. Best fit first.` : `${restaurant.name} has nothing else that fits. One order comes from one restaurant.`,
     missing.length ? `${restaurant.name} has no ${missing.join(" or ")} that fits.` : "",
     notSold(catalog, missing),
-    extra.unverified.length ? `Our menu data doesn't track: ${extra.unverified.join(", ")}.` : "",
+    untracked.length ? `Our menu data doesn't track: ${untracked.join(", ")}.` : "",
   ];
   return {
     city: user.city, total_matches: dishes.length ? 1 : 0,
@@ -69,10 +68,9 @@ export async function pairWithCart(user: User, input: SearchInput) {
 /** "Something spicy with roti and rice": a main plus rice or bread, all from one kitchen. */
 export async function fullMeals(user: User, input: SearchInput) {
   const catalog = await getCatalog();
-  const extra = parseAllergens(input.exclude_allergens ?? []);
-  const eater = { diet: user.diet, allergens: [...user.allergens, ...extra.known] };
+  const { eater, untracked } = eaterFor(user, input.exclude_allergens);
   const tokens = queryTokens(input.query ?? "").filter((t) => t !== "spicy" && t !== "mild");
-  const asked = (d: Dish) => tokens.filter((t) => d.name.toLowerCase().includes(t) || isNear(t, d.name)).length;
+  const asked = (d: Dish) => tokens.filter((t) => mentions(d.name, t) || isNear(t, d.name)).length;
   const minSpice = input.min_spice ?? (/spicy/i.test(input.query ?? "") ? 3 : 0);
 
   const meals = [];

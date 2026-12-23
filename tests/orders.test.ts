@@ -74,6 +74,24 @@ describe("cart guardrails", () => {
   });
 });
 
+describe("search", () => {
+  it("offers desserts, not Jeera Rice, to someone who asks for ice cream", async () => {
+    const { alternatives, note } = await searchRestaurants(await newUser("veg"), { query: "ice cream", cuisine: "Desserts" });
+    for (const a of alternatives) expect(catalog.restaurants.get(a.restaurant_id)!.cuisine).toBe("Desserts");
+    expect(alternatives[0].trade_offs).toEqual(["not ice cream"]);
+    expect(note).toContain("No dish on Twiggy is called ice cream.");
+  });
+  it("never offers Fish Fry to someone allergic to fish, though the menu lists no allergen for it", async () => {
+    const user = await newUser("nonveg", ["fish allergy"], "Mumbai");
+    const fish = find("Mumbai", (d, r) => d.name.startsWith("Fish Fry") && r.is_open);
+    expect(fish.allergens).toEqual([]);
+    expect(await code(addToCart(user, { dish_id: fish.id }))).toBe("ALLERGEN_VIOLATION");
+    const { restaurants, alternatives } = await searchRestaurants(user, { query: "fish fry" });
+    expect(restaurants).toEqual([]);
+    expect(alternatives.some((a) => a.dish_name.startsWith("Fish"))).toBe(false);
+  });
+});
+
 describe("confirmation id", () => {
   const ready = async (quantity = 1) => {
     const user = await newUser();

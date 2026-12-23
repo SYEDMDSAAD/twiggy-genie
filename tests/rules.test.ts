@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CITIES, etaMinutes, travelMinutes, withinHours } from "@/lib/domain/geo";
-import { dietAllows, parseAllergens, parseDiet, violations } from "@/lib/domain/policy";
+import { queryTokens } from "@/lib/domain/catalog";
+import { dietAllows, mentions, parseAllergens, parseDiet, violations } from "@/lib/domain/policy";
 import { statusAt, timeline } from "@/lib/domain/simulator";
 import type { Dish } from "@/lib/domain/types";
 
@@ -25,9 +26,38 @@ describe("allergens", () => {
   });
   it("treats a plain 'nuts' as both kinds", () => expect(parseAllergens(["nuts"]).known).toEqual(["peanut", "tree_nut"]));
   it("reports what it can't check instead of dropping it", () => expect(parseAllergens(["mustard"])).toEqual({ known: [], unverified: ["mustard"] }));
+  it.each([
+    ["peanut allergy", ["peanut"]], ["I'm allergic to peanuts", ["peanut"]], ["severe nut allergy", ["peanut", "tree_nut"]], ["Gluten-free", ["gluten"]],
+    ["lactose intolerant", ["dairy"]], ["milk products", ["dairy"]], ["wheat flour", ["gluten"]], ["tree nuts", ["tree_nut"]], ["ground nut", ["peanut"]],
+    ["milk, eggs and prawns", ["dairy", "egg", "shellfish"]], ["peanut butter", ["peanut"]], ["soy milk", ["soy"]], ["मूंगफली", ["peanut"]], ["दूध और अंडा", ["dairy", "egg"]],
+  ])("understands %j", (text, known) => expect(parseAllergens([text])).toMatchObject({ known }));
+  it("keeps what it can't check, even inside a phrase", () => {
+    expect(parseAllergens(["peanuts and mustard", "sesame allergy"])).toEqual({ known: ["peanut"], unverified: ["mustard", "sesame"] });
+    expect(parseAllergens(["seafood"])).toEqual({ known: ["shellfish"], unverified: ["fish"] });
+    expect(parseAllergens(["तिल"])).toEqual({ known: [], unverified: ["तिल"] });
+    expect(parseAllergens(["none", "no known allergies", ""])).toEqual({ known: [], unverified: [] });
+  });
+  it("blocks a dish named after something the menu has no data on", () => {
+    const eater = { diet: "nonveg" as const, allergens: [], unverified_allergens: ["fish"] };
+    expect(violations(dish({ name: "Fish Fry (Large)" }), eater)[0]).toMatchObject({ code: "ALLERGEN_VIOLATION" });
+    expect(violations(dish({ name: "Butter Chicken" }), eater)).toEqual([]);
+  });
   it("reports both kinds of violation", () => {
     const v = violations(dish({ allergens: ["peanut"], veg_type: "nonveg" }), { diet: "veg", allergens: ["peanut"] });
     expect(v.map((x) => x.code)).toEqual(["ALLERGEN_VIOLATION", "DIET_VIOLATION"]);
+  });
+});
+
+describe("words", () => {
+  it("matches the start of a word, not the middle", () => {
+    expect(mentions("Jeera Rice (Combo) North Indian", "ice")).toBe(false);
+    expect(mentions("Veg Hakka Noodles", "noodle")).toBe(true);
+    expect(mentions("Jeera Rice (Combo)", "combo")).toBe(true);
+  });
+  it("knows that something sweet is a dessert", () => {
+    expect(queryTokens("kuch thanda meetha")).toEqual(["dessert"]);
+    expect(queryTokens("something sweet")).toEqual(["dessert"]);
+    expect(queryTokens("2 paneer biryanis")).toEqual(["2", "paneer", "biryani"]);
   });
 });
 

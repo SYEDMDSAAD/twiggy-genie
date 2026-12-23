@@ -1,6 +1,6 @@
 import { pool, rows } from "../db";
 import { distanceKm, etaMinutes, withinHours } from "./geo";
-import { isSafe, parseAllergens, violations, type Eater } from "./policy";
+import { eaterFor, isSafe, mentions, violations, type Eater } from "./policy";
 import { baseName, excluded, notSold, pivot, type Alternative } from "./pivot";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
@@ -70,12 +70,14 @@ export interface SearchInput {
 }
 
 // Words that describe the request, not the dish.
-const FILLER = new Set("a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg vegetarian nonveg jain nice good best tasty light restaurant from free no not without under".split(" "));
+const FILLER = new Set("a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg vegetarian nonveg jain nice good best tasty light restaurant from free no not without under cold chilled thanda kuch".split(" "));
+// Everyday words for the "Desserts" cuisine. Without these, "something sweet" finds nothing.
+const SWEET = new Set("sweet sweets meetha mithai".split(" "));
 
 export function queryTokens(text: string): string[] {
   return text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
     .filter((word) => word && !FILLER.has(word))
-    .map((word) => (word.length > 3 ? word.replace(/(?<!s)s$/, "") : word));
+    .map((word) => (SWEET.has(word) ? "dessert" : word.length > 3 ? word.replace(/(?<!s)s$/, "") : word));
 }
 
 /**
@@ -98,8 +100,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   if (tokens.includes("mild")) wanted.max_spice ??= 1;
   tokens = tokens.filter((t) => t !== "spicy" && t !== "mild");
 
-  const extra = parseAllergens(input.exclude_allergens ?? []);
-  const eater = { diet: user.diet, allergens: [...user.allergens, ...extra.known] };
+  const { eater, untracked } = eaterFor(user, input.exclude_allergens);
   const cuisine = input.cuisine?.toLowerCase().trim();
   const seen = new Set((input.exclude_dishes ?? []).map((n) => baseName(n.trim()).toLowerCase()));
 
@@ -119,8 +120,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
       if (wanted.min_spice !== undefined && d.spice_level < wanted.min_spice) return false;
       if (wanted.max_spice !== undefined && d.spice_level > wanted.max_spice) return false;
       if (wanted.max_eta_minutes !== undefined && etaMinutes(d.prep_minutes, r, user) > wanted.max_eta_minutes) return false;
-      const text = `${d.name} ${r.cuisine}`.toLowerCase();
-      return dishTokens.every((t) => text.includes(t));
+      return dishTokens.every((t) => mentions(`${d.name} ${r.cuisine}`, t));
     });
     if (!dishes.length) continue;
     if (!r.is_open && !input.include_closed) { closedMatch ??= r; continue; }
@@ -151,7 +151,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   let alternatives: Alternative[] = [];
   let note: string | undefined;
   if (!found.length) {
-    alternatives = pivot(catalog, user, eater, { tokens, cuisine, ...wanted });
+    alternatives = pivot(catalog, user, eater, { ...wanted, tokens, cuisine });
     note = closedMatch
       ? `${closedMatch.name} matches but is closed, so it can't take orders.`
       : blockedByProfile(catalog, user, eater, tokens) ?? `Nothing in ${user.city} matches every filter and your profile.`;
@@ -159,7 +159,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     if (gap) note += ` ${gap}`;
     if (alternatives.length) note += " These alternatives are safe for you, but tell the user what differs before adding one.";
   }
-  if (extra.unverified.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${extra.unverified.join(", ")}.`;
+  if (untracked.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${untracked.join(", ")}.`;
 
   return {
     city: user.city, total_matches: found.length, restaurants: found.slice(0, input.limit ?? 5),
@@ -171,7 +171,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
 /** The real reasons, when the user's own diet or allergies rule a dish out. Says whether it is on sale nearby too. */
 function blockedByProfile(catalog: Catalog, user: User, eater: Eater, tokens: string[]): string | undefined {
   if (!tokens.length) return undefined;
-  const named = [...catalog.dishes.values()].filter((d) => tokens.every((t) => d.name.toLowerCase().includes(t)));
+  const named = [...catalog.dishes.values()].filter((d) => tokens.every((t) => mentions(d.name, t)));
   if (!named.length || named.some((d) => isSafe(d, eater))) return undefined;
   const nearby = named.some((d) => { const r = catalog.restaurants.get(d.restaurant_id)!; return r.city === user.city && r.is_open; });
   return `The user's profile rules this out: ${violations(named[0], eater)[0].message} ${nearby ? `It is on sale in ${user.city} for others.` : `No open restaurant in ${user.city} has it either.`}`;
