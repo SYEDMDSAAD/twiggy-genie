@@ -44,6 +44,21 @@ export function askForAWish(language: Language, { noCart = false } = {}): string
   return `${noCart ? "Your cart is still empty. " : ""}What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300.`;
 }
 
+export function greet(language: Language): string {
+  const ask = askForAWish(language);
+  if (language.startsWith("Hindi"))
+    return `नमस्ते! यहाँ हर डिश आपकी डाइट, एलर्जी और बजट देखकर चुनी जाती है, और ऑर्डर सिर्फ़ आपकी हाँ के बाद होता है। ${ask}`;
+  if (language.startsWith("Hinglish"))
+    return `Namaste! Yahan har dish aapki diet, allergies aur budget dekh kar chuni jaati hai, aur order sirf aapki haan ke baad hota hai. ${ask}`;
+  return `Hi! I find food that fits your diet, allergies and budget, and I order only after your yes. ${ask}`;
+}
+
+export function youAreWelcome(language: Language): string {
+  if (language.startsWith("Hindi")) return "आपका स्वागत है! खाने का मज़ा लीजिए।";
+  if (language.startsWith("Hinglish")) return "Aapka swagat hai! Khane ka mazaa lijiye.";
+  return "You're welcome! Enjoy your meal.";
+}
+
 /** What a yes would order, for a reply that asks for one without naming the price. Undefined if the price is there. */
 export function missingPrice(reply: string, bill: Preview, language: Language): string | undefined {
   const { total, eta_minutes: minutes } = bill;

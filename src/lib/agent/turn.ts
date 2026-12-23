@@ -30,10 +30,20 @@ import {
   statedLimit,
   unkeptClaim,
 } from "./obvious";
-import { askForAWish, askToOrder, kitchenChanged, missingPrice, nowTheSecond, offerSecond, orderPlaced } from "./phrases";
+import {
+  askForAWish,
+  askToOrder,
+  greet,
+  kitchenChanged,
+  missingPrice,
+  nowTheSecond,
+  offerSecond,
+  orderPlaced,
+  youAreWelcome,
+} from "./phrases";
 import { pricesIn, truePrices } from "./prices";
 import { CUISINES, refusedCuisines, withoutRefusals } from "./refused";
-import { clearSearch, isVague, parseRequest, platesOfOneDish, understood } from "./request";
+import { clearSearch, isGreeting, isThanks, isVague, parseRequest, platesOfOneDish, refinement, understood } from "./request";
 import { statedRules } from "./stated";
 import { forModel, summarise } from "./summary";
 import type { Context, GenieReply, Message, Pending, Reply, SecondOrder, ToolCall, ToolSpec, TurnEvent } from "./types";
@@ -82,6 +92,7 @@ class Turn {
   private used = "code"; // what finished the turn, until a model answers
   private text = ""; // the model's latest words
   private plates?: number; // set if the request is clear and for one dish
+  private swapped = false; // they asked for a better dish, so nobody misses the old one
   private onlySubstitutes = false; // what they asked for isn't there, so the choice of something else is theirs
 
   private constructor(
@@ -177,6 +188,7 @@ class Turn {
     return (
       (await this.chosenOrNewQuantity()) ??
       (await this.yesToTheBill()) ??
+      (await this.betterOne()) ??
       this.noWishYet() ??
       (await this.oneDishByName()) ??
       (await this.somethingSweetToo()) ??
@@ -258,12 +270,34 @@ class Turn {
     );
   }
 
-  /** "I'm hungry" as a first message. Someone who then says "anything" wants Genie to choose, not to ask again. */
+  /** "Cheaper" or "less spicy please": the last wish again, but better in that one way than the dish on the bill. */
+  private async betterOne(): Promise<boolean | undefined> {
+    const { items, eta_minutes } = this.context.cart;
+    const last = pastSearches(this.conversation).findLast((args) => !args.meal);
+    if (items.length !== 1 || !last || this.context.on_screen.length || this.lastReply?.second) return undefined;
+    const better = refinement(this.input.message, { ...items[0], eta_minutes: eta_minutes! });
+    if (!better) return undefined;
+    const { exclude_dishes, limit, ...wish } = last;
+    const found = await this.decide("search_restaurants", { ...wish, ...better });
+    const best = found?.restaurants[0]?.matching_dishes[0];
+    if (!best) return false; // the model explains what comes closest
+    this.swapped = true;
+    const [old] = items;
+    await this.decide("add_to_cart", { dish_id: best.id, quantity: old.quantity, mode: "set", replaces_dish_id: old.dish_id });
+    await this.printBill();
+    return this.sayWhatHappened();
+  }
+
+  /** A greeting, a thank you, or "I'm hungry". Someone who then says "anything" wants Genie to choose, not to ask again. */
   private noWishYet(): boolean | undefined {
     const { message } = this.input;
-    if (this.conversation.timeline.length || this.context.cart.items.length) return undefined;
+    const { cart, language, on_screen } = this.context;
+    if (cart.items.length || on_screen.length) return undefined;
+    if (isThanks(message)) return this.reply(youAreWelcome(language));
+    if (isGreeting(message)) return this.reply(greet(language));
+    if (this.conversation.timeline.length) return undefined;
     const noCart = isNewQuantity(message); // "make it two", but of what?
-    return noCart || isVague(message) ? this.reply(askForAWish(this.context.language, { noCart })) : undefined;
+    return noCart || isVague(message) ? this.reply(askForAWish(language, { noCart })) : undefined;
   }
 
   /** "Kadai paneer please", with nothing in the cart yet. */
@@ -450,7 +484,7 @@ class Turn {
   /** The kitchen whose dishes this turn took out of the cart, to make room for another kitchen's. */
   private get kitchenLeft(): string | undefined {
     const [before, now] = [this.context.cart.restaurant, this.cart.restaurant];
-    return before && now && before.id !== now.id ? before.name : undefined;
+    return !this.swapped && before && now && before.id !== now.id ? before.name : undefined;
   }
 
   private get lastReply() {

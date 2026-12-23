@@ -93,7 +93,7 @@ Code also picks the reply language. Left alone, the models often answered Englis
 
 ## What the model isn't asked to do
 
-Some messages have one sensible reading: a tap on a dish card, "the second one", "kadai paneer please", "make it two", or a plain yes to the bill. Code runs these through the same MCP tools and writes the reply itself, in the user's language. They take about a second or less and work the same way every time. That matters most by voice, where "doosra wala" replaces the tap. If every word of a new request is clear, as in "something spicy under 300 in 30 minutes", code also runs the search, and the model only chooses. If it chose one dish for a request that wanted one, code asks for the yes as well. After any change to the cart, code also prints the new bill, so a bill on screen is always checked and ready.
+Some messages have one sensible reading: a greeting, a tap on a dish card, "the second one", "kadai paneer please", "make it two", "less spicy please", or a plain yes to the bill. Code runs these through the same MCP tools and writes the reply itself, in the user's language. They take about a second or less and work the same way every time. That matters most by voice, where "doosra wala" replaces the tap. If every word of a new request is clear, as in "something spicy under 300 in 30 minutes", code also runs the search, and the model only chooses. If it chose one dish for a request that wanted one, code asks for the yes as well. After any change to the cart, code also prints the new bill, so a bill on screen is always checked and ready.
 
 One order comes from one kitchen, so "something sweet too?" next to a curry can't join the cart. Code makes a second order of it: it names the sweets, asks for a yes to the curry, places it, and goes straight on with the sweet, which gets its own bill and its own yes.
 
@@ -103,7 +103,7 @@ Small models also forget, so code settles these before or after the model speaks
 |---|---|
 | `gate.ts` | Is this a yes, is it for the bill, and is it for the dish that is waiting? |
 | `refused.ts` | "No South Indian" holds for the whole chat, and starts a new search by itself |
-| `request.ts` | Price, time, spice, allergies and quantity in a request. "Biryani for two" stays two plates when the user then picks a card |
+| `request.ts` | Price, time, spice, allergies and quantity in a request. "Biryani for two" stays two plates when the user then picks a card. "Cheaper", "less spicy" and "that's too slow" search again with the rest of the wish unchanged, so the fastest food stays fast when it gets milder |
 | `obvious.ts` | Dishes ordered by name, tapped or accepted cards, "what goes with this", "different options", price limits, foods nobody sells, and false "I've added it" claims, also when one is hidden in "I've kept X and added Y". Meat for a vegetarian is searched before the model speaks, so a "no" always comes with an offer. "Aloo paratha with kadai paneer" keeps the paneer and adds the paratha, if that kitchen has one |
 | `cards.ts` | Each dish the reply names gets its own card, with the size, price and kitchen the words give it |
 | `prices.ts` | A price behind a dish must be one a tool returned for it, or the sum of the dishes named together. If not, code puts the right one there, on screen and in the model's memory |

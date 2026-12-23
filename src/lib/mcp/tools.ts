@@ -201,7 +201,9 @@ export const TOOLS: Tool[] = [
       replace_cart: z
         .boolean()
         .optional()
-        .describe("Empty the cart first. Needed when changing restaurant; ask the user before using it."),
+        .describe(
+          "Needed for a dish from another restaurant: it empties the cart first. Ask the user before using it. To exchange one dish, use replaces_dish_id.",
+        ),
     }),
     output: cart,
     writes: true,

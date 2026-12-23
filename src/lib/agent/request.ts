@@ -7,7 +7,7 @@ import { N, num } from "./numbers";
 import { withoutRefusals } from "./refused";
 
 const NOISE = new Set(
-  "less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around near nearby quickly fastest jaldi top popular famous sa si surprise choose decide pick chalega chalegi eat eating craving mood feel feeling suggest recommend bring any m d ll s let lets but so just make what how really very super extremely crazy ok okay hi hello hey morning afternoon evening acha accha achha achi acchi bahut bhook bhookh lagi khilao too also as well add there yes yeah haan no nahi place".split(
+  "less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around near nearby quickly fastest jaldi top popular famous sa si surprise choose decide pick chalega chalegi eat eating craving mood feel feeling suggest recommend bring any m d ll s let lets but so just make what how really very super extremely crazy ok okay hi hello hey morning afternoon evening acha accha achha achi acchi bahut bhook bhookh lagi khilao too also as well add there yes yeah haan no nahi place isse usse bit little one option options instead".split(
     " ",
   ),
 );
@@ -85,7 +85,7 @@ export function clearSearch(text: string, menuWords: string[]): Record<string, a
 
 // Everything people say around a wish without naming one: no dish, taste, price or time.
 const NO_WISH = new Set(
-  "i am im m so very really feeling hungry want need would like to eat have order get give me us my some something food nice good great tasty yummy delicious please pls now kuch acha accha achha sa si badhiya khana khane ka ko hai bhook bhookh lagi mujhe humein chahiye mangwa do de karo bhai yaar भूख लगी है मुझे कुछ अच्छा अच्छी सा सी बढ़िया खाना खाने को चाहिए मंगवा दो".split(
+  "i am im m so very really feeling hungry want need would like to eat have order get give me us my some something food nice good great tasty yummy delicious please pls now kuch acha accha achha sa si badhiya khana khane khila khilao ka ko hai bhook bhookh lagi mujhe humein chahiye mangwa do de karo bhai yaar भूख लगी है मुझे कुछ अच्छा अच्छी सा सी बढ़िया खाना खाने को चाहिए मंगवा दो".split(
     " ",
   ),
 );
@@ -93,6 +93,46 @@ const NO_WISH = new Set(
 export function isVague(text: string): boolean {
   const words = text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
   return words.length > 0 && words.every((w) => NO_WISH.has(w));
+}
+
+const plain = (text: string) =>
+  text
+    .replace(/[^\p{L}\p{M}\p{N}']+/gu, " ")
+    .trim()
+    .toLowerCase();
+const GREETING =
+  /^(?:hi+|hello|hey+|namaste|namaskar|good (?:morning|afternoon|evening))(?: (?:there|genie|ji|bhai))?$|^(?:what can you do|who are you|help)$|^(?:नमस्ते|नमस्कार|हैलो|हाय)(?: जी)?$/;
+const THANKS =
+  /^(?:(?:ok|okay|great|cool|nice|perfect|acha|accha) )?(?:thanks|thank you|thx|shukriya|dhanyavaa?d|धन्यवाद|शुक्रिया)(?: (?:so much|a lot|genie|ji|bhai|जी))?$/;
+export const isGreeting = (text: string) => GREETING.test(plain(text));
+export const isThanks = (text: string) => THANKS.test(plain(text));
+
+/**
+ * "Cheaper", "less spicy please" or "that's too slow": what the search needs to beat the dish on the bill. Undefined if the message
+ * says anything else as well.
+ */
+export function refinement(text: string, now: { price: number; spice_level: number; eta_minutes: number }) {
+  const ways: [RegExp, Record<string, any>][] = [
+    [
+      /\b(?:cheaper|less expensive|too (?:expensive|costly|much)|sast[aei]|mehng[aei])\b|सस्त[ाीे]|महंग[ाीे]/i,
+      { max_price: now.price - 1 },
+    ],
+    [
+      /\b(?:less spicy|milder|too spicy|kam (?:teekh[aei]|spicy))\b|कम तीख[ाीे]/i,
+      { min_spice: undefined, max_spice: now.spice_level - 1 },
+    ],
+    [
+      /\b(?:spicier|more spicy|hotter|(?:aur|zyada) (?:teekh[aei]|spicy))\b/i,
+      { min_spice: now.spice_level + 1, max_spice: undefined },
+    ],
+    [
+      /\b(?:faster|quicker|sooner|too (?:slow|long|late)|(?:aur|zyada) jaldi)\b/i,
+      { max_eta_minutes: now.eta_minutes - 1, sort_by: "eta" },
+    ],
+  ];
+  const [words, better] = ways.find(([way]) => way.test(text)) ?? [];
+  if (!words || !better || better.max_spice < 0 || better.min_spice > 5) return undefined;
+  return Object.keys(parseRequest(text.replace(words, " ")).search).length ? undefined : better;
 }
 
 const JOINED = /\b(?:and|aur|with|saath|plus|also|(?<!kuch |jo )bhi|both)\b|[+&]/i;

@@ -191,6 +191,38 @@ describe("ordering", () => {
     expect(next.steps).toEqual(["place_order", "add_to_cart", "preview_order"]);
     expect(next.preview!.items).toMatchObject([{ name: expect.stringContaining(baseName(sweet.dish_name)), quantity: 1 }]);
   });
+  it("finds a better dish than the one on the bill, and keeps the rest of the wish", async () => {
+    const user = await person();
+    await user.say("something spicy", [["add_to_cart", DOSA]], "never said"); // ₹343, 36 minutes, spice 4
+    const cheaper = await user.say("isse sasta kuch?", "never said");
+    expect(cheaper.steps).toEqual(["search_restaurants", "add_to_cart", "preview_order"]);
+    expect(cheaper.tools[0].args).toEqual({ min_spice: 3, max_price: 342 });
+    expect(cheaper.preview!.total).toBeLessThan(343);
+    expect(cheaper.preview!.items).toHaveLength(1);
+    expect(cheaper.text).toMatch(/^.+ se 1 × .+ Order place kar doon\?$/);
+    expect(cheaper.text).not.toContain("hata diya"); // that was the point
+    const [{ spice_level }] = cheaper.preview!.items;
+    const milder = await user.say("less spicy please", "never said");
+    expect(milder.tools[0].args).toEqual({ max_price: 342, max_spice: spice_level - 1 });
+    expect(milder.preview!.items).toHaveLength(1); // instead of the old one, also from the same kitchen
+    expect(milder.preview!.items[0].spice_level).toBeLessThan(spice_level);
+    const hurried = await person();
+    await hurried.say("something spicy", [["add_to_cart", DOSA]], "never said");
+    const faster = await hurried.say("that's too slow", "never said");
+    expect(faster.tools[0].args).toEqual({ min_spice: 3, max_eta_minutes: 35, sort_by: "eta" });
+    expect(faster.preview!.eta_minutes).toBeLessThan(36);
+    // Nothing is faster than the fastest, so the model says what comes close, and the cart stays.
+    const none = await hurried.say("faster", "That was the fastest.");
+    expect([none.text, none.steps]).toEqual(["That was the fastest.", ["search_restaurants"]]);
+  });
+  it("answers a greeting and a thank you without the model", async () => {
+    const user = await person();
+    expect((await user.say("Hi!", "never said")).text).toMatch(/^Hi! .+ only after your yes\. What are you in the mood for\?/);
+    await user.say("a dosa", [["add_to_cart", DOSA]], "never said");
+    expect((await user.say("thanks", "Shall I place the order?")).linesLeft).toBe(0); // a bill is waiting, so the model reads it
+    await user.say("yes", "never said");
+    expect((await user.say("shukriya!", "never said")).text).toBe("Aapka swagat hai! Khane ka mazaa lijiye.");
+  });
   it("searches again by itself when they turn down a cuisine", async () => {
     const user = await person();
     await user.say("something spicy", [["add_to_cart", DOSA]], "never said");
@@ -466,7 +498,9 @@ describe("ordering", () => {
     expect(await user.orders()).toEqual([{ total: 686 }]);
   });
   it("hides the model's own slips, and tells it what went wrong", async () => {
-    const reply = await (await person()).say("hello", [["preview_order"], ["add_top_cart", DOSA]], "What would you like?");
+    const reply = await (
+      await person()
+    ).say("what do people say about dosa?", [["preview_order"], ["add_top_cart", DOSA]], "What would you like?");
     expect(reply.steps).toEqual([]);
     expect(JSON.stringify(seen)).toMatch(/EMPTY_CART.*UNKNOWN_TOOL/);
   });

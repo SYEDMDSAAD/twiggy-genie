@@ -48,7 +48,7 @@ export function acceptedDish(message: string, onScreen: Item[], inCart: Item[]):
 }
 
 const QUANTITY = new RegExp(
-  `^(?:please )?(?:(?:make|change) (?:it|that)(?: to)? ${N}(?: plates?)?|${N} plates?|${N} kar ?do)(?: please)?[.!]?$`,
+  `^(?:(?:please|actually|no|ok|okay|sorry|wait),? )*(?:(?:make|change) (?:it|that)(?: to)? ${N}(?: plates?)?|${N} plates?|${N} kar ?do)(?: please)?[.!]?$`,
   "i",
 );
 export const isNewQuantity = (message: string) => QUANTITY.test(message.trim());

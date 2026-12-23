@@ -21,7 +21,7 @@ import {
 import { askToOrder, nowTheSecond, offerSecond } from "@/lib/agent/phrases";
 import { pricesIn, truePrices } from "@/lib/agent/prices";
 import { refusedCuisines, withoutRefusals } from "@/lib/agent/refused";
-import { clearSearch, isVague, parseRequest, platesOfOneDish } from "@/lib/agent/request";
+import { clearSearch, isGreeting, isThanks, isVague, parseRequest, platesOfOneDish, refinement } from "@/lib/agent/request";
 import { spokenText } from "@/lib/agent/speech";
 import { statedRules } from "@/lib/agent/stated";
 import { boldParts } from "@/lib/client";
@@ -62,6 +62,35 @@ describe("chosenCard", () => {
     "the fourth one",
   ])("leaves the rest to the model: %s", (message) => expect(chosenCard(message, onScreen)).toBeUndefined());
   it("needs cards on the screen", () => expect(chosenCard("the first one", [])).toBeUndefined());
+});
+
+describe("refinement", () => {
+  const now = { price: 272, spice_level: 3, eta_minutes: 29 };
+  it.each([
+    ["something cheaper", { max_price: 271 }],
+    ["isse sasta kuch?", { max_price: 271 }],
+    ["that's too expensive", { max_price: 271 }],
+    ["less spicy please", { max_spice: 2 }],
+    ["thoda kam teekha", { max_spice: 2 }],
+    ["not too spicy please", { max_spice: 2 }],
+    ["can you make it spicier?", { min_spice: 4 }],
+    ["anything faster?", { max_eta_minutes: 28, sort_by: "eta" }],
+    ["that's too slow", { max_eta_minutes: 28, sort_by: "eta" }],
+  ])("%s", (text, expected) => expect(refinement(text, now)).toEqual(expected));
+  it.each(["cheaper and faster", "a cheaper dosa", "something cheaper under 100", "sasta wala do plate aur ek lassi", "spicy"])(
+    "%s says more",
+    (text) => expect(refinement(text, now)).toBeUndefined(),
+  );
+  it("has nothing milder than mild", () => expect(refinement("less spicy", { ...now, spice_level: 0 })).toBeUndefined());
+});
+
+describe("greetings", () => {
+  it.each(["hi", "Hello!", "hey there", "Namaste ji", "good evening", "नमस्ते", "what can you do?"])("%s", (text) =>
+    expect(isGreeting(text)).toBe(true),
+  );
+  it.each(["hi, I want a dosa", "hey, something spicy", "help me choose"])("%s", (text) => expect(isGreeting(text)).toBe(false));
+  it.each(["thanks", "ok thank you!", "Shukriya ji", "धन्यवाद"])("%s", (text) => expect(isThanks(text)).toBe(true));
+  it.each(["thanks, add a lassi", "no thanks"])("%s", (text) => expect(isThanks(text)).toBe(false));
 });
 
 describe("isVague", () => {
@@ -770,6 +799,7 @@ describe("sentences that code writes", () => {
     for (const [said, n] of [
       ["make it two", 2],
       ["Make it 3 please", 3],
+      ["no, actually make it 2", 2],
       ["do kar do", 2],
       ["change it to four", 4],
       ["do plate", 2],
