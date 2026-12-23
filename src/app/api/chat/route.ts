@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { clearConversation, loadConversation, runTurn } from "@/lib/agent/run";
+import { clearConversation, loadConversation } from "@/lib/agent/conversation";
+import { runTurn } from "@/lib/agent/turn";
 import type { TurnEvent } from "@/lib/agent/types";
 import { requireUser } from "@/lib/auth";
 import { body, rateLimit, route } from "@/lib/http";

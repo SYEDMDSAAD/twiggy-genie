@@ -26,7 +26,10 @@ const ALLERGEN_FOR = new Map<string, string[]>();
 for (const [name, words] of Object.entries(ALLERGEN_WORDS)) for (const w of words.split(" ")) ALLERGEN_FOR.set(w, [...(ALLERGEN_FOR.get(w) ?? []), name]);
 
 // Words around an allergy that aren't foods: "severe peanut allergy", "milk products", "no known allergies".
-const NOT_FOOD = new Set("a an the i am im is are my me have has get any all some kind kinds type types of to from in with no non not none nil na nothing without free allergy allergies allergic allergen allergens intolerance intolerant intolerances sensitive sensitivity disease severe mild known product products protein proteins flour based item items food foods stuff thing things raw roasted contain contains containing please hai se mujhe".split(" "));
+const NOT_FOOD = new Set("a an the i m ve am im is are my me have has get any all some kind kinds type types of to from in with no non not none nil na nothing without free allergy allergies allergic allergen allergens intolerance intolerant intolerances sensitive sensitivity disease severe mild known product products protein proteins flour based item items food foods stuff thing things raw roasted contain contains containing please hai se mujhe".split(" "));
+
+const STRICTNESS: Record<Diet, number> = { nonveg: 0, eggetarian: 1, veg: 2, jain: 3 };
+export const isStricter = (a: Diet, b: Diet) => STRICTNESS[a] > STRICTNESS[b];
 
 const squash = (text: string) => text.toLowerCase().replace(/[^a-z]/g, "");
 

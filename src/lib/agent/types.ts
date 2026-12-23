@@ -1,3 +1,6 @@
+import type { CartView } from "../domain/cart";
+import type { OrderView, Preview } from "../domain/orders";
+import type { Options } from "./cards";
 import type { Language } from "./language";
 
 export interface ToolCall { id: string; name: string; args: Record<string, any> }
@@ -13,7 +16,7 @@ export type Message =
 export interface Context {
   profile: { name: string; diet: string; allergens: string[]; unverified_allergens: string[]; city: string; address: string; default_budget: number };
   usual: { dish_id: string; name: string; restaurant_name: string; price: number; times: number } | null;
-  cart: { restaurant: { id: string; name: string } | null; items: { dish_id: string; name: string; quantity: number; price: number; spice_level: number }[]; total: number };
+  cart: CartView;
   moment: { time: string; part_of_day: string; weather: string | null };
   pending: Pending | null;
   language: Language;
@@ -22,8 +25,10 @@ export interface Context {
   refused_cuisines: string[];
   /** Dishes Genie has already put forward in this chat, so "something else" means something else. */
   already_offered: string[];
-/** Foods in this message that no restaurant sells. */
+  /** Foods in this message that no restaurant sells. */
   not_sold: string[];
+  /** Food rules this message added to the profile, such as "peanut allergy". */
+  just_saved: string[];
 }
 
 /** A preview the user has seen and not yet answered. */
@@ -37,12 +42,23 @@ export interface Model {
   generate(input: { context: Context; history: Message[]; tools: ToolSpec[]; onText: (delta: string) => void; signal?: AbortSignal }): Promise<Reply>;
 }
 
+/** One tool call as the browser shows it. */
+export interface Step { id: string; name: string; args: object; ok?: boolean; code?: string; ms?: number; summary?: string }
+/** One Genie reply as the browser draws it. It is saved, so a refresh shows the same thing. */
+export interface GenieReply {
+  kind: "genie"; text: string; tools: Step[]; preview?: Preview; options?: Options; order?: OrderView;
+  /** The total, when an order above the limit needs a second yes. */
+  ask_again?: number;
+  /** Food rules saved from this message. */
+  saved_rules?: string[];
+}
+
 /** Events streamed to the browser during a turn. */
 export type TurnEvent =
   | { type: "text"; delta: string }
   | { type: "tool"; id: string; name: string; args: object }
   | { type: "tool_done"; id: string; ok: boolean; code?: string; ms: number; summary: string }
-  | { type: "cart"; cart: any } | { type: "preview"; preview: any } | { type: "order"; order: any }
-  | { type: "options"; kind: "matches" | "alternatives"; items: any[] }
+  | { type: "cart"; cart: CartView } | { type: "preview"; preview: Preview } | { type: "order"; order: OrderView }
+  | ({ type: "options" } & Options) | { type: "ask_again"; total: number } | { type: "saved_rules"; rules: string[] }
   | { type: "done"; model: string; usage: Usage; tool_calls: number; ms: number }
   | { type: "error"; message: string };

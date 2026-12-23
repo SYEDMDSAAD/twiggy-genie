@@ -61,6 +61,7 @@ function askUser(cart: Cart, user: User): string {
   return `${dishes} from ${cart.restaurant!.name} comes to ₹${cart.total}${over > 0 ? `, which is ₹${over} over your usual ₹${user.budget}` : ""}. It should reach ${user.address} in about ${cart.eta_minutes} minutes. Shall I place this order?`;
 }
 
+export type Preview = Awaited<ReturnType<typeof previewOrder>>;
 export async function previewOrder(user: User, now = new Date()) {
   return tx(async (db) => {
     await lockCart(db, user.id);
@@ -135,6 +136,7 @@ interface OrderRow {
 }
 const ORDER_SQL = "SELECT o.*, r.name AS restaurant_name FROM orders o JOIN restaurants r ON r.id = o.restaurant_id";
 
+export type OrderView = Awaited<ReturnType<typeof orderView>>;
 async function orderView(db: Db, order: OrderRow, now: Date) {
   const items = await rows<{ dish_id: string; name: string; price: number; quantity: number }>(db,
     "SELECT dish_id, name, price, quantity FROM order_items WHERE order_id = $1 ORDER BY dish_id", [order.id]);

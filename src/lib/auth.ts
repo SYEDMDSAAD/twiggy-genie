@@ -2,8 +2,8 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { promisify } from "node:util";
 import { pool, row } from "./db";
 import { CITIES, parseCity } from "./domain/geo";
-import { parseAllergens, parseDiet } from "./domain/policy";
-import { DomainError, type User } from "./domain/types";
+import { isStricter, parseAllergens, parseDiet } from "./domain/policy";
+import { DomainError, type Diet, type User } from "./domain/types";
 
 const scrypt = promisify(scryptCb) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
 export const SESSION_COOKIE = "twiggy_session";
@@ -93,4 +93,16 @@ export async function updateProfile(user: User, input: ProfileInput): Promise<Us
   return (await row<User>(pool,
     `UPDATE users SET name=$2, diet=$3, allergens=$4, unverified_allergens=$5, city=$6, address=$7, lat=$8, lng=$9, budget=$10 WHERE id=$1 RETURNING *`,
     [user.id, p.name, p.diet, p.allergens, p.unverified, p.city, p.address, p.lat, p.lng, p.budget]))!;
+}
+
+/** Adds food rules the user stated in chat. It can only make them stricter, so no message can switch a rule off. */
+export async function tightenRules(user: User, stated: { diet?: Diet; allergens: string[]; unverified: string[] }): Promise<{ user: User; added: string[] }> {
+  const diet = stated.diet && isStricter(stated.diet, user.diet) ? stated.diet : undefined;
+  const allergens = stated.allergens.filter((a) => !user.allergens.includes(a));
+  const unverified = stated.unverified.filter((a) => !user.unverified_allergens.includes(a));
+  const added = [...(diet ? [`${diet} diet`] : []), ...[...allergens, ...unverified].map((a) => `${a.replaceAll("_", " ")} allergy`)];
+  if (!added.length) return { user, added };
+  const updated = await row<User>(pool, "UPDATE users SET diet = $2, allergens = allergens || $3, unverified_allergens = unverified_allergens || $4 WHERE id = $1 RETURNING *",
+    [user.id, diet ?? user.diet, allergens, unverified]);
+  return { user: updated!, added };
 }

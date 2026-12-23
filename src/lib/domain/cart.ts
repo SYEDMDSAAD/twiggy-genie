@@ -24,6 +24,7 @@ export async function loadCart(db: Db, user: User): Promise<Cart> {
   };
 }
 
+export type CartView = ReturnType<typeof cartView>;
 export function cartView(cart: Cart, user: User) {
   return {
     restaurant: cart.restaurant && { id: cart.restaurant.id, name: cart.restaurant.name, is_open: cart.restaurant.is_open },

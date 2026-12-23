@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { callTool } from "@/lib/agent/call";
+import { callTool, misspelled } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes, namesOtherDish } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
 import { acceptedDish, asksToOrder, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "@/lib/agent/obvious";
 import { refusedCuisines } from "@/lib/agent/refused";
 import { parseRequest } from "@/lib/agent/rules";
+import { spokenText } from "@/lib/agent/speech";
+import { statedRules } from "@/lib/agent/stated";
 
 describe("isYes", () => {
   it.each(["yes", "Yes!", "yep go ahead", "ok place it", "haan kar do", "haan ji", "theek hai", "confirm", "हाँ", "ठीक है", "👍", "Yes, place the order"])("%s", (t) => expect(isYes(t)).toBe(true));
@@ -29,7 +31,7 @@ describe("backup parser", () => {
 
 describe("model order", () => {
   it("tries each model, waits, retries the first two, and ends with the rules parser", async () => {
-    const { models } = await import("@/lib/agent/run");
+    const { models } = await import("@/lib/agent/models");
     vi.stubEnv("LLM_PROVIDER", "gemini"); vi.stubEnv("LLM_MODEL", "a"); vi.stubEnv("LLM_FALLBACK_MODEL", "b, c");
     expect(models().map((m) => m.name)).toEqual(["a", "b", "c", "a", "b", "rules"]);
     vi.unstubAllEnvs();
@@ -74,15 +76,13 @@ describe("refused cuisines", () => {
 
 describe("tool calls that go wrong", () => {
   const names = ["add_to_cart", "view_cart"];
-  it.each(["add_top_cart", "add_default_api:add_to_cart"])("tells the model about the misspelled tool %s", async (name) => {
-    const mcp = { callTool: vi.fn() };
-    const { ok, data } = await callTool(mcp as any, names, name, {});
-    expect(ok).toBe(false); expect(data.code).toBe("UNKNOWN_TOOL"); expect(data.message).toContain("add_to_cart, view_cart");
-    expect(mcp.callTool).not.toHaveBeenCalled();
+  it("tells the model about a misspelled tool", () => {
+    for (const name of ["add_top_cart", "add_default_api:add_to_cart"]) expect(misspelled(names, name)).toMatchObject({ code: "UNKNOWN_TOOL", message: expect.stringContaining("add_to_cart, view_cart") });
+    expect(misspelled(names, "view_cart")).toBeUndefined();
   });
   it("never claims nothing happened when a tool didn't answer", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { ok, data } = await callTool({ callTool: () => Promise.reject(new Error("socket closed")) } as any, names, "add_to_cart", {});
+    const { ok, data } = await callTool({ callTool: () => Promise.reject(new Error("socket closed")) } as any, "add_to_cart", {});
     expect(ok).toBe(false); expect(data.code).toBe("TOOL_FAILED"); expect(data.message).toContain("Check with view_cart");
   });
 });
@@ -158,5 +158,26 @@ describe("a yes is only for the order that is waiting", () => {
     expect(namesOtherDish("yes mysore masala dosa", ["Mysore Masala Dosa"], dishes)).toBe(false);
     expect(namesOtherDish("yes mysore masala dosa", ["Masala Dosa"], dishes)).toBe(true);
     expect(namesOtherDish("yes masala dosa", ["Mysore Masala Dosa"], dishes)).toBe(true);
+  });
+});
+
+describe("food rules stated in a message", () => {
+  const none = { allergens: [], unverified: [] };
+  it.each([
+    ["I'm allergic to peanuts, order something spicy", { allergens: ["peanut"], unverified: [] }], ["i have a nut allergy", { allergens: ["peanut", "tree_nut"], unverified: [] }],
+    ["mujhe doodh se allergy hai", { allergens: ["dairy"], unverified: [] }], ["मुझे मूंगफली से एलर्जी है", { allergens: ["peanut"], unverified: [] }],
+    ["I am lactose intolerant", { allergens: ["dairy"], unverified: [] }], ["I'm allergic to peanuts but my friend isn't", { allergens: ["peanut"], unverified: [] }],
+    ["I'm allergic to mustard, get me a dosa", { allergens: [], unverified: ["mustard"] }], ["I am allergic to fish and want a curry", { allergens: [], unverified: ["fish"] }],
+    ["order something, no peanuts, I am vegetarian", { ...none, diet: "veg" }], ["main pure veg hoon", { ...none, diet: "veg" }], ["I'm Jain", { ...none, diet: "jain" }],
+  ])("%s", (message, rules) => expect(statedRules(message)).toEqual(rules));
+  it.each(["no peanuts please", "my friend is allergic to nuts", "I'm not allergic to peanuts", "is there a peanut allergy warning?", "I want veg biryani", "I'm veg today", "jain food for my mother"])(
+    "changes nothing for: %s", (message) => expect(statedRules(message)).toEqual(none));
+});
+
+describe("spoken text", () => {
+  it("reads prices and sizes the way a person would", () => {
+    expect(spokenText("How about **Masala Dosa (Regular)** for ₹1,272, 23 min?")).toBe("How about Masala Dosa for 1,272 rupees, 23 minutes?");
+    expect(spokenText("2 × Dabeli (Large) ₹184 mein")).toBe("2 Dabeli large 184 rupees mein");
+    expect(spokenText("मसाला डोसा ₹272 का है")).toBe("मसाला डोसा 272 रुपये का है");
   });
 });

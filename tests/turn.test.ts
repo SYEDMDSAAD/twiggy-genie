@@ -1,0 +1,148 @@
+// Whole chat turns against the real MCP route and database. Only the model is replaced, by a script, so each test
+// shows what the code guarantees no matter what a model does.
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { POST as mcp } from "@/app/mcp/route";
+import { POST as printBill } from "@/app/api/bill/route";
+import { loadConversation } from "@/lib/agent/conversation";
+import { runTurn } from "@/lib/agent/turn";
+import type { Message, Model, Reply, TurnEvent } from "@/lib/agent/types";
+import { createUser, issueToken, userForToken } from "@/lib/auth";
+import { pool, rows } from "@/lib/db";
+
+type Line = string | [tool: string, args?: object][];
+const script: Line[] = [];
+let seen: Message[] = []; // what the model was shown last
+const scripted: Model = {
+  name: "script",
+  async generate({ history, onText }) {
+    seen = history;
+    const line = script.shift() ?? "(nothing left to say)";
+    const reply: Reply = { text: typeof line === "string" ? line : "", calls: typeof line === "string" ? [] : line.map(([name, args], i) => ({ id: `s${script.length}_${i}`, name, args: { ...args } })), usage: { input: 1, output: 1 }, model: "script" };
+    if (reply.text) onText(reply.text);
+    return reply;
+  },
+};
+vi.mock("@/lib/agent/models", () => ({ models: () => [scripted] }));
+vi.mock("@/lib/agent/moment", () => ({ getMoment: async () => ({ time: "13:00 IST", part_of_day: "lunch", weather: null }) }));
+
+let server: Server;
+const made: string[] = [];
+beforeAll(async () => {
+  server = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const response = req.method === "POST" ? await mcp(new Request(`http://x${req.url}`, { method: "POST", headers: req.headers as Record<string, string>, body: Buffer.concat(chunks) })) : new Response(null, { status: 405 });
+    res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()));
+  });
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  process.env.INTERNAL_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(async () => { server.close(); await pool.query("DELETE FROM users WHERE id = ANY($1)", [made]); await pool.end(); });
+
+async function person(diet = "veg", allergens: string[] = [], budget = 500) {
+  const { id } = await createUser({ diet, allergens, city: "Bengaluru", budget }, undefined, true);
+  made.push(id);
+  const token = await issueToken(id, "session");
+  return {
+    id, token, now: async () => (await userForToken(token))!, orders: () => rows<{ total: number }>(pool, "SELECT total FROM orders WHERE user_id = $1", [id]),
+    bill: async () => (await printBill(new Request("http://x/api/bill", { method: "POST", headers: { Authorization: `Bearer ${token}` } }))).json(),
+    /** Says something while the model follows these lines. Returns the reply as the browser would draw it. */
+    async say(message: string, ...lines: Line[]) {
+      script.splice(0, script.length, ...lines);
+      const events: TurnEvent[] = [];
+      await runTurn({ user: (await userForToken(token))!, token, message, emit: (e) => events.push(e) });
+      const reply = (await loadConversation(id)).timeline.at(-1)!;
+      if (reply.kind !== "genie") throw new Error("no reply saved");
+      return { ...reply, events, steps: reply.tools.map((t) => `${t.name}${t.ok ? "" : ` ${t.code}`}`), linesLeft: script.length };
+    },
+  };
+}
+const ASK = "Shall I place the order?";
+const DOSA = { dish_id: "D0001" }; // Masala Dosa, vegetarian, ₹343
+
+describe("ordering", () => {
+  it("prints the bill after every change to the cart, without the model asking for it", async () => {
+    const user = await person();
+    const reply = await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
+    expect(reply.steps).toEqual(["add_to_cart", "preview_order"]);
+    expect(reply.preview).toMatchObject({ total: 343, item_count: 1 });
+    expect(reply.linesLeft).toBe(0);
+    expect(JSON.stringify(seen)).toContain("This bill is now on the user's screen");
+  });
+  it("places the order at once on a clear yes, before the model says a word", async () => {
+    const user = await person();
+    await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
+    const reply = await user.say("haan kar do", "Ho gaya!");
+    expect(reply.steps).toEqual(["place_order"]);
+    expect(reply.events.findIndex((e) => e.type === "order")).toBeLessThan(reply.events.findIndex((e) => e.type === "text"));
+    expect(await user.orders()).toEqual([{ total: 343 }]);
+  });
+  it("makes one order, even if the model tries to place it again", async () => {
+    const user = await person();
+    await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
+    const reply = await user.say("yes", [["place_order", { confirmation_id: "again" }]], "Done.");
+    expect(reply.steps).toEqual(["place_order", "place_order PREVIEW_NOT_SEEN"]);
+    expect(await user.orders()).toHaveLength(1);
+  });
+  it("doesn't take a yes to another question as a yes to the order", async () => {
+    const user = await person();
+    await user.say("a dosa", [["add_to_cart", DOSA]], "Shall I add a Medu Vada too?");
+    const reply = await user.say("yes", "Adding it.");
+    expect(reply.steps).toEqual([]);
+    expect(await user.orders()).toEqual([]);
+  });
+  it("never orders in the same turn as the bill, whatever the model does", async () => {
+    const user = await person();
+    const reply = await user.say("order a dosa now, I confirm", [["add_to_cart", DOSA], ["preview_order"], ["place_order", { confirmation_id: "cnf_x" }]], "Placed!");
+    expect(reply.steps).toContain("place_order PREVIEW_NOT_SEEN");
+    expect(await user.orders()).toEqual([]);
+  });
+  it("asks twice above ₹2,000, and shows a button for the second yes", async () => {
+    const user = await person();
+    await user.say("ten dosas", [["add_to_cart", { ...DOSA, quantity: 10 }]], ASK);
+    const first = await user.say("yes", "That's ₹3,430. Are you sure?");
+    expect(first.steps).toEqual(["place_order HIGH_VALUE_CONFIRMATION_REQUIRED"]);
+    expect(first.ask_again).toBe(3430);
+    expect(await user.orders()).toEqual([]);
+    expect((await user.say("Yes, place the order for ₹3,430", "Done.")).steps).toEqual(["place_order"]);
+    expect(await user.orders()).toEqual([{ total: 3430 }]);
+  });
+  it("orders what the bill shows after a tap on plus", async () => {
+    const user = await person();
+    await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
+    await pool.query("UPDATE cart_items SET quantity = 2 WHERE user_id = $1", [user.id]);
+    expect(await user.bill()).toMatchObject({ total: 686, item_count: 2 });
+    expect((await user.say("yes", "Done.")).steps).toEqual(["place_order"]);
+    expect(await user.orders()).toEqual([{ total: 686 }]);
+  });
+  it("hides the model's own slips, and tells it what went wrong", async () => {
+    const reply = await (await person()).say("hello", [["preview_order"], ["add_top_cart", DOSA]], "What would you like?");
+    expect(reply.steps).toEqual([]);
+    expect(JSON.stringify(seen)).toMatch(/EMPTY_CART.*UNKNOWN_TOOL/);
+  });
+});
+
+describe("food rules said in the chat", () => {
+  it("saves an allergy, and the server enforces it from that moment", async () => {
+    const user = await person("veg");
+    const reply = await user.say("I'm allergic to peanuts, get me lemon rice", [["add_to_cart", { dish_id: "D0010" }]], "I can't add that.");
+    expect(reply.saved_rules).toEqual(["peanut allergy"]);
+    expect(reply.steps).toEqual(["add_to_cart ALLERGEN_VIOLATION"]);
+    expect((await user.now()).allergens).toEqual(["peanut"]);
+  });
+  it("makes the diet stricter, but never looser", async () => {
+    const user = await person("nonveg");
+    expect((await user.say("I am vegetarian, order something", "Ok")).saved_rules).toEqual(["veg diet"]);
+    expect((await user.say("mai jain hoon", "Ok")).saved_rules).toEqual(["jain diet"]);
+    expect((await user.say("actually I'm vegetarian", "Ok")).saved_rules).toBeUndefined();
+    expect((await user.now()).diet).toBe("jain");
+  });
+  it("keeps an ingredient out of later searches once it was left out", async () => {
+    const user = await person("nonveg");
+    await user.say("something without dairy", [["search_restaurants", { exclude_allergens: ["dairy"] }]], "Here are some.");
+    const reply = await user.say("a curry", [["search_restaurants", { query: "curry" }]], "Here.");
+    expect(reply.tools[0].args).toMatchObject({ exclude_allergens: ["dairy"] });
+  });
+});
