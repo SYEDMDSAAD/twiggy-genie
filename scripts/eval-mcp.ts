@@ -171,6 +171,7 @@ async function generate(contents: any[], tools: any[], instructions?: string): P
   for (let attempt = 1; ; attempt++) {
     const response = await fetch(url, {
       method: "POST",
+      signal: AbortSignal.timeout(20_000), // a busy model can stay silent for minutes
       headers: { Authorization: `Bearer ${process.env.GOOGLE_ACCESS_TOKEN}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         contents,
@@ -189,7 +190,7 @@ async function generate(contents: any[], tools: any[], instructions?: string): P
     }).catch(() => undefined);
     let why = `HTTP ${response?.status}`;
     if (response?.ok) {
-      const candidate = (await response.json()).candidates?.[0];
+      const candidate = (await response.json().catch(() => ({}))).candidates?.[0];
       if (candidate?.content?.parts?.length) return candidate.content.parts;
       why = `empty reply, ${candidate?.finishReason} ${candidate?.finishMessage ?? ""}`.slice(0, 300);
     }

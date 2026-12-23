@@ -14,17 +14,24 @@ function getClient() {
       }));
 }
 
-const FIRST_CHUNK_MS = 6_000;
+const slowUntil = new Map<string, number>();
+/** A model that was silent is asked last for five minutes, so the next messages don't wait for it again. */
+export const isSlow = (model: string) => (slowUntil.get(model) ?? 0) > Date.now();
 
-/** `waitMs` makes this a patient retry: it pauses first, which is usually enough for a rate limit to clear. */
-export function geminiModel(model: string, waitMs = 0): Model {
+/**
+ * `patience` is how long a model may stay silent before the next one is asked. Usually it starts to answer in 1.0 to 1.5 seconds.
+ * `pause` is a wait before asking, which is usually enough for a rate limit to clear.
+ */
+export function geminiModel(model: string, { patience = 3_000, pause = 0 } = {}): Model {
   return {
     name: model,
     async generate({ context, history, tools, onText, signal }) {
-      if (waitMs) await new Promise((r) => setTimeout(r, waitMs + Math.random() * waitMs));
-      // Usually the first words arrive in 1 to 2 seconds. A model that stalls is dropped, so the next one can answer.
+      if (pause) await new Promise((r) => setTimeout(r, pause + Math.random() * pause));
       const stall = new AbortController();
-      const timer = setTimeout(() => stall.abort(), FIRST_CHUNK_MS);
+      const timer = setTimeout(() => {
+        slowUntil.set(model, Date.now() + 5 * 60_000);
+        stall.abort();
+      }, patience);
       try {
         const stream = await getClient().models.generateContentStream({
           model,

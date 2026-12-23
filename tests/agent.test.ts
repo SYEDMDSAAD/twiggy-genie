@@ -168,6 +168,42 @@ describe("model order", () => {
     expect(models().map((m) => m.name)).toEqual(["a", "b", "c", "a", "b", "rules"]);
     vi.unstubAllEnvs();
   });
+
+  it("drops a silent model after three seconds, and asks it last for five minutes", async () => {
+    const silent = ({ config }: any) =>
+      new Promise((_, reject) => config.abortSignal.addEventListener("abort", () => reject(new Error("dropped"))));
+    vi.doMock("@google/genai", () => ({
+      ThinkingLevel: {},
+      GoogleGenAI: class {
+        models = { generateContentStream: silent };
+      },
+    }));
+    vi.doMock("@/lib/agent/prompt", () => ({ systemPrompt: () => "" }));
+    vi.resetModules();
+    vi.useFakeTimers();
+    vi.stubEnv("LLM_PROVIDER", "gemini");
+    vi.stubEnv("LLM_MODEL", "a");
+    vi.stubEnv("LLM_FALLBACK_MODEL", "b, c");
+    const { models } = await import("@/lib/agent/models");
+    const order = () => models().map((m) => m.name);
+
+    let dropped = false;
+    const answer = models()[0].generate({ context: {} as any, history: [], tools: [], onText: () => {} });
+    answer.catch(() => (dropped = true));
+    await vi.advanceTimersByTimeAsync(2_900);
+    expect(dropped).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(dropped).toBe(true);
+    expect(order()).toEqual(["b", "c", "a", "b", "c", "rules"]);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(order()).toEqual(["a", "b", "c", "a", "b", "rules"]);
+
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.doUnmock("@google/genai");
+    vi.doUnmock("@/lib/agent/prompt");
+    vi.resetModules();
+  });
 });
 
 describe("languageOf", () => {

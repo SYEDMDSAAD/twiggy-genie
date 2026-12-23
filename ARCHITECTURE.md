@@ -87,7 +87,7 @@ People also ask for things no menu says, such as "kuch halka", "high protein" or
 
 ## Which model answers
 
-Gemini 3.5 Flash-Lite goes first, then 3.1 Flash-Lite, then 3.5 Flash. Each has its own rate limit, so a busy model, or one that sends nothing for 6 seconds, hands over at once. If all three fail, Genie waits a moment, tries the first two again, and then uses the rules parser. A small model is enough because the tools do the checking: in our evals it matched 3.5 Flash on all 40 intents at about a third of the cost.
+Gemini 3.5 Flash-Lite goes first, then 3.1 Flash-Lite, then 3.5 Flash. Each has its own rate limit, so a busy model, or one that sends nothing for 3 seconds, hands over to the next. A silent one is then asked last for five minutes, so the next messages don't wait for it again. If all three fail, Genie waits a moment, tries the first two again, and then uses the rules parser. A small model is enough because the tools do the checking: in our evals it matched 3.5 Flash on all 40 intents at about a third of the cost.
 
 Code also picks the reply language. Left alone, the models often answered English messages in Hinglish.
 
