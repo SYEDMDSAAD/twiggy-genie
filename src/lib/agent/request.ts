@@ -85,6 +85,10 @@ export function isVague(text: string): boolean {
   return words.length > 0 && words.every((w) => NO_WISH.has(w));
 }
 
-const SEVERAL = /\b(?:and|aur|with|saath|plus|also|(?<!kuch |jo )bhi|both)\b|, |[+&]/i;
+const JOINED = /\b(?:and|aur|with|saath|plus|also|(?<!kuch |jo )bhi|both)\b|[+&]/i;
 /** How many plates a request wants if it is for a single dish: 1 for "something spicy", 2 for "biryani for two". */
-export const platesOfOneDish = (text: string) => (SEVERAL.test(text) ? undefined : parseRequest(text).quantity);
+export function platesOfOneDish(text: string): number | undefined {
+  const { search, quantity } = parseRequest(text);
+  const list = text.includes(", ") && search.query?.includes(" "); // "dosa, vada", but not "something light, jaldi"
+  return JOINED.test(text) || list ? undefined : quantity;
+}

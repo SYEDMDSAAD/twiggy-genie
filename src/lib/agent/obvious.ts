@@ -1,8 +1,10 @@
 // Some messages leave nothing to interpret. Code handles those steps before the model speaks, so they work every time.
-import { joined } from "../domain/catalog";
+import { joined, queryTokens } from "../domain/catalog";
 import { OFTEN_ASKED } from "../domain/pivot";
+import { mentions } from "../domain/policy";
 import { spell } from "./cards";
 import { N, num } from "./numbers";
+import { parseRequest } from "./request";
 import type { ToolCall } from "./types";
 
 interface Item {
@@ -153,6 +155,12 @@ export function offDiet(message: string, diet: string, dishNames: string[]): str
   return words.filter((w) => ruledOut(w) || menu.has(w)).join(" ");
 }
 
+/** The curry and the side of a meal asked for by name, such as dal chawal, if the best kitchen for it has just those. */
+export function mealByName(query: string, [curry, side]: { id: string; name: string }[] = []): string[] {
+  const words = queryTokens(query);
+  return side && words.every((w) => mentions(`${curry.name} ${side.name}`, w)) ? [curry.id, side.id] : [];
+}
+
 export interface Situation {
   message: string;
   diet: string;
@@ -175,6 +183,7 @@ export function obviousCalls(s: Situation): ToolCall[] {
     const foods = message.toLowerCase().match(new RegExp(`\\b(?:${STAPLES}|${HOME_FOOD})\\b`, "g")) ?? [];
     return [
       search({
+        ...parseRequest(message).search,
         meal: "full",
         query: [...new Set(foods)].join(" "),
         ...(SPICY.test(message) && { min_spice: 3 }),

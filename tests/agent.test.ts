@@ -28,6 +28,7 @@ describe("platesOfOneDish", () => {
     expect(platesOfOneDish("something spicy under ₹1,300 in 30 minutes")).toBe(1);
     expect(platesOfOneDish("paneer biryani for two")).toBe(2);
     expect(platesOfOneDish("kuch bhi chalega")).toBe(1); // "anything", not "also"
+    expect(platesOfOneDish("Kuch halka sa lunch, jaldi")).toBe(1); // a comma, but no second dish
     for (const text of ["a dosa and a lassi", "biryani with raita", "chole aur rice", "dosa, vada", "dosa bhi"])
       expect(platesOfOneDish(text), text).toBeUndefined();
   });
@@ -363,6 +364,9 @@ describe("steps that need no model", () => {
     expect(plan("chicken biryani and raita rice", { diet: "nonveg" })).toEqual([]);
     expect(plan("dal chawal")).toEqual([{ meal: "full", query: "dal chawal" }]);
     expect(plan("Roti sabzi please")).toEqual([{ meal: "full", query: "roti sabzi" }]);
+    expect(plan("dal chawal for two under 500, no soy")).toEqual([
+      { meal: "full", query: "dal chawal", max_price: 250, exclude_allergens: ["soy"] },
+    ]);
   });
   it("looks before it says what there is", () => {
     for (const m of ["What do you have?", "menu", "menu dikhao", "show me the menu please", "kya kya milega?"])

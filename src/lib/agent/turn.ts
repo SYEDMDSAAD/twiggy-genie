@@ -16,6 +16,7 @@ import {
   claimsAdded,
   isNewQuantity,
   keepsCart,
+  mealByName,
   namedDishes,
   newQuantity,
   notSoldWords,
@@ -29,7 +30,7 @@ import {
 } from "./obvious";
 import { askForAWish, askToOrder, kitchenChanged, missingPrice, orderPlaced } from "./phrases";
 import { CUISINES, refusedCuisines } from "./refused";
-import { clearSearch, isVague, platesOfOneDish } from "./request";
+import { clearSearch, isVague, parseRequest, platesOfOneDish } from "./request";
 import { statedRules } from "./stated";
 import { forModel, summarise } from "./summary";
 import type { Context, GenieReply, Message, Pending, Reply, ToolCall, ToolSpec, TurnEvent } from "./types";
@@ -249,10 +250,20 @@ class Turn {
     for (const extra of extras) await this.decide("add_to_cart", { ...extra, mode: "set" });
     await this.printBill();
     if (extras.length && onlyOrders(message, this.inCart)) return this.sayWhatHappened();
-    // "Something spicy under 300" in a new chat: every word is clear, so the model needn't spend a second asking for a search.
-    const fresh = !calls.length && !context.cart.items.length && !context.on_screen.length;
-    const clear = fresh && clearSearch(message, [...this.dishes.all, ...CUISINES]);
-    if (clear && (await this.decide("search_restaurants", clear))?.total_matches) this.plates = platesOfOneDish(message);
+    const newChat = !context.cart.items.length && !context.on_screen.length;
+    const clear = newChat && clearSearch(message, [...this.dishes.all, ...CUISINES]);
+    if (!clear) return false;
+    // "Dal chawal" names a curry and rice. If one kitchen has both, that is an order too.
+    const [first] = calls;
+    if (first?.args.meal === "full") {
+      const { quantity } = parseRequest(message);
+      for (const dish_id of mealByName(String(first.args.query), found?.restaurants[0]?.matching_dishes))
+        await this.decide("add_to_cart", { dish_id, quantity, mode: "set" });
+      await this.printBill();
+      return this.sayWhatHappened();
+    }
+    // "Something spicy under 300": every word is clear, so the model needn't spend a second asking for a search.
+    if (!first && (await this.decide("search_restaurants", clear))?.total_matches) this.plates = platesOfOneDish(message);
     return false;
   }
 

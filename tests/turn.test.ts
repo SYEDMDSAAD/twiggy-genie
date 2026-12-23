@@ -218,6 +218,21 @@ describe("ordering", () => {
     expect(reply.text).toMatch(/^2 × Kadai Paneer.+ Shall I place the order\?$/);
     expect(reply.linesLeft).toBe(1);
   });
+  it("orders a meal that has a name, such as dal chawal, from one kitchen", async () => {
+    const reply = await (await person()).say("dal chawal for two", "never said");
+    expect(reply.steps).toEqual(["search_restaurants", "add_to_cart", "add_to_cart", "preview_order"]);
+    expect(reply.preview!.items).toMatchObject([
+      { name: expect.stringMatching(/^Dal Makhani/), quantity: 2 },
+      { name: expect.stringMatching(/^Jeera Rice/), quantity: 2 },
+    ]);
+    expect(reply.linesLeft).toBe(1);
+  });
+  it("leaves the meal to the model if part of it can't be had", async () => {
+    const roti = await (await person()).say("dal roti", "Nobody sells roti. How about Aloo Paratha?");
+    expect(roti).toMatchObject({ steps: ["search_restaurants"], text: "Nobody sells roti. How about Aloo Paratha?" });
+    const noDairy = await (await person("veg", ["dairy"])).say("dal chawal", "The dal has dairy.");
+    expect(noDairy).toMatchObject({ steps: ["search_restaurants"], text: "The dal has dairy." });
+  });
   it("leaves a dish the user can't have to the model, with safe dishes on cards", async () => {
     const user = await person("veg", ["peanut"]);
     const reply = await user.say("lemon rice please", "That has peanuts. How about one of these?");
