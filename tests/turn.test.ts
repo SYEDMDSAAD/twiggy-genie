@@ -130,11 +130,13 @@ describe("ordering", () => {
     expect(reply.linesLeft).toBe(1);
     expect(reply.events.at(-1)).toMatchObject({ type: "done", model: "script" }); // the model chose the dish
   });
-  it("lets the model go on if the request has a second part, or the wrong number of plates", async () => {
+  it("adds as many plates as a clear request says, even if the model adds one", async () => {
+    const reply = await (await person()).say("do dosa", [["add_to_cart", DOSA]], "never said");
+    expect(reply.text).toMatch(/^2 × Mysore Masala Dosa.*: ₹686/);
+  });
+  it("lets the model go on if the request has a second part", async () => {
     const two = await (await person()).say("a dosa and a dessert", [["add_to_cart", DOSA]], "₹343 so far. Which dessert?");
     expect(two.text).toBe("₹343 so far. Which dessert?");
-    const plates = await (await person()).say("a dosa for two", [["add_to_cart", DOSA]], "One plate is ₹343. Is that enough?");
-    expect(plates.text).toBe("One plate is ₹343. Is that enough?");
   });
   it("adds the price to a question that leaves it out", async () => {
     const user = await person();

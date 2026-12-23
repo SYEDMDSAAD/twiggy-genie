@@ -48,7 +48,7 @@ const CLOSE: [foods: string, near: RegExp][] = [
   ["pizza burger sandwich samosa pakora fries shawarma taco burrito", /pav|dabeli|kathi/i],
   ["pasta momo maggi ramen sushi chowmein", /noodles|manchurian/i],
   ["rajma sabzi sabji palak kadhi thali", /dal makhani|chole|kadai|butter masala/i],
-  ["icecream cake kulfi lassi raita juice shake", /custard|rasmalai|brownie/i],
+  ["icecream cake kulfi lassi raita juice shake drink", /custard|rasmalai|brownie/i],
   ["chai tea coffee coke", /vada|dabeli|bhel/i],
   ["soup salad poha uttapam", /idli|upma|salad/i],
   ["kebab tikka tandoori steak", /tikka|grilled|kathi/i],
