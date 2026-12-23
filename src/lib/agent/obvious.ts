@@ -63,6 +63,10 @@ const add = (dish_id: string, quantity = 1): ToolCall => ({
 }); // "set", so agreeing twice doesn't order two
 const search = (args: Record<string, any>): ToolCall => ({ id: `code_search_${Date.now()}`, name: "search_restaurants", args });
 
+/** The message names a dish that is in the cart and doesn't ask to drop it, as in "aloo paratha with kadai paneer". */
+export const keepsCart = (message: string, inCart: string[]) =>
+  !REFUSE.test(message) && inCart.some((name) => spell(message).includes(base(name)));
+
 const ALSO = /\b(as well|also|too|bhi|add|extra|along with (?:it|this|that))\b/i;
 /** Dishes on sale that a text names, leaving out the ones in the cart. "Mysore Masala Dosa" isn't also "Masala Dosa". */
 export function namedDishes(text: string, dishNames: string[], inCart: string[]): string[] {
@@ -152,8 +156,13 @@ export function obviousCalls(s: Situation): ToolCall[] {
   const text = spell(message);
   // "And one jeera rice as well": look for it in the kitchen they are ordering from, so its id is at hand.
   const extras = namedDishes(message, s.dishNames, [...inCart.map((i) => i.name), ...(dish ? [dish.name] : [])]);
-  if ((dish || inCart.length) && extras.length && ALSO.test(message))
-    return [...calls, search({ meal: "for_cart", query: extras.join(" ") })];
+  const both =
+    ALSO.test(message) ||
+    keepsCart(
+      message,
+      inCart.map((i) => i.name),
+    );
+  if ((dish || inCart.length) && extras.length && both) return [...calls, search({ meal: "for_cart", query: extras.join(" ") })];
   // "What goes with X?" is about the cart only if X is in it.
   const aboutAnother = !dish && s.dishNames.some((n) => text.includes(base(n)) && !inCart.some((i) => base(i.name) === base(n)));
   if (PAIR.test(message) && (dish || inCart.length) && !aboutAnother) calls.push(search({ meal: "for_cart" }));

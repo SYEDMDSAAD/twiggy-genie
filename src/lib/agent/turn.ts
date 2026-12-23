@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { tightenRules } from "../auth";
 import type { CartView } from "../domain/cart";
+import { baseName } from "../domain/pivot";
 import type { User } from "../domain/types";
 import { callTool, misspelled } from "./call";
 import { CardDeck, type Card } from "./cards";
@@ -13,6 +14,7 @@ import { getMoment } from "./moment";
 import {
   asksToOrder,
   claimsAdded,
+  keepsCart,
   namedDishes,
   newQuantity,
   notSoldWords,
@@ -403,8 +405,13 @@ class Turn {
       if (avoid.length) args.exclude_allergens = join(args.exclude_allergens, avoid);
       if (limit && args.meal !== "for_cart" && !(args.max_price <= limit)) args.max_price = limit;
     }
-    // They chose a card, so a cart from another kitchen can go.
-    if (call.name === "add_to_cart" && this.context.on_screen.some((c) => c.dish_id === args.dish_id)) args.replace_cart = true;
+    // They chose a card, so a cart from another kitchen can go. But not if they also named the dish that is in it.
+    if (call.name === "add_to_cart" && !this.input.tap) {
+      const card = this.context.on_screen.find((c) => c.dish_id === args.dish_id);
+      const others = this.inCart.filter((name) => !card || baseName(name) !== baseName(card.name));
+      if (keepsCart(this.input.message, others)) delete args.replace_cart;
+      else if (card) args.replace_cart = true;
+    }
     return args;
   }
 

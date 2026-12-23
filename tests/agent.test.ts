@@ -279,6 +279,15 @@ describe("steps that need no model", () => {
     ]);
     expect(plan("ok I want jeera rice as well")).toEqual([]);
   });
+  it("keeps the dish in the cart when it is named along with another", () => {
+    const dishNames = ["Kadai Paneer", "Aloo Paratha"];
+    expect(plan("ok I want to order aloo paratha with kadai paneer", { inCart: [paneer], dishNames })).toMatchObject([
+      { dish_id: "D9", quantity: 1, mode: "set" }, // already there, so this changes nothing
+      { meal: "for_cart", query: "Aloo Paratha" },
+    ]);
+    expect(plan("swap the kadai paneer for aloo paratha", { inCart: [paneer], dishNames })).toEqual([]);
+    expect(plan("I want aloo paratha", { inCart: [paneer], dishNames })).toEqual([]);
+  });
   it("searches for a main with rice or bread", () => {
     expect(plan("then remove it because I want something spicy along with roti and the rice", { inCart: [paneer] })).toEqual([
       { meal: "full", query: "roti rice", min_spice: 3 },

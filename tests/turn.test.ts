@@ -195,6 +195,15 @@ describe("ordering", () => {
     expect(reply.steps).toEqual(["search_restaurants"]);
     expect(reply.options!.items.length).toBeGreaterThan(0);
   });
+  it("doesn't let the model throw out a dish the user named along with another", async () => {
+    const user = await person();
+    await user.say("kadai paneer please");
+    const swap = [["add_to_cart", { ...DOSA, replace_cart: true }]] as [string, object][];
+    const reply = await user.say("ok I want mysore masala dosa with kadai paneer", swap, "They're from two kitchens. Which one?");
+    expect(reply.steps.at(-1)).toBe("add_to_cart DIFFERENT_RESTAURANT");
+    expect((await user.bill()).items).toMatchObject([{ name: expect.stringMatching(/^Kadai Paneer/) }]);
+    expect((await user.say("then only the mysore masala dosa", swap, ASK)).steps).toEqual(["add_to_cart", "preview_order"]);
+  });
   it("leaves a second dish to the model, because it may need another kitchen", async () => {
     const user = await person();
     await user.say("kadai paneer please");
