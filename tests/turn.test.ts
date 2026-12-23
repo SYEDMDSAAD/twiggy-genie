@@ -226,6 +226,27 @@ describe("ordering", () => {
     expect(reply.steps).toEqual(["search_restaurants"]);
     expect(reply.options!.items.length).toBeGreaterThan(0);
   });
+  it("adds a dish that is named to go with the cart, if that kitchen has it", async () => {
+    const user = await person();
+    await user.say("kadai paneer please");
+    const both = await user.say("ok I want to order aloo paratha with kadai paneer", "never said");
+    expect(both.steps.slice(-3)).toEqual(["search_restaurants", "add_to_cart", "preview_order"]);
+    expect(both.text).toMatch(/^1 × Kadai Paneer.*, 1 × Aloo Paratha.* Shall I place the order\?$/);
+    expect(both.linesLeft).toBe(1);
+  });
+  it("adds that dish and lets the model answer the rest, but a question adds nothing", async () => {
+    const user = await person();
+    await user.say("kadai paneer please");
+    const asked = await user.say("jeera rice bhi milega?", "Haan, Jeera Rice hai. Add kar doon?");
+    expect(asked.steps).toEqual(["search_restaurants"]);
+    const rest = await user.say("I want roti and naan as well, so two rotis and one jeera rice", "Nobody sells roti or naan.");
+    expect(rest.steps.slice(-2)).toEqual(["add_to_cart", "preview_order"]);
+    expect(rest.text).toMatch(/^Nobody sells roti or naan\./);
+    expect((await user.bill()).items.map((i: { name: string }) => i.name.replace(/ \(.*/, ""))).toEqual([
+      "Kadai Paneer",
+      "Jeera Rice",
+    ]);
+  });
   it("doesn't let the model throw out a dish the user named along with another", async () => {
     const user = await person();
     await user.say("kadai paneer please");

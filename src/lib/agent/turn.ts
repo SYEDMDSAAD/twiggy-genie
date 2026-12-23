@@ -20,6 +20,8 @@ import {
   notSoldWords,
   plainOrder,
   obviousCalls,
+  onlyOrders,
+  orderedByName,
   statedLimit,
   unkeptClaim,
 } from "./obvious";
@@ -206,8 +208,14 @@ class Turn {
       lastSearch: pastSearches(conversation).findLast((args) => !args.meal),
     });
     if (calls.length) this.history.push({ role: "assistant", text: "", calls });
-    for (const call of calls) await this.run(call);
+    let found: any;
+    for (const call of calls) found = await this.run(call);
+    // "And one jeera rice": if the kitchen of the cart has it, that is an order and needs no second question.
+    const inKitchen = calls.at(-1)?.args.meal === "for_cart" ? found?.restaurants[0]?.matching_dishes : undefined;
+    const extras = orderedByName(message, inKitchen ?? [], this.inCart);
+    for (const extra of extras) await this.decide("add_to_cart", { ...extra, mode: "set" });
     await this.printBill();
+    if (extras.length && onlyOrders(message, this.inCart)) return this.sayWhatHappened();
     // A fresh request always starts with a search. If every word of it is clear, the model needn't spend a second asking for one.
     const fresh = !calls.length && !context.cart.items.length && !context.on_screen.length;
     const clear = fresh && clearSearch(message, [...this.dishes.all, ...CUISINES]);

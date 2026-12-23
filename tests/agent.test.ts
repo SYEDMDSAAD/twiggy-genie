@@ -10,6 +10,8 @@ import {
   notSoldWords,
   obviousCalls,
   offDiet,
+  onlyOrders,
+  orderedByName,
   plainOrder,
   statedLimit,
   unkeptClaim,
@@ -360,6 +362,32 @@ describe("steps that need no model", () => {
     expect(offDiet("something without egg", "veg", menu)).toBeUndefined();
     expect(offDiet("an eggless cake", "veg", menu)).toBeUndefined();
     expect(plan("can you suggest me something mutton spicy")).toEqual([{ query: "mutton", min_spice: 3 }]);
+  });
+  it("reads which dishes a message adds, if it orders them and doesn't only ask", () => {
+    const found = [
+      { id: "D1", name: "Jeera Rice (Large)" },
+      { id: "D2", name: "Jeera Rice (Regular)" },
+      { id: "D3", name: "Aloo Paratha (Regular)" },
+    ];
+    const ordered = (message: string) => orderedByName(message, found, ["Kadai Paneer (Regular)"]);
+    expect(ordered("ok I want to order aloo paratha with kadai paneer")).toEqual([{ dish_id: "D3", quantity: 1 }]);
+    expect(ordered("order to rotis one ON and one jeera rice")).toEqual([{ dish_id: "D1", quantity: 1 }]); // the best match first
+    expect(ordered("aur do plate jeera rice bhi")).toEqual([{ dish_id: "D1", quantity: 2 }]);
+    expect(ordered("add masala dosa too")).toEqual([]);
+    for (const question of [
+      "jeera rice bhi milega?",
+      "kya jeera rice bhi hai",
+      "does it also come with jeera rice",
+      "no jeera rice",
+    ])
+      expect(ordered(question), question).toEqual([]);
+  });
+  it("knows when a message is only an order", () => {
+    const names = ["Kadai Paneer (Regular)", "Aloo Paratha (Regular)"];
+    expect(onlyOrders("ok I want to order aloo paratha with kadai paneer", names)).toBe(true);
+    expect(onlyOrders("aur ek aloo paratha bhi de do", names)).toBe(true);
+    expect(onlyOrders("add aloo paratha and two rotis", names)).toBe(false);
+    expect(onlyOrders("add aloo paratha, less oily", names)).toBe(false);
   });
   it("knows when a reply asks to place the order", () => {
     for (const t of [

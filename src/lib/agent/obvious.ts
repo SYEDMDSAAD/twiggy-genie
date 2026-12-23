@@ -65,7 +65,7 @@ const search = (args: Record<string, any>): ToolCall => ({ id: `code_search_${Da
 export const keepsCart = (message: string, inCart: string[]) =>
   !REFUSE.test(message) && inCart.some((name) => spell(message).includes(base(name)));
 
-const ALSO = /\b(as well|also|too|bhi|add|extra|along with (?:it|this|that))\b/i;
+const ALSO = /^(?:and|aur)\b|\b(as well|also|too|bhi|add|extra|along with (?:it|this|that))\b/i;
 /** Dishes on sale that a text names, leaving out the ones in the cart. "Mysore Masala Dosa" isn't also "Masala Dosa". */
 export function namedDishes(text: string, dishNames: string[], inCart: string[]): string[] {
   let rest = spell(text);
@@ -85,6 +85,7 @@ const POLITE = new Set(
     " ",
   ),
 );
+const COUNT_BEFORE = new RegExp(`\\b${N}(?: (?:plates?|portions?)(?: of)?)? $`);
 /** "Kadai paneer please" or "do masala dosa de do": one dish on sale, how many, and nothing left to interpret. */
 export function plainOrder(message: string, dishNames: string[]): { name: string; quantity: number } | undefined {
   const [name, ...others] = namedDishes(message, dishNames, []);
@@ -92,11 +93,33 @@ export function plainOrder(message: string, dishNames: string[]): { name: string
   const [before, after, again] = spell(message).split(base(name));
   if (again !== undefined) return undefined;
   const ending = after.replace(/^s\b/, ""); // "dosas"
-  const count =
-    before.match(new RegExp(`\\b${N}(?: (?:plates?|portions?)(?: of)?)? $`)) ??
-    ending.match(new RegExp(`^ for ${N}\\b(?: (?:people|persons)\\b)?`));
+  const count = before.match(COUNT_BEFORE) ?? ending.match(new RegExp(`^ for ${N}\\b(?: (?:people|persons)\\b)?`));
   const rest = `${before} ${ending}`.replace(count?.[0] ?? "", " ").match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
   return rest.every((word) => POLITE.has(word)) ? { name, quantity: num(count?.[1]) ?? 1 } : undefined;
+}
+
+const ASKS = /\?|\b(kya|milega|milegi|milta|is there|are there|do you|does|can i|could i|which|what|how|if)\b|क्या|मिलेग/i;
+/**
+ * The dishes a message adds by name, as in "and one jeera rice", out of those just found in the kitchen of the cart.
+ * None if it only asks, as in "jeera rice bhi milega?".
+ */
+export function orderedByName(message: string, found: { id: string; name: string }[], inCart: string[]) {
+  if (ASKS.test(message) || REFUSE.test(message)) return [];
+  const best = new Map<string, string>();
+  for (const dish of found) if (!best.has(base(dish.name))) best.set(base(dish.name), dish.id); // the best match comes first
+  return namedDishes(message, [...best.keys()], inCart).map((name) => ({
+    dish_id: best.get(name)!,
+    quantity: num(spell(message).split(name)[0].match(COUNT_BEFORE)?.[1]) ?? 1,
+  }));
+}
+
+const JOINING = /^(?:ok|okay|yes|and|with|also|too|as|well|add|include|aur|bhi|ke|saath|plates?|portions?|of|s)$/;
+/** The message names these dishes and wants nothing else. */
+export function onlyOrders(message: string, names: string[]): boolean {
+  let rest = spell(message);
+  for (const name of names.map(base).sort((a, b) => b.length - a.length)) rest = rest.replaceAll(name, " ");
+  const words = rest.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return words.every((w) => POLITE.has(w) || JOINING.test(w) || num(w) !== undefined);
 }
 
 const MEAT = /^(?:chicken|mutton|lamb|keema|meat|beef|pork|fish|prawns?|shrimps?|crab|seafood|nonveg)$/;
