@@ -42,6 +42,7 @@ async function playReply(signal: AbortSignal) {
 
 /** The browser's own voice, only for when ours is busy. A calmer Indian voice is chosen if there is one. */
 const browserVoice = (text: string) => new Promise<void>((resolve) => {
+  if (!window.speechSynthesis) return resolve(); // some in-app browsers have none
   const words = new SpeechSynthesisUtterance(text.replace(/₹(\d+(?:,\d+)*)/g, "$1 rupees"));
   words.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
   const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-") === words.lang);
@@ -72,7 +73,7 @@ export function useVoice({ onWords, onHeard }: { onWords: (text: string) => void
   const wantsSound = useRef(aloud);
   wantsSound.current = aloud;
 
-  const hush = useCallback(() => { speaking.current?.abort(); speechSynthesis.cancel(); setState((s) => (s === "speaking" ? "quiet" : s)); }, []);
+  const hush = useCallback(() => { speaking.current?.abort(); window.speechSynthesis?.cancel(); setState((s) => (s === "speaking" ? "quiet" : s)); }, []);
   const listen = useCallback(() => {
     hush(); setProblem("");
     try { microphone.current.start(); setState("listening"); } catch { /* already listening */ }
@@ -95,11 +96,13 @@ export function useVoice({ onWords, onHeard }: { onWords: (text: string) => void
     r.onend = () => setState((s) => (s === "listening" ? "quiet" : s));
     microphone.current = r;
     setCanListen(true);
-    return () => { r.abort(); speaking.current?.abort(); speechSynthesis.cancel(); };
+    return () => { r.abort(); speaking.current?.abort(); window.speechSynthesis?.cancel(); };
   }, []);
 
   return {
     canListen, state, aloud, problem, hush,
+    /** Stops talking and listening, because the user did something else. */
+    stop: () => { hush(); microphone.current?.abort(); },
     toggleListening: () => { allowSound(); tapped.current = true; if (state === "listening") microphone.current.stop(); else listen(); },
     toggleAloud: () => { allowSound(); if (aloud) hush(); setAloud(!aloud); },
     /** Reads the reply that has just finished. After a spoken message it then listens again, so a whole order needs one tap. */

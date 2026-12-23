@@ -53,7 +53,7 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
   async function send(message: string, tap?: { dish_id?: string }) {
     const text = message.trim();
     if (!text || busy) return;
-    voice.hush();
+    voice.stop();
     setBusy(true); setDraft(""); setBillOpen(false); setProblem("");
     setItems((list) => [...list, { kind: "user", text }, { kind: "genie", text: "", tools: [], busy: true }]);
     following.current = true;
@@ -91,7 +91,7 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
     setBusy(false);
   }
   async function newChat() {
-    voice.hush();
+    voice.stop();
     await api("/api/chat", { method: "DELETE" });
     following.current = false;
     scroller.current!.scrollTop = 0;
