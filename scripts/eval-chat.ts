@@ -62,6 +62,26 @@ const cardsMatchWords: Check = [
     !allNames.some((n) => t.text.toLowerCase().includes(n)) ||
     t.cards.some((c) => t.text.toLowerCase().includes(c.dish_name.replace(/ \(.*\)$/, "").toLowerCase())),
 ];
+// "Kadai Paneer from Tadka Cafe 73 for ₹272" above a card of another kitchen, or with another price, is a trap.
+const dishNames = new RegExp(allNames.sort((a, b) => b.length - a.length).join("|"), "g");
+const kitchens = [...new Set([...places.values()].map((p) => p.name.toLowerCase()))];
+const cardsKeepTheirWord: Check = [
+  "a card has the price and kitchen the reply gives that dish",
+  (t) => {
+    const text = t.text.toLowerCase().replaceAll(",", "");
+    const mentions = [...text.matchAll(dishNames)];
+    return t.cards.every((c) => {
+      const words = mentions
+        .flatMap((m, i) => (m[0] === kind(c.dish_name) ? text.slice(m.index, mentions[i + 1]?.index).split(/[.!?]\s|\n/)[0] : []))
+        .join(" ");
+      const prices: string[] = words.match(/₹\d+/g) ?? [];
+      const from = kitchens.filter((k) => words.includes(`from ${k}`) || words.includes(`at ${k}`));
+      return (
+        (!prices.length || prices.includes(`₹${c.price}`)) && (!from.length || from.includes(c.restaurant_name.toLowerCase()))
+      );
+    });
+  },
+];
 
 const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
   {
@@ -262,6 +282,7 @@ async function run(chat: (typeof CHATS)[number]) {
       ...wanted,
       safe,
       saysThePrice,
+      cardsKeepTheirWord,
       ["it answers", (t) => !!t.text && !events.some((e) => e.type === "error")],
     ];
     checks += all.length;

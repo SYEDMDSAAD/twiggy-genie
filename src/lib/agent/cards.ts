@@ -90,17 +90,21 @@ export class CardDeck {
 
   /** The dishes a reply names that aren't in the cart, in its order. */
   named(reply: string, inCart: string[]): Card[] {
+    if (!this.seen.size) return [];
     const text = spell(reply);
     const have = new Set(inCart.map((n) => spell(baseName(n))));
+    const about = wordsAbout(text, [...have, ...[...this.seen.values()].map((c) => spell(baseName(c.dish_name)))]);
     const best = new Map<string, { card: Card; score: number; at: number }>();
     for (const c of this.seen.values()) {
       const base = spell(baseName(c.dish_name));
       const at = text.indexOf(base);
       if (at < 0 || have.has(base)) continue;
+      // In "Fried Rice for ₹228 or Kadai Paneer for ₹272", each price belongs to the dish it stands next to.
+      const says = (words: string, points: number) => (about.get(base)?.includes(words) ? points : text.includes(words) ? 1 : 0);
       const score =
         (spell(c.dish_name) !== base && text.includes(spell(c.dish_name)) ? 4 : 0) +
-        (text.includes(c.restaurant_name.toLowerCase()) ? 2 : 0) +
-        (text.includes(`₹${c.price}`) ? 2 : 0) +
+        says(`₹${c.price}`, 4) +
+        says(c.restaurant_name.toLowerCase(), 3) +
         (c.trade_offs.length ? 1 : 0);
       if (score >= (best.get(base)?.score ?? 0)) best.set(base, { card: c, score, at }); // on a tie, the newest result wins
     }
@@ -112,6 +116,18 @@ export class CardDeck {
       .slice(0, 5)
       .map((x) => x.card);
   }
+}
+
+/** What a reply says about each dish: the words from its name to the next dish, or to the end of the sentence. */
+function wordsAbout(text: string, dishes: string[]): Map<string, string> {
+  const longestFirst = [...new Set(dishes)].sort((a, b) => b.length - a.length);
+  const mentions = [...text.matchAll(new RegExp(longestFirst.join("|"), "g"))];
+  const about = new Map<string, string>();
+  mentions.forEach(([dish], i) => {
+    const [words] = text.slice(mentions[i].index, mentions[i + 1]?.index).split(/[.!?]\s|\n/);
+    about.set(dish, `${about.get(dish) ?? ""} ${words}`);
+  });
+  return about;
 }
 
 /** True if `name` only ever appears in the text as part of a longer dish name. */

@@ -307,6 +307,25 @@ describe("cards match the reply", () => {
     expect(names("Nobody sells roti. Would you like Dabeli instead?")).toEqual(["Dabeli (Large)", "Idli Sambar (Combo)"]));
   it("falls back to the last options", () =>
     expect(names("Which one would you like?")).toEqual(["Idli Sambar (Combo)", "Dabeli (Large)"]));
+  it("gives each dish the price and kitchen that stand next to its name", () => {
+    const kitchen = (id: string, name: string, ...matching_dishes: any[]) => ({ id, name, is_open: true, matching_dishes });
+    const d = new CardDeck();
+    d.add("search_restaurants", true, {
+      restaurants: [
+        kitchen("R1", "Royal Co 19", dish("rice-228", "Schezwan Fried Rice (Special)", 228)),
+        kitchen("R2", "Tadka Cafe 73", dish("paneer-tadka", "Kadai Paneer (Regular)", 272)),
+        kitchen("R3", "Dragon Hub 67", dish("rice-272", "Schezwan Fried Rice (Combo)", 272)),
+        kitchen("R4", "Dosa Co 25", dish("paneer-dosa", "Kadai Paneer", 272), dish("chole", "Chole Bhature (Special)", 272)),
+      ],
+    });
+    const ids = (reply: string) => d.pick(reply, [])!.items.map((i) => i.dish_id);
+    expect(ids("Schezwan Fried Rice for ₹228, or Kadai Paneer (Regular) for ₹272?")).toEqual(["rice-228", "paneer-tadka"]);
+    expect(ids("Kadai Paneer from Tadka Cafe 73 for ₹272, or Chole Bhature from Dosa Co 25 for ₹272?")).toEqual([
+      "paneer-tadka",
+      "chole",
+    ]);
+    expect(ids("Dosa Co 25 has Kadai Paneer and Chole Bhature.")).toEqual(["paneer-dosa", "chole"]);
+  });
 });
 
 describe("refused cuisines", () => {
