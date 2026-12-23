@@ -1,7 +1,7 @@
 import { pool, rows } from "../db";
 import { distanceKm, etaMinutes, withinHours } from "./geo";
 import { isSafe, parseAllergens, violations } from "./policy";
-import { pivot, type Alternative } from "./pivot";
+import { excluded, notSold, pivot, type Alternative } from "./pivot";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
 export interface Catalog { restaurants: Map<string, Restaurant>; dishes: Map<string, Dish>; menus: Map<string, Dish[]> }
@@ -63,7 +63,8 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 export interface SearchInput {
   query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number;
   max_eta_minutes?: number; min_spice?: number; max_spice?: number; exclude_allergens?: string[];
-  include_closed?: boolean; sort_by?: "relevance" | "price" | "rating" | "eta"; limit?: number;
+  include_closed?: boolean; sort_by?: "relevance" | "price" | "rating" | "eta" | "spice"; limit?: number;
+  exclude_cuisines?: string[]; goes_with_cart?: boolean;
 }
 
 // Words that describe the request, not the dish.
@@ -103,7 +104,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   const found: Match[] = [];
   let closedMatch: Restaurant | undefined;
   for (const r of catalog.restaurants.values()) {
-    if (r.city !== user.city) continue;
+    if (r.city !== user.city || excluded(r, input.exclude_cuisines)) continue;
     if (cuisine && !r.cuisine.toLowerCase().includes(cuisine)) continue;
     if (wanted.min_rating && r.rating < wanted.min_rating - 0.001) continue;
     const dishTokens = withoutRestaurantName(tokens, r);
@@ -121,7 +122,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     if (!dishes.length) continue;
     if (!r.is_open && !input.include_closed) { closedMatch ??= r; continue; }
     const value = {
-      relevance: (d: Dish) => -d.rating, rating: (d: Dish) => -d.rating, price: (d: Dish) => d.price, eta: (d: Dish) => d.prep_minutes,
+      relevance: (d: Dish) => -d.rating, rating: (d: Dish) => -d.rating, price: (d: Dish) => d.price, eta: (d: Dish) => d.prep_minutes, spice: (d: Dish) => -d.spice_level,
     }[input.sort_by ?? "relevance"];
     dishes.sort((a, b) => value(a) - value(b) || a.price - b.price);
     const shown = dishes.slice(0, 4).map((d) => dishView(d, r, user));
@@ -134,6 +135,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     rating: (x: Match) => -x.rating,
     price: (x: Match) => x.matching_dishes[0].price,
     eta: (x: Match) => x.eta_minutes,
+    spice: (x: Match) => -x.matching_dishes[0].spice_level * 10 - x.rating,
   }[input.sort_by ?? "relevance"];
   found.sort((a, b) => Number(b.is_open) - Number(a.is_open) || order(a) - order(b));
 
@@ -144,6 +146,8 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     note = closedMatch
       ? `${closedMatch.name} matches but is closed, so it can't take orders.`
       : `Nothing in ${user.city} matches every filter and your profile.`;
+    const gap = notSold(catalog, tokens);
+    if (gap) note += ` ${gap}`;
     if (alternatives.length) note += " These alternatives are safe for you, but tell the user what differs before adding one.";
   }
   if (extra.unverified.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${extra.unverified.join(", ")}.`;

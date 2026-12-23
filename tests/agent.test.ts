@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
 import { parseRequest } from "@/lib/agent/rules";
@@ -38,4 +39,19 @@ describe("languageOf", () => {
     [["bhai 300 ke andar kuch veg biryani dhundo"], "Hinglish"], [["kuch teekha chahiye", "2"], "Hinglish"],
     [["मुझे कुछ तीखा चाहिए"], "Hindi in Devanagari"], [["kuch teekha chahiye", "show me the cart please"], "English"],
   ])("%j", (messages, expected) => expect(languageOf(messages).startsWith(expected)).toBe(true));
+});
+
+describe("cards match the reply", () => {
+  const dish = (id: string, name: string, price: number) => ({ id, name, price, spice_level: 1, eta_minutes: 20, can_order: true });
+  const alt = (id: string, name: string) => ({ kind: "closest", dish_id: id, dish_name: name, restaurant_id: "R1", restaurant_name: "Chaat Hub 1", price: 343, spice_level: 1, eta_minutes: 49, trade_offs: ["not roti"] });
+  const deck = () => {
+    const d = new CardDeck();
+    d.add("search_restaurants", true, { restaurants: [], alternatives: [alt("D1", "Idli Sambar (Combo)"), alt("D2", "Dabeli (Large)")] });
+    d.add("get_menu", true, { restaurant: { id: "R2", name: "Dosa Co 25" }, dishes: [dish("D3", "Jeera Rice", 272), dish("D4", "Kadai Paneer", 272), dish("D5", "Masala Dosa", 200), dish("D6", "Mysore Masala Dosa", 300)] });
+    return d;
+  };
+  const names = (reply: string, cart: string[] = []) => deck().pick(reply, cart)!.items.map((i) => i.dish_name);
+  it("shows the dish in the words, not the last search", () => expect(names("How about Jeera Rice for ₹272 with your Kadai Paneer?", ["Kadai Paneer"])).toEqual(["Jeera Rice"]));
+  it("doesn't mistake a longer name for a shorter one", () => expect(names("Try the Mysore Masala Dosa")).toEqual(["Mysore Masala Dosa"]));
+  it("falls back to the last options", () => expect(names("Which one would you like?")).toEqual(["Idli Sambar (Combo)", "Dabeli (Large)"]));
 });

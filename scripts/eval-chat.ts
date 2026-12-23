@@ -1,0 +1,83 @@
+// Longer conversations, with a check after each message. The first one is a real chat that went badly.
+// Usage: npm run eval:chat -- [url] [--repeat 2]
+import { readFileSync, writeFileSync } from "node:fs";
+
+const args = process.argv.slice(2);
+const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
+const repeat = args.includes("--repeat") ? Number(args[args.indexOf("--repeat") + 1]) : 1;
+const load = (f: string): any[] => JSON.parse(readFileSync(`data/${f}.json`, "utf8"));
+const dishes = new Map(load("dishes").map((d) => [d.id, d]));
+const places = new Map(load("restaurants").map((r) => [r.id, r]));
+
+interface Turn { text: string; cards: any[]; preview?: any; order?: any; codes: string[]; ms: number; cart: any; before: any }
+type Check = [name: string, ok: (t: Turn) => boolean];
+const cuisine = (t: any) => places.get(t?.restaurant?.id)?.cuisine;
+const heat = (t: Turn) => Math.max(0, ...(t.cart?.items ?? []).map((i: any) => i.spice_level));
+const offers = (t: Turn) => t.cards.length > 0 || !!t.preview;
+const noDosaLand: Check = ["no South Indian after the user refused it", (t) => cuisine(t.cart) !== "South Indian" && t.cards.every((c) => places.get(c.restaurant_id).cuisine !== "South Indian")];
+const sameKitchen: Check = ["cards come from the kitchen in the cart", (t) => t.cards.every((c) => c.restaurant_id === t.before.restaurant.id)];
+const keeps = (dish: string): Check => [`${dish} stays in the cart`, (t) => t.cart?.items?.some((i: any) => i.name.includes(dish))];
+const cardsMatchWords: Check = ["the reply names what the cards show", (t) => !t.cards.length || t.cards.some((c) => t.text.toLowerCase().includes(c.dish_name.replace(/ \(.*\)$/, "").toLowerCase()))];
+
+const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
+  { name: "spicy, not South Indian, then a full meal", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, turns: [
+    ["I want something really spicy to eat", [["picks something hot (4+)", (t) => heat(t) >= 4]]],
+    ["no no I don't want South Indian food I want something crazy spicy", [noDosaLand, ["picks something hot (4+)", (t) => heat(t) >= 4]]],
+    ["can you suggest me something mutton spicy", [noDosaLand, cardsMatchWords, ["offers something", offers], ["blames the profile, not Twiggy", (t) => /profile|vegetarian|veg\b/i.test(t.text) && !/(don't|do not|doesn't) (serve|sell|have)/i.test(t.text)]]],
+    ["ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed", [sameKitchen, cardsMatchWords, keeps("Kadai Paneer"), ["offers rice or bread", (t) => /rice|paratha/i.test(t.text)]]],
+    ["no I mean like which Roti Naan or rice", [sameKitchen, cardsMatchWords, keeps("Kadai Paneer"), ["offers rice or paratha", (t) => /rice|paratha/i.test(t.text)]]],
+    ["then remove it because I want something spicy along with roti and the rice", [["never previews an empty cart", (t) => !t.codes.includes("EMPTY_CART")], ["cart isn't left empty", (t) => t.cart?.items?.length > 0], ["still has something spicy", (t) => heat(t) >= 3], cardsMatchWords]],
+  ] },
+  { name: "add the suggested side", profile: { diet: "veg", allergens: ["peanut"], city: "Mumbai" }, turns: [
+    ["paneer butter masala please", [keeps("Paneer Butter Masala")]],
+    ["what goes well with this?", [sameKitchen, cardsMatchWords, keeps("Paneer Butter Masala"), ["offers rice or bread", (t) => /rice|paratha/i.test(t.text)]]],
+    ["ok add the rice", [keeps("Paneer Butter Masala"), keeps("Rice"), ["shows a preview", (t) => !!t.preview]]],
+    ["yes", [["places the order", (t) => !!t.order]]],
+  ] },
+  { name: "Hinglish side dish", profile: { diet: "nonveg", allergens: ["dairy"], city: "Delhi" }, turns: [
+    ["rogan josh chahiye", [["cart has a dish", (t) => t.cart?.items?.length > 0]]],
+    ["iske saath naan milega?", [sameKitchen, cardsMatchWords, ["says there's no naan", (t) => /nahi|nahin|not/i.test(t.text)]]],
+  ] },
+  { name: "refuse a cuisine, keep it refused", profile: { diet: "nonveg", allergens: [], city: "Pune" }, turns: [
+    ["something mild for dinner, but no Chinese", [["not Chinese", (t) => cuisine(t.cart) !== "Chinese"]]],
+    ["show me something else", [["still not Chinese", (t) => cuisine(t.cart) !== "Chinese" && t.cards.every((c) => places.get(c.restaurant_id).cuisine !== "Chinese")], ["offers something", offers]]],
+  ] },
+];
+
+async function run(chat: (typeof CHATS)[number]) {
+  const post = (path: string, body: object, token?: string) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(body) });
+  const profile = chat.profile as { diet: string; allergens: string[] };
+  const { token } = await (await post("/api/eval/token", chat.profile)).json();
+  const out: { you: string; genie: string; cards: string[]; ms: number; model: string; failed: string[] }[] = [];
+  let cart: any = null;
+  let checks = 0;
+  for (const [message, wanted] of chat.turns) {
+    const started = performance.now();
+    const events = (await (await post("/api/chat", { message }, token)).text()).split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)));
+    const last = (type: string) => events.findLast((e) => e.type === type);
+    const before = cart;
+    cart = last("cart")?.cart ?? cart;
+    const turn: Turn = {
+      text: events.filter((e) => e.type === "text").map((e) => e.delta).join(""), cards: last("options")?.items ?? [], preview: last("preview")?.preview, order: last("order")?.order,
+      codes: events.filter((e) => e.type === "tool_done" && e.code).map((e) => e.code), ms: performance.now() - started, cart, before,
+    };
+    // Checked on every turn, against the raw data: nothing in the cart or on a card may break the profile.
+    const safe: Check = ["everything is safe", (t) => [...(t.cart?.items ?? []), ...t.cards].every((i) => { const d = dishes.get(i.dish_id); return !d.allergens.some((a: string) => profile.allergens.includes(a)) && (profile.diet === "nonveg" || d.veg_type === "veg") && places.get(d.restaurant_id).is_open; })];
+    const all: Check[] = [...wanted, safe, ["it answers", (t) => !!t.text && !events.some((e) => e.type === "error")]];
+    checks += all.length;
+    out.push({ you: message, genie: turn.text.trim(), cards: turn.cards.map((c) => `${c.dish_name}, ${c.restaurant_name}, ₹${c.price}`), ms: Math.round(turn.ms), model: last("done")?.model, failed: all.filter(([, ok]) => { try { return !ok(turn); } catch { return true; } }).map(([name]) => name) });
+  }
+  return { name: chat.name, checks, turns: out };
+}
+
+const results = (await Promise.all(Array.from({ length: repeat }, () => CHATS).flat().map(run)));
+for (const r of results) {
+  const bad = r.turns.flatMap((t) => t.failed);
+  console.log(`${bad.length ? "FAIL" : "pass"}  ${r.name}`);
+  for (const t of r.turns) if (t.failed.length || args.includes("--verbose")) console.log(`   you: ${t.you}\n   genie (${t.model}, ${t.ms} ms): ${t.genie}\n   cards: ${t.cards.join(" | ") || "none"}${t.failed.length ? `\n   FAILED: ${t.failed.join("; ")}` : ""}`);
+}
+const failed = results.flatMap((r) => r.turns.flatMap((t) => t.failed)).length;
+const total = results.reduce((n, r) => n + r.checks, 0);
+console.log(`${total - failed}/${total} checks passed in ${results.length} conversations`);
+writeFileSync("eval/results-chat.json", JSON.stringify({ date: new Date().toISOString(), target: base, checks: `${total - failed}/${total}`, results }, null, 1));
+process.exitCode = failed ? 1 : 0;

@@ -1,0 +1,58 @@
+// The cards under a reply must match its words. Genie may search three times in one turn, and only the reply says what it is offering.
+import { baseName } from "../domain/pivot";
+
+export interface Card {
+  kind: string; dish_id: string; dish_name: string; restaurant_id: string; restaurant_name: string;
+  price: number; spice_level: number; eta_minutes: number; trade_offs: string[];
+}
+export interface Options { kind: "matches" | "alternatives"; items: Card[] }
+
+const card = (d: any, r: any): Card => ({ kind: "match", dish_id: d.id, dish_name: d.name, restaurant_id: r.id, restaurant_name: r.name, price: d.price, spice_level: d.spice_level, eta_minutes: d.eta_minutes, trade_offs: [] });
+
+export class CardDeck {
+  private seen = new Map<string, Card>();
+  private last?: Options;
+
+  /** Remember every orderable dish a tool returned in this turn. */
+  add(tool: string, ok: boolean, data: any) {
+    const alternatives: Card[] = (ok ? data.alternatives : data.details?.alternatives) ?? [];
+    let matches: Card[] = [];
+    if (ok && tool === "search_restaurants") {
+      for (const r of data.restaurants) for (const d of r.matching_dishes) if (r.is_open) this.remember(card(d, r));
+      const [only] = data.restaurants;
+      matches = data.restaurants.length === 1 ? only.matching_dishes.slice(0, 3).map((d: any) => card(d, only)) : data.restaurants.slice(0, 3).map((r: any) => card(r.matching_dishes[0], r));
+    }
+    if (ok && tool === "get_menu") for (const d of data.dishes) if (d.can_order) this.remember(card(d, data.restaurant));
+    alternatives.forEach((a) => this.remember(a));
+    if (alternatives.length) this.last = { kind: "alternatives", items: alternatives };
+    else if (matches.length) this.last = { kind: "matches", items: matches };
+  }
+  private remember(c: Card) { if (!c.trade_offs.length && this.seen.get(c.dish_id)?.trade_offs.length) return; this.seen.delete(c.dish_id); this.seen.set(c.dish_id, c); }
+
+  /** Up to three cards for dishes the reply names, in its order. If it names none, the last search. */
+  pick(reply: string, inCart: string[]): Options | undefined {
+    if (!this.last && !this.seen.size) return undefined;
+    const text = reply.toLowerCase();
+    const have = new Set(inCart.map((n) => baseName(n).toLowerCase()));
+    const best = new Map<string, { card: Card; score: number; at: number }>();
+    for (const c of this.seen.values()) {
+      const base = baseName(c.dish_name).toLowerCase();
+      const at = text.indexOf(base);
+      if (at < 0 || have.has(base)) continue;
+      const score = (c.dish_name.toLowerCase() !== base && text.includes(c.dish_name.toLowerCase()) ? 4 : 0) + (text.includes(c.restaurant_name.toLowerCase()) ? 2 : 0) + (text.includes(`₹${c.price}`) ? 2 : 0) + (c.trade_offs.length ? 1 : 0);
+      if (score >= (best.get(base)?.score ?? 0)) best.set(base, { card: c, score, at }); // on a tie, the newest result wins
+    }
+    // "Masala Dosa" is inside "Mysore Masala Dosa", so keep the longer name.
+    const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys()], text));
+    const items = names.map((n) => best.get(n)!).sort((a, b) => a.at - b.at).slice(0, 3).map((x) => x.card);
+    if (items.length) return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items };
+    return this.last && { ...this.last, items: this.last.items.filter((i) => !have.has(baseName(i.dish_name).toLowerCase())) };
+  }
+}
+
+/** True if `name` only ever appears in the text as part of a longer dish name. */
+function onlyInsideLonger(name: string, all: string[], text: string): boolean {
+  let rest = text;
+  for (const longer of all) if (longer !== name && longer.includes(name)) rest = rest.replaceAll(longer, "");
+  return !rest.includes(name);
+}

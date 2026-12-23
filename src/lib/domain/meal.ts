@@ -1,0 +1,67 @@
+// "What goes with this?" A meal comes from one kitchen, so pairings only look at the menu of the restaurant in the cart.
+import { pool } from "../db";
+import { loadCart } from "./cart";
+import { dishView, getCatalog, queryTokens, restaurantView, searchRestaurants, type SearchInput } from "./catalog";
+import { etaMinutes } from "./geo";
+import { baseName, isNear, notSold } from "./pivot";
+import { isSafe, parseAllergens } from "./policy";
+import type { Dish, User } from "./types";
+
+type Role = "curry" | "staple" | "side" | "sweet" | "full";
+const ROLES: Record<Exclude<Role, "full">, string[]> = {
+  curry: ["Butter Chicken", "Paneer Butter Masala", "Kadai Paneer", "Dal Makhani", "Rogan Josh", "Crab Masala", "Prawn Curry", "Chettinad Chicken", "Chilli Paneer", "Veg Manchurian", "Kung Pao Chicken"],
+  staple: ["Jeera Rice", "Aloo Paratha", "Lemon Rice", "Egg Fried Rice", "Schezwan Fried Rice", "Veg Hakka Noodles"],
+  side: ["Medu Vada", "Idli Sambar", "Fish Fry", "Paneer Tikka Salad", "Sprouts Chaat", "Pani Puri", "Bhel Puri", "Dabeli", "Vada Pav"],
+  sweet: ["Gulab Jamun", "Rasmalai", "Fruit Custard", "Chocolate Brownie", "Peanut Chikki"],
+};
+/** Biryani, dosa or a thali is a meal by itself, so everything not listed counts as "full". */
+export const roleOf = (name: string): Role =>
+  (Object.keys(ROLES) as (keyof typeof ROLES)[]).find((role) => ROLES[role].includes(baseName(name))) ?? "full";
+
+/** What to offer first. A curry needs rice or bread, and rice needs a curry. */
+export function wantedRoles(inCart: Role[]): Role[] {
+  if (inCart.includes("curry") && !inCart.includes("staple")) return ["staple", "side", "full", "curry", "sweet"];
+  if (inCart.includes("staple") && !inCart.includes("curry")) return ["curry", "side", "full", "staple", "sweet"];
+  return ["side", "sweet", "staple", "curry", "full"];
+}
+
+export async function pairWithCart(user: User, input: SearchInput) {
+  const cart = await loadCart(pool, user);
+  if (!cart.restaurant) {
+    const found = await searchRestaurants(user, input);
+    return { ...found, note: `The cart is empty, so this is a normal search.${found.note ? ` ${found.note}` : ""}` };
+  }
+  const { restaurant } = cart;
+  const catalog = await getCatalog();
+  const extra = parseAllergens(input.exclude_allergens ?? []);
+  const eater = { diet: user.diet, allergens: [...user.allergens, ...extra.known] };
+  const have = new Set(cart.lines.map((l) => baseName(l.dish.name)));
+  const roles = wantedRoles(cart.lines.map((l) => roleOf(l.dish.name)));
+
+  const safe = catalog.menus.get(restaurant.id)!.filter((d) => isSafe(d, eater) && !have.has(baseName(d.name))
+    && !(input.veg_only && d.veg_type !== "veg")
+    && d.price <= (input.max_price ?? Infinity) && etaMinutes(d.prep_minutes, restaurant, user) <= (input.max_eta_minutes ?? Infinity)
+    && d.spice_level >= (input.min_spice ?? 0) && d.spice_level <= (input.max_spice ?? 5));
+  const tokens = queryTokens(input.query ?? "").filter((t) => t !== "spicy" && t !== "mild");
+  const named = (d: Dish) => tokens.some((t) => d.name.toLowerCase().includes(t) || isNear(t, d.name));
+  safe.sort((a, b) => Number(named(b)) - Number(named(a)) || roles.indexOf(roleOf(a.name)) - roles.indexOf(roleOf(b.name)) || b.rating - a.rating || a.price - b.price);
+
+  // One size of each dish. Three sizes of Jeera Rice isn't a choice.
+  const picks: Dish[] = [];
+  for (const d of safe) if (picks.length < 5 && !picks.some((p) => baseName(p.name) === baseName(d.name))) picks.push(d);
+
+  const dishes = picks.map((d) => dishView(d, restaurant, user));
+  const missing = tokens.filter((t) => !picks.some((d) => d.name.toLowerCase().includes(t)));
+  const notes = [
+    dishes.length ? `These go with ${[...have].join(" and ")} and come from the same kitchen, ${restaurant.name}. Best fit first.` : `${restaurant.name} has nothing else that fits. One order comes from one restaurant.`,
+    missing.length ? `${restaurant.name} has no ${missing.join(" or ")} that fits.` : "",
+    notSold(catalog, missing),
+    extra.unverified.length ? `Our menu data doesn't track: ${extra.unverified.join(", ")}.` : "",
+  ];
+  return {
+    city: user.city, total_matches: dishes.length ? 1 : 0,
+    restaurants: dishes.length ? [{ ...restaurantView(restaurant, user), eta_minutes: Math.min(...dishes.map((d) => d.eta_minutes)), matching_dishes: dishes }] : [],
+    profile_applied: { diet: user.diet, allergens: eater.allergens, default_budget: user.budget },
+    alternatives: [], note: notes.filter(Boolean).join(" "),
+  };
+}

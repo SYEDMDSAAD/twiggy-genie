@@ -39,6 +39,7 @@ export function parseRequest(text: string): Parsed {
   return { search, quantity, hasSignal: diet || Object.keys(search).length > 0 };
 }
 
+const PAIR = /\b(along with|goes? with|go well|complete (?:my|the) meal|meal is complete|side dish|ke saath|saath mein)\b/;
 const ZERO = { input: 0, output: 0 };
 const say = (text: string): Reply => ({ text, calls: [], usage: ZERO, model: "rules" });
 const call = (name: string, args: Record<string, any> = {}): Reply =>
@@ -89,6 +90,7 @@ function decide(c: Context, text: string, steps: Message[], earlier: Message[]):
     return call("search_restaurants", { ...wanted.search, min_spice: undefined, ...(/(less spicy|milder|kam teekha)/.test(t) && { max_spice: Math.max(0, old.spice_level - 1) }), limit: 20 }); // wide enough to include the restaurant already in the cart
   }
 
+  if (line && PAIR.test(t)) return call("search_restaurants", { goes_with_cart: true });
   const parsed = parseRequest(text);
   if (!parsed.hasSignal) return say(`What are you in the mood for? Tell me a dish, a cuisine or a budget, and I'll find something ${c.profile.diet === "nonveg" ? "good" : c.profile.diet} in ${c.profile.city}.`);
   return call("search_restaurants", parsed.search);
@@ -97,6 +99,10 @@ function decide(c: Context, text: string, steps: Message[], earlier: Message[]):
 function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]): Reply {
   const t = text.toLowerCase();
   const d = last.data;
+  if (last.name === "search_restaurants" && c.cart.items.length && PAIR.test(t)) {
+    const place = d.restaurants?.[0];
+    return say(place ? `From the same kitchen, these go well with your ${c.cart.items.at(-1)!.name}: ${place.matching_dishes.slice(0, 3).map((x: any) => `${x.name}, ₹${x.price}`).join("; ")}. Which one should I add?` : d.note);
+  }
   if (last.name === "search_restaurants") {
     const cancelled = !d.restaurants?.length;
     if (cancelled) return say(d.alternatives?.length ? `${d.note?.split(". ")[0] ?? "Nothing matches"}. ${offer(d.alternatives)}` : `Sorry, nothing in ${c.profile.city} fits that and your profile. Try a different dish or a higher budget.`);

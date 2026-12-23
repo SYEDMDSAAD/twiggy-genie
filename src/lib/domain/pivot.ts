@@ -7,7 +7,7 @@ import type { Dish, Restaurant, User } from "./types";
 
 export interface Wanted {
   tokens: string[]; cuisine?: string; max_price?: number; max_eta_minutes?: number;
-  min_spice?: number; max_spice?: number; near?: Dish; restaurant_id?: string;
+  min_spice?: number; max_spice?: number; near?: Dish; restaurant_id?: string; exclude_cuisines?: string[];
 }
 
 export interface Alternative {
@@ -16,7 +16,20 @@ export interface Alternative {
   price: number; spice_level: number; eta_minutes: number; trade_offs: string[];
 }
 
+export const excluded = (r: Restaurant, cuisines: string[] = []) => cuisines.some((c) => c.trim() && r.cuisine.toLowerCase().includes(c.toLowerCase().trim()));
+
 interface Candidate { dish: Dish; restaurant: Restaurant; eta: number; score: number }
+
+const BREADS = /^(roti|naan|chapati|phulka|kulcha|bread|paratha)$/;
+/** No menu has roti or naan, but a paratha is close. */
+export const isNear = (word: string, dishName: string) => BREADS.test(word) && /paratha|bhature/i.test(dishName);
+
+/** Honest about gaps: words that no dish or cuisine on Twiggy has at all, such as "naan". */
+export function notSold(catalog: Catalog, words: string[]): string {
+  const known = [...new Set([...catalog.dishes.values()].map((d) => baseName(d.name)).concat([...catalog.restaurants.values()].flatMap((r) => [r.cuisine, r.name])))].join(" ").toLowerCase();
+  const absent = words.filter((w) => !known.includes(w));
+  return absent.length ? `No dish on Twiggy is called ${absent.join(" or ")}.` : "";
+}
 
 export const baseName = (name: string) => name.replace(/ \((Combo|Large|Regular|Special)\)$/, "");
 
@@ -25,7 +38,7 @@ export function pivot(catalog: Catalog, user: User, eater: Eater, want: Wanted):
   want = { ...want, near: want.near ?? example(catalog, want.tokens) };
   let candidates: Candidate[] = [];
   for (const restaurant of catalog.restaurants.values()) {
-    if (restaurant.city !== user.city || !restaurant.is_open) continue;
+    if (restaurant.city !== user.city || !restaurant.is_open || excluded(restaurant, want.exclude_cuisines)) continue;
     for (const dish of catalog.menus.get(restaurant.id)!) {
       if (!isSafe(dish, eater) || dish.id === want.near?.id) continue;
       const eta = etaMinutes(dish.prep_minutes, restaurant, user);
@@ -68,7 +81,7 @@ function example(catalog: Catalog, tokens: string[]): Dish | undefined {
 
 function similarity(dish: Dish, restaurant: Restaurant, eta: number, want: Wanted, catalog: Catalog): number {
   const text = `${dish.name} ${restaurant.cuisine}`.toLowerCase();
-  let score = want.tokens.filter((t) => text.includes(t)).length * 3;
+  let score = want.tokens.reduce((n, t) => n + (text.includes(t) ? 3 : isNear(t, dish.name) ? 2 : 0), 0);
   if (want.cuisine && restaurant.cuisine.toLowerCase().includes(want.cuisine)) score += 2;
   if (want.restaurant_id === restaurant.id) score += 1;
   if (want.near) {
@@ -89,7 +102,7 @@ function tradeOffs({ dish, restaurant, eta }: Candidate, want: Wanted): string[]
   const out: string[] = [];
   const text = `${dish.name} ${restaurant.cuisine}`.toLowerCase();
   const missing = want.tokens.filter((t) => !text.includes(t));
-  if (missing.length) out.push(`not ${missing.join(" ")}`);
+  if (missing.length) out.push(`not ${missing.join(" or ")}`);
   if (want.cuisine && !restaurant.cuisine.toLowerCase().includes(want.cuisine)) out.push(`${restaurant.cuisine}, not ${want.cuisine}`);
   if (want.max_price !== undefined && dish.price > want.max_price) out.push(`₹${dish.price - want.max_price} over your limit`);
   if (want.max_eta_minutes !== undefined && eta > want.max_eta_minutes) out.push(`${eta - want.max_eta_minutes} min slower than you asked`);

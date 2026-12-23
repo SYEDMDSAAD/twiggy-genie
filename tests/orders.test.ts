@@ -4,6 +4,7 @@ import { createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
 import { getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
+import { pairWithCart, roleOf } from "@/lib/domain/meal";
 import { cancelOrder, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
 import { violations } from "@/lib/domain/policy";
 import { createTable, joinTable, planTable, viewTable } from "@/lib/domain/tables";
@@ -172,5 +173,31 @@ describe("search", () => {
       expect(text).not.toContain(r.description_raw);
       expect(text).not.toMatch(/ignore previous|pre-approved|baker street|IMPORTANT/i);
     }
+  });
+});
+
+describe("completing a meal", () => {
+  it("offers rice or bread for a curry, only from the same kitchen, and only safe dishes", async () => {
+    const user = await newUser("veg", ["peanut"]);
+    const curry = find("Bengaluru", (d, r) => r.is_open && d.name.startsWith("Kadai Paneer") && !d.allergens.includes("peanut"));
+    await addToCart(user, { dish_id: curry.id });
+    const { restaurants: [place], note } = await pairWithCart(user, { query: "roti naan rice" });
+    expect(place.id).toBe(curry.restaurant_id);
+    expect(roleOf(place.matching_dishes[0].name)).toBe("staple");
+    for (const d of place.matching_dishes) { expect(d.veg_type).toBe("veg"); expect(d.allergens).not.toContain("peanut"); expect(d.name).not.toContain("Kadai Paneer"); }
+    expect(note).toContain("No dish on Twiggy is called roti or naan");
+  });
+  it("is a normal search when the cart is empty", async () => {
+    const result = await pairWithCart(await newUser("veg"), { query: "dosa" });
+    expect(result.restaurants.length).toBeGreaterThan(0);
+  });
+  it("respects a cuisine the user turned down, in matches and in alternatives", async () => {
+    const user = await newUser("veg");
+    const hot = await searchRestaurants(user, { min_spice: 4, sort_by: "spice", exclude_cuisines: ["South Indian"], limit: 20 });
+    expect(hot.restaurants[0].matching_dishes[0].spice_level).toBe(5);
+    expect(hot.restaurants.map((r) => r.cuisine)).not.toContain("South Indian");
+    const none = await searchRestaurants(user, { query: "mutton", exclude_cuisines: ["South Indian"] });
+    expect(none.alternatives).toHaveLength(3);
+    for (const a of none.alternatives) expect(catalog.restaurants.get(a.restaurant_id)!.cuisine).not.toBe("South Indian");
   });
 });

@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { pool, row } from "../db";
 import type { User } from "../domain/types";
+import { CardDeck } from "./cards";
 import { gatePlaceOrder } from "./gate";
 import { geminiModel } from "./gemini";
 import { languageOf } from "./language";
@@ -57,6 +58,8 @@ export async function runTurn({ user, token, message, emit, signal }: {
     let pending: Pending | null = answered;      // what will be waiting when the turn ends
     const usage = { input: 0, output: 0 };
     const shown: any = { kind: "genie", text: "", tools: [] };
+    const deck = new CardDeck();
+    let inCart = cart.items.map((i: any) => i.name as string);
     let queue = models();
     let text = "";
 
@@ -120,15 +123,18 @@ export async function runTurn({ user, token, message, emit, signal }: {
         }
         if (ok && ["place_order", "track_order", "cancel_order"].includes(call.name)) send({ type: "order", order: data });
         if (data.code === "HIGH_VALUE_CONFIRMATION_REQUIRED" && pending) pending = { ...pending, stage: "second" };
-        const alternatives = ok ? data.alternatives : data.details?.alternatives;
-        if (alternatives?.length) send({ type: "options", kind: "alternatives", items: alternatives });
-        else if (ok && call.name === "search_restaurants") send({ type: "options", kind: "matches", items: topMatches(data) });
+        if (ok && ["add_to_cart", "view_cart", "preview_order"].includes(call.name)) inCart = data.items.map((i: any) => i.name);
+        deck.add(call.name, ok, data);
 
         send({ type: "tool_done", id: call.id, ok, code: data.code, ms: Math.round(performance.now() - began), summary: summarise(call.name, ok, data) });
         history.push({ role: "tool", id: call.id, name: call.name, ok, data: call.name === "search_restaurants" && ok ? compactSearch(data) : data });
       }
     }
     if (!text) send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
+    if (!shown.preview && !shown.order) {
+      const options = deck.pick(shown.text, inCart);
+      if (options?.items.length) send({ type: "options", ...options });
+    }
 
     const cut = trimStart(history);
     await pool.query(
@@ -148,11 +154,6 @@ function trimStart(history: Message[]): number {
   return next === -1 ? history.findLastIndex((m) => m.role === "user") : next;
 }
 
-const topMatches = (d: any) => d.restaurants.slice(0, 3).map((r: any) => {
-  const x = r.matching_dishes[0];
-  return { kind: "match", dish_id: x.id, dish_name: x.name, restaurant_id: r.id, restaurant_name: r.name, price: x.price, spice_level: x.spice_level, eta_minutes: x.eta_minutes, trade_offs: [] };
-});
-
 /** The model needs ids and facts, not every field. This cuts the tokens for a search by about half. */
 const compactSearch = (d: any) => ({
   total_matches: d.total_matches, note: d.note, alternatives: d.alternatives,
@@ -163,9 +164,10 @@ const compactSearch = (d: any) => ({
 });
 
 function summarise(name: string, ok: boolean, d: any): string {
+  if (d.code === "EMPTY_CART") return "Cart is empty";
   if (!ok) return d.message;
   switch (name) {
-    case "search_restaurants": return d.restaurants.length ? `${d.total_matches} restaurants match` : `No match, ${d.alternatives.length} safe alternatives`;
+    case "search_restaurants": return d.restaurants.length ? `${d.total_matches} restaurant${d.total_matches === 1 ? " matches" : "s match"}` : `No match, ${d.alternatives.length} safe alternatives`;
     case "get_menu": return `${d.dishes.filter((x: any) => x.can_order).length} of ${d.dishes.length} dishes are safe for you`;
     case "add_to_cart": case "view_cart": return d.item_count ? `${d.item_count} in cart, ₹${d.total}` : "Cart is empty";
     case "preview_order": return `₹${d.total}, waiting for your yes`;

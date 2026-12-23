@@ -182,7 +182,7 @@ function GenieReply({ item, live, onSend }: { item: Extract<Item, { kind: "genie
                 <summary className="flex min-h-8 flex-wrap items-baseline gap-x-2 list-none">
                   <code className="font-bill text-[13px]">{t.name}</code>
                   {t.ok === undefined ? <span className="working text-ink-2">{DOING[t.name]}…</span>
-                    : <span className={t.ok ? "text-ink-2" : "text-chilli"}>{t.ok ? t.summary : `Blocked: ${t.summary}`}</span>}
+                    : <span className={t.ok || t.code === "EMPTY_CART" ? "text-ink-2" : "text-chilli"}>{t.ok || t.code === "EMPTY_CART" ? t.summary : `Blocked: ${t.summary}`}</span>}
                 </summary>
                 <pre className="mb-2 overflow-x-auto rounded bg-paper p-2 font-bill text-xs">{JSON.stringify(t.args, null, 1)}{t.ms !== undefined && `\n${t.ms} ms${t.code ? `, ${t.code}` : ""}`}</pre>
               </details>
