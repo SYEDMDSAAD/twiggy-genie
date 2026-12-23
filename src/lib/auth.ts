@@ -21,8 +21,9 @@ export async function verifyPassword(password: string, stored: string): Promise<
 // Only the hash is saved. A leaked database would not contain a usable token.
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 const TOKEN_DAYS = { session: 14, mcp: 60, eval: 60 };
+type TokenKind = keyof typeof TOKEN_DAYS;
 
-export async function issueToken(userId: string, kind: keyof typeof TOKEN_DAYS): Promise<string> {
+export async function issueToken(userId: string, kind: TokenKind): Promise<string> {
   const token = `twg_${randomBytes(32).toString("base64url")}`;
   await pool.query("INSERT INTO tokens (token_hash, user_id, kind, expires_at) VALUES ($1,$2,$3, now() + make_interval(days => $4))",
     [hashToken(token), userId, kind, TOKEN_DAYS[kind]]);
@@ -31,10 +32,14 @@ export async function issueToken(userId: string, kind: keyof typeof TOKEN_DAYS):
 
 export const revokeToken = (token: string) => pool.query("DELETE FROM tokens WHERE token_hash = $1", [hashToken(token)]);
 
-export async function userForToken(token: string | undefined | null): Promise<User | undefined> {
+async function identify(token: string | undefined | null): Promise<{ user: User; kind: TokenKind } | undefined> {
   if (!token) return undefined;
-  return row<User>(pool, `SELECT u.* FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = $1 AND t.expires_at > now()`, [hashToken(token)]);
+  const found = await row<User & { kind: TokenKind }>(pool, "SELECT u.*, t.kind FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = $1 AND t.expires_at > now()", [hashToken(token)]);
+  if (!found) return undefined;
+  const { kind, ...user } = found;
+  return { user, kind };
 }
+export const userForToken = async (token: string | undefined | null) => (await identify(token))?.user;
 
 export function bearer(request: Request): string | undefined {
   return request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
@@ -45,11 +50,21 @@ export function tokenFrom(request: Request): string | undefined {
   return bearer(request) ?? cookie;
 }
 
-export async function requireUser(request: Request): Promise<{ user: User; token: string }> {
+export async function requireUser(request: Request): Promise<{ user: User; token: string; kind: TokenKind }> {
   const token = tokenFrom(request);
-  const user = await userForToken(token);
-  if (!user) throw new DomainError("UNAUTHORIZED", "Sign in, or send a valid bearer token.");
-  return { user, token: token! };
+  const found = await identify(token);
+  if (!found) throw new DomainError("UNAUTHORIZED", "Sign in, or send a valid bearer token.");
+  return { ...found, token: token! };
+}
+
+/**
+ * For the settings that protect the user: food rules and tokens. An assistant's token is refused here,
+ * so an assistant can never switch off an allergy and then order the dish.
+ */
+export async function requirePerson(request: Request): Promise<User> {
+  const { user, kind } = await requireUser(request);
+  if (kind !== "session") throw new DomainError("PERSON_REQUIRED", "Only you can change this, signed in on the Twiggy site. An assistant's token can't.");
+  return user;
 }
 
 export interface ProfileInput { name?: string; diet: string; allergens?: string[]; city: string; area?: string; address?: string; budget?: number }

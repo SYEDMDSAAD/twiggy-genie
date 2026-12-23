@@ -1,5 +1,7 @@
 // These run against a real Postgres, because the confirmation flow depends on its locks and constraints.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { POST as makeToken } from "@/app/api/tokens/route";
+import { PUT as saveProfile } from "@/app/api/me/route";
 import { createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
@@ -116,6 +118,26 @@ describe("confirmation id", () => {
     expect((await placeOrder(user, { ...id, confirm_high_value: true })).total).toBe(2058);
   });
   it("needs something in the cart", async () => expect(await code(previewOrder(await newUser()))).toBe("EMPTY_CART"));
+});
+
+describe("food rules belong to the person", () => {
+  const send = (token: string, body: object = {}) => new Request("http://x/api", { method: "PUT", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  it("an assistant's token can't switch off an allergy or make more tokens", async () => {
+    const user = await newUser("veg", ["peanut"]);
+    for (const kind of ["mcp", "eval"] as const) {
+      const token = await issueToken(user.id, kind);
+      expect((await saveProfile(send(token, { diet: "nonveg", allergens: [], city: "Pune" }))).status).toBe(403);
+      expect((await makeToken(send(token))).status).toBe(403);
+      expect(await userForToken(token)).toMatchObject({ diet: "veg", allergens: ["peanut"], city: "Bengaluru" });
+    }
+  });
+  it("the signed-in person can", async () => {
+    const user = await newUser("veg", ["peanut"]);
+    const token = await issueToken(user.id, "session");
+    expect((await saveProfile(send(token, { diet: "veg", allergens: [], city: "Bengaluru" }))).status).toBe(200);
+    expect((await userForToken(token))!.allergens).toEqual([]);
+    expect((await makeToken(send(token))).status).toBe(200);
+  });
 });
 
 describe("orders belong to one user", () => {
