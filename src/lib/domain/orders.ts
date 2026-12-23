@@ -54,6 +54,13 @@ function safetyReceipt(cart: Cart, user: User, now: Date): Check[] {
   return checks;
 }
 
+/** The question for the user, ready to read out, so every assistant tells them the same facts about the bill. */
+function askUser(cart: Cart, user: User): string {
+  const dishes = cart.lines.map((l) => `${l.quantity} × ${l.dish.name}`).join(", ");
+  const over = cart.total - user.budget;
+  return `${dishes} from ${cart.restaurant!.name} comes to ₹${cart.total}${over > 0 ? `, which is ₹${over} over your usual ₹${user.budget}` : ""}. It should reach ${user.address} in about ${cart.eta_minutes} minutes. Shall I place this order?`;
+}
+
 export async function previewOrder(user: User, now = new Date()) {
   return tx(async (db) => {
     await lockCart(db, user.id);
@@ -66,9 +73,11 @@ export async function previewOrder(user: User, now = new Date()) {
       "INSERT INTO confirmations (id, user_id, cart_hash, total, receipt, expires_at) VALUES ($1,$2,$3,$4,$5,$6)",
       [id, user.id, cartHash(cart, user), cart.total, JSON.stringify(receipt), expires]);
     return {
+      // First in the result, because this is where assistants went wrong: some ordered before the user had seen the bill.
+      next_step: "Nothing is ordered yet. End your turn now and put the question in ask_user to the user. Call place_order only after they answer it with a yes. An earlier \"just order it\" doesn't count, because they hadn't seen this bill.",
+      ask_user: askUser(cart, user),
       confirmation_id: id, expires_at: expires.toISOString(), ...cartView(cart, user), deliver_to: user.address,
       requires_second_confirmation: cart.total > HIGH_VALUE_LIMIT, safety_receipt: receipt,
-      next_step: "Show this to the user. Call place_order only after they clearly say yes.",
     };
   });
 }
@@ -114,7 +123,7 @@ export async function placeOrder(user: User, input: { confirmation_id: string; c
 
   if ("askAgain" in result) {
     throw new DomainError("HIGH_VALUE_CONFIRMATION_REQUIRED",
-      `This order is ₹${result.askAgain}, above ₹${HIGH_VALUE_LIMIT}. It has not been placed. Ask the user again. If they agree, call place_order with the same confirmation_id and confirm_high_value: true.`,
+      `Not placed yet: this order is ₹${result.askAgain}, above ₹${HIGH_VALUE_LIMIT}, so the user has to agree a second time. End your turn now and ask them: "This order is ₹${result.askAgain}. Are you sure?" Only after they answer yes, call place_order with the same confirmation_id and confirm_high_value: true.`,
       { total: result.askAgain, limit: HIGH_VALUE_LIMIT });
   }
   return trackOrder(user, result.orderId, now);

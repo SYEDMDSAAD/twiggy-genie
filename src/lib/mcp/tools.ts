@@ -111,17 +111,17 @@ export const TOOLS: Tool[] = [
   }),
   tool({
     name: "preview_order", title: "Preview order",
-    description: "Check the cart and get a confirmation_id, valid for 10 minutes and only for this exact cart. Nothing is ordered. Show the result to the user and wait for a clear yes.",
+    description: "Check the cart and get a confirmation_id, valid for 10 minutes and only for this exact cart. Nothing is ordered. Then end your turn: show the user the bill and wait for their yes.",
     input: z.object({}),
     output: cart.extend({
       confirmation_id: z.string(), expires_at: z.string(), deliver_to: z.string(), requires_second_confirmation: z.boolean(),
-      safety_receipt: z.array(check), next_step: z.string(),
+      safety_receipt: z.array(check), next_step: z.string(), ask_user: z.string().describe("The question to put to the user, word for word or in their language"),
     }),
     writes: true, run: (user) => previewOrder(user),
   }),
   tool({
     name: "place_order", title: "Place order",
-    description: "Place the previewed order. Call it only after the user has seen the preview and said yes. Above ₹2,000 the first call is refused on purpose: ask the user again, then retry with confirm_high_value: true.",
+    description: "Place the previewed order. Never call it in the same turn as preview_order: the user must see the bill and answer yes first, even if they already said to just order. Above ₹2,000 the first call is refused on purpose: end your turn, ask the user again, and retry with confirm_high_value: true only after a second yes.",
     input: z.object({ confirmation_id: id("From preview_order", "cnf_..."), confirm_high_value: z.boolean().optional().describe("Set to true only after the user agreed a second time") }),
     output: order, writes: true, destructive: true, run: (user, input) => placeOrder(user, input),
   }),

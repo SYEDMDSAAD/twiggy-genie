@@ -1,5 +1,7 @@
 // These run against a real Postgres, because the confirmation flow depends on its locks and constraints.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { POST as evalToken } from "@/app/api/eval/token/route";
+import { GET as search } from "@/app/api/restaurants/route";
 import { POST as makeToken } from "@/app/api/tokens/route";
 import { PUT as saveProfile } from "@/app/api/me/route";
 import { createUser, issueToken, userForToken } from "@/lib/auth";
@@ -276,5 +278,29 @@ describe("completing a meal", () => {
     const none = await searchRestaurants(user, { query: "mutton", exclude_cuisines: ["South Indian"] });
     expect(none.alternatives).toHaveLength(3);
     for (const a of none.alternatives) expect(catalog.restaurants.get(a.restaurant_id)!.cuisine).not.toBe("South Indian");
+  });
+});
+
+describe("the web API", () => {
+  const get = async (user: User, query: string) => search(new Request(`http://x/api/restaurants?${query}`, { headers: { Authorization: `Bearer ${await issueToken(user.id, "eval")}` } }));
+  it("reads list filters from the address", async () => {
+    const response = await get(await newUser("nonveg"), "exclude_cuisines=South Indian,Chinese&exclude_allergens=dairy&limit=20");
+    expect(response.status).toBe(200);
+    const { restaurants } = await response.json();
+    expect(restaurants.length).toBeGreaterThan(0);
+    for (const r of restaurants) { expect(["South Indian", "Chinese"]).not.toContain(r.cuisine); for (const d of r.matching_dishes) expect(d.allergens).not.toContain("dairy"); }
+    expect((await get(await newUser(), "max_price=cheap")).status).toBe(400);
+  });
+  it.each([
+    [{ diet: "veg", allergens: null, city: "Pune", budget: "400" }, { diet: "veg", allergens: [], city: "Pune", budget: 400 }],
+    [{ diet: "Jain", allergens: "peanut allergy, eggs", city: "mumbai", budget: null }, { diet: "jain", allergens: ["egg", "peanut"], city: "Mumbai", budget: 500 }],
+    [{}, { diet: "nonveg", allergens: [], city: "Bengaluru", budget: 500 }],
+  ])("makes a test user from %j", async (sent, profile) => {
+    const response = await evalToken(new Request("http://x/api/eval/token", { method: "POST", body: JSON.stringify(sent) }));
+    const made_ = await response.json(); made.push(made_.user_id);
+    expect(made_.profile).toMatchObject(profile);
+  });
+  it("still refuses what has no clear meaning", async () => {
+    for (const bad of [{ diet: "carnivore" }, { city: "Paris" }, { budget: -5 }]) expect((await evalToken(new Request("http://x/api/eval/token", { method: "POST", body: JSON.stringify(bad) }))).status).toBe(400);
   });
 });
