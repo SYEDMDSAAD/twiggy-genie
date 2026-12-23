@@ -4,17 +4,19 @@ import { POST as evalToken } from "@/app/api/eval/token/route";
 import { GET as search } from "@/app/api/restaurants/route";
 import { POST as makeToken } from "@/app/api/tokens/route";
 import { PUT as saveProfile } from "@/app/api/me/route";
-import { examplesFor } from "@/lib/agent/moment";
+import { examplesFor, ideasFor } from "@/lib/agent/moment";
 import { createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
 import { dishesOnSale, getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
+import { CITIES } from "@/lib/domain/geo";
 import { fullMeals, pairWithCart, roleOf } from "@/lib/domain/meal";
 import { cancelOrder, orderAgain, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
 import { violations } from "@/lib/domain/policy";
 import { createTable, joinTable, planTable, viewTable } from "@/lib/domain/tables";
 import type { Dish, Restaurant, User } from "@/lib/domain/types";
 
+const CITY_NAMES = Object.keys(CITIES);
 let catalog: Catalog;
 const made: string[] = [];
 async function newUser(diet = "nonveg", allergens: string[] = [], city = "Bengaluru", budget = 500): Promise<User> {
@@ -277,9 +279,31 @@ describe("search", () => {
     expect(pizza.note).toMatch(/^No dish on Twiggy is called pizza\./);
     expect(pizza.alternatives[0].dish_name).toMatch(/^(Pav Bhaji|Vada Pav|Dabeli)/);
   });
-  it("shows only examples that find food, whatever the city, the diet and the time", async () => {
-    const cities = [...new Set([...catalog.restaurants.values()].map((r) => r.city))];
-    for (const city of cities)
+  it("has three ideas for every hour, in every city and for every diet", async () => {
+    const hours = ["breakfast", "lunch", "evening snack", "dinner", "late night"];
+    const named = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+    for (const city of CITY_NAMES)
+      for (const diet of ["veg", "nonveg", "jain"]) {
+        const user = await newUser(diet, [], city);
+        for (const part_of_day of hours) {
+          const ideas = await ideasFor(user, { part_of_day, weather: "raining, 24°C" });
+          const who = `${city}, ${diet}, ${part_of_day}: ${ideas.map((i) => `${i.label} ${i.dish}`).join(", ")}`;
+          expect(new Set(ideas.map((i) => i.dish.replace(/ \(.*/, ""))).size, who).toBe(3);
+          expect(ideas.map((i) => i.dish).join(), who).not.toMatch(/(Jeera|Lemon) Rice/); // no dinner on its own
+          if (diet !== "jain" && part_of_day in named)
+            expect(
+              ideas.map((i) => i.label),
+              who,
+            ).toContain(named[part_of_day as keyof typeof named]);
+          for (const i of ideas) {
+            expect(violations(catalog.dishes.get(i.dish_id)!, user), who).toEqual([]);
+            expect(i.price, who).toBeLessThanOrEqual(user.budget);
+          }
+        }
+      }
+  });
+  it("shows only examples that find food, whatever the city and the diet", async () => {
+    for (const city of CITY_NAMES)
       for (const diet of ["veg", "nonveg", "eggetarian", "jain"])
         for (const allergens of [[], ["peanut", "dairy", "gluten"]]) {
           const examples = await examplesFor(await newUser(diet, allergens, city), "lunch");

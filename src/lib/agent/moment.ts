@@ -1,6 +1,8 @@
 // Time of day and weather, for suggestions that fit the moment.
-import { searchRestaurants } from "../domain/catalog";
+import { searchRestaurants, type SearchInput } from "../domain/catalog";
 import { CITIES, istMinutes } from "../domain/geo";
+import { roleOf } from "../domain/meal";
+import { baseName } from "../domain/pivot";
 import type { User } from "../domain/types";
 import { parseRequest } from "./request";
 
@@ -50,32 +52,51 @@ export async function getMoment(city: string, now = new Date()) {
   };
 }
 
-interface Idea {
-  label: string;
-  search: { cuisine?: string; min_spice?: number; max_spice?: number; sort_by?: "eta" | "price" };
-}
-/** Search filters that suit the moment, best first. The start screen shows the first three that find a dish. */
-export function ideasFor(moment: { part_of_day: string; weather: string | null }): Idea[] {
-  const ideas: Idea[] = [];
-  if (moment.weather?.startsWith("raining")) ideas.push({ label: "Rainy day bite", search: { cuisine: "Street Food" } });
-  else if (moment.weather?.startsWith("hot"))
-    ideas.push({ label: "Light for the heat", search: { cuisine: "Healthy", max_spice: 2 } });
-  else if (moment.weather?.startsWith("cool")) ideas.push({ label: "Something warming", search: { min_spice: 3 } });
-  const byTime: Record<string, Idea> = {
-    breakfast: { label: "Breakfast", search: { cuisine: "South Indian", max_spice: 2 } },
-    lunch: { label: "Lunch", search: { cuisine: "North Indian" } },
-    "evening snack": { label: "Evening snack", search: { cuisine: "Street Food" } },
-    dinner: { label: "Dinner", search: { cuisine: "Biryani" } },
-    "late night": { label: "Late night sweet", search: { cuisine: "Desserts" } },
+/** An idea, and the searches to try for it in turn, because no city has every kind of kitchen open. */
+type Idea = [label: string, ...searches: SearchInput[]];
+const FOR_THE_WEATHER: Record<string, Idea> = {
+  raining: ["Rainy day bite", { cuisine: "Street Food" }],
+  hot: ["Light for the heat", { query: "light", max_spice: 2 }],
+  cool: ["Something warming", { min_spice: 3 }],
+};
+const FOR_THE_HOUR: Record<string, Idea> = {
+  breakfast: ["Breakfast", { cuisine: "South Indian", max_spice: 2 }, { query: "paratha" }],
+  lunch: ["Lunch", { query: "thali" }, { cuisine: "North Indian" }],
+  "evening snack": ["Evening snack", { cuisine: "Street Food" }, { query: "vada" }],
+  dinner: ["Dinner", { cuisine: "Biryani" }, { cuisine: "North Indian" }],
+  "late night": ["Late night bite", { cuisine: "Desserts" }, { cuisine: "Biryani" }],
+};
+const ANY_TIME: Idea[] = [
+  ["Something light", { query: "light" }],
+  ["Loved nearby", {}],
+  ["Fastest to you", { sort_by: "eta" }],
+  ["Easy on the wallet", { sort_by: "price", max_price: Infinity }], // so that even a tiny budget gets one idea
+];
+
+/** Three different dishes within the user's budget, the most fitting first. Each has passed their own food rules. */
+export async function ideasFor(user: User, { part_of_day, weather }: { part_of_day: string; weather: string | null }) {
+  const shown = new Set<string>();
+  const find = async (label: string, search: SearchInput) => {
+    const { restaurants } = await searchRestaurants(user, { max_price: user.budget, ...search, limit: 5 });
+    const dishes = restaurants.flatMap((r) => r.matching_dishes.map((d) => ({ ...d, restaurant: r.name })));
+    // Two sizes of one dish aren't two ideas, and rice on its own isn't a dinner.
+    const dish = dishes.find((d) => !shown.has(baseName(d.name)) && (search.query || roleOf(d.name) !== "staple"));
+    if (!dish) return undefined;
+    shown.add(baseName(dish.name));
+    const { id, name, veg_type, restaurant, price, eta_minutes } = dish;
+    return { label, dish_id: id, dish: name, veg_type, restaurant, price, eta_minutes };
   };
-  return [
-    ...ideas,
-    byTime[moment.part_of_day],
-    { label: "Quick and healthy", search: { cuisine: "Healthy" } },
-    { label: "Loved nearby", search: {} },
-    { label: "Fastest to you", search: { sort_by: "eta" } },
-    { label: "Easy on the wallet", search: { sort_by: "price" } },
-  ]; // the last two always find something
+  const ideas = [];
+  for (const [label, ...searches] of [
+    FOR_THE_WEATHER[weather?.split(",")[0] ?? ""],
+    FOR_THE_HOUR[part_of_day],
+    ...ANY_TIME,
+  ].filter(Boolean)) {
+    let idea: Awaited<ReturnType<typeof find>>;
+    for (const search of searches) idea ??= await find(label, search);
+    if (idea && ideas.push(idea) === 3) break;
+  }
+  return ideas;
 }
 
 /** Things to say on the start screen, each tried on the menus first: of every line, the first one that finds food right now. */
