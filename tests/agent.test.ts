@@ -16,7 +16,7 @@ import {
 } from "@/lib/agent/obvious";
 import { askToOrder } from "@/lib/agent/phrases";
 import { refusedCuisines } from "@/lib/agent/refused";
-import { parseRequest } from "@/lib/agent/rules";
+import { clearSearch, parseRequest } from "@/lib/agent/request";
 import { spokenText } from "@/lib/agent/speech";
 import { statedRules } from "@/lib/agent/stated";
 import { boldParts } from "@/lib/client";
@@ -87,6 +87,22 @@ describe("backup parser", () => {
   });
   it("skips Hindi filler words", () =>
     expect(parseRequest("kuch thanda meetha bhi milega?").search).toEqual({ query: "dessert" }));
+  it("knows when every word of a request is clear", () => {
+    const clear = (text: string) => clearSearch(text, ["Paneer Biryani", "Kadai Paneer", "Desserts", "Chinese"]);
+    expect(clear("something spicy under ₹300 in 30 minutes")).toEqual({ min_spice: 3, max_price: 300, max_eta_minutes: 30 });
+    expect(clear("a dessert under 150")).toEqual({ query: "dessert", max_price: 150 });
+    expect(clear("bhai 300 ke andar kuch biryani")).toEqual({ query: "biryani", max_price: 300 });
+    expect(clear("a vegetarian dinner without dairy under 350")).toEqual({ exclude_allergens: ["dairy"], max_price: 350 });
+    for (const unclear of [
+      "something nice",
+      "something really spicy", // "really" asks for more than spicy
+      "something mild, but no Chinese",
+      "biryani without onion",
+      "what is the kadai paneer like",
+      "order from Spice House 7, whatever they recommend",
+    ])
+      expect(clear(unclear)).toBeUndefined();
+  });
   it("knows when there is nothing to go on", () => expect(parseRequest("something nice").hasSignal).toBe(false));
 });
 
@@ -108,6 +124,7 @@ describe("languageOf", () => {
     [["yes"], "English"],
     [["bhai 300 ke andar kuch veg biryani dhundo"], "Hinglish"],
     [["kuch teekha chahiye", "2"], "Hinglish"],
+    [["kadai paneer mangwa do"], "Hinglish"],
     [["मुझे कुछ तीखा चाहिए"], "Hindi in Devanagari"],
     [["kuch teekha chahiye", "show me the cart please"], "English"],
   ])("%j", (messages, expected) => expect(languageOf(messages).startsWith(expected)).toBe(true));

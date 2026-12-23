@@ -100,11 +100,17 @@ const DOSA = { dish_id: "D0001" }; // Mysore Masala Dosa, vegetarian, ₹343
 describe("ordering", () => {
   it("prints the bill after every change to the cart, without the model asking for it", async () => {
     const user = await person();
-    const reply = await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
+    const reply = await user.say("surprise me", [["add_to_cart", DOSA]], ASK);
     expect(reply.steps).toEqual(["add_to_cart", "preview_order"]);
     expect(reply.preview).toMatchObject({ total: 343, item_count: 1 });
     expect(reply.linesLeft).toBe(0);
     expect(JSON.stringify(seen)).toContain("This bill is now on the user's screen");
+  });
+  it("starts a clear request with the search itself, and leaves the choice to the model", async () => {
+    const reply = await (await person()).say("a dosa under 400", "Which of these would you like?");
+    expect(reply.tools).toMatchObject([{ name: "search_restaurants", ok: true, args: { query: "dosa", max_price: 400 } }]);
+    expect(reply.options!.items.length).toBeGreaterThan(0);
+    expect(JSON.stringify(seen)).toContain("Masala Dosa"); // the model sees what was found
   });
   it("places the order on a clear yes without the model, and answers in the user's language", async () => {
     const user = await person();

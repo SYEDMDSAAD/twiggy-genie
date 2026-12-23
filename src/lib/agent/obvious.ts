@@ -1,6 +1,8 @@
 // Some messages leave nothing to interpret. Code handles those steps before the model speaks, so they work every time.
 import { spell } from "./cards";
 import { N, num } from "./numbers";
+import { CUISINES } from "./refused";
+import { clearSearch } from "./request";
 import type { ToolCall } from "./types";
 
 interface Item {
@@ -155,7 +157,9 @@ export function obviousCalls(s: Situation): ToolCall[] {
   // "What goes with X?" is about the cart only if X is in it.
   const aboutAnother = !dish && s.dishNames.some((n) => text.includes(base(n)) && !inCart.some((i) => base(i.name) === base(n)));
   if (PAIR.test(message) && (dish || inCart.length) && !aboutAnother) calls.push(search({ meal: "for_cart" }));
-  return calls;
+  // A fresh request always starts with a search. If every word of it is clear, the model needn't spend a second asking for one.
+  const first = !calls.length && !inCart.length && !s.onScreen.length && clearSearch(message, [...s.allDishes, ...CUISINES]);
+  return first ? [search(first)] : calls;
 }
 
 /** "Under 300" holds for the next few messages, not only the one that says it. */

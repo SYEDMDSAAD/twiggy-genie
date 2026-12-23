@@ -1,5 +1,5 @@
 // "No South Indian" has to hold for the whole chat. Models forget it after a few messages, so code keeps track.
-const CUISINES = ["South Indian", "North Indian", "Chinese", "Street Food", "Healthy", "Seafood", "Biryani", "Desserts"];
+export const CUISINES = ["South Indian", "North Indian", "Chinese", "Street Food", "Healthy", "Seafood", "Biryani", "Desserts"];
 const NO_BEFORE = /\b(no|not|don'?t(?! you)|dont|without|except|avoid|other than|instead of|anything but)\b[^.,!?]*$/;
 const NO_AFTER = /^s?\s*(food|khana|wala)?\s*(nahi|nahin|mat)\b/;
 

@@ -344,7 +344,7 @@ describe("completing a meal", () => {
   });
   it("gives the real reason when the user's own profile rules a dish out", async () => {
     const veg = await searchRestaurants(await newUser("veg"), { query: "mutton spicy" });
-    expect(veg.note).toContain("The user's profile rules this out");
+    expect(veg.note).toContain("Your food rules don't allow this");
     expect(veg.note).toContain("No open restaurant in Bengaluru has it either");
     expect(veg.alternatives).toHaveLength(3);
     const gone = await searchRestaurants(await newUser("nonveg"), { query: "sushi" });

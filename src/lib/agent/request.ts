@@ -1,0 +1,66 @@
+// Reads price, time, spice, allergies and quantity out of a food request, without an AI model.
+import { queryTokens } from "../domain/catalog";
+import { parseAllergens } from "../domain/policy";
+import { withoutHinglish } from "./language";
+import { N, num } from "./numbers";
+
+const NOISE = new Set(
+  "less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around".split(
+    " ",
+  ),
+);
+
+interface Parsed {
+  search: Record<string, any>;
+  quantity: number;
+  hasSignal: boolean;
+}
+
+export function parseRequest(text: string): Parsed {
+  let t = ` ${text.toLowerCase().replace(/[₹,]/g, " ")} `;
+  const take = (re: RegExp) => {
+    const m = t.match(re);
+    if (m) t = t.replace(m[0], " ");
+    return m;
+  };
+  const search: Record<string, any> = {};
+
+  const avoid: string[] = [];
+  const allergy = /(?:allergic to|allergy to|without|free of|no)\s+((?:tree )?[a-z]+)|\b([a-z]+)[- ]free\b/;
+  for (let m = take(allergy); m; m = take(allergy)) avoid.push(m[1] ?? m[2]);
+  if (avoid.length) search.exclude_allergens = avoid;
+
+  const eta = take(/(?:in|within|under)?\s*(\d+)\s*(?:min|mins|minute|minutes)\b/);
+  if (eta) search.max_eta_minutes = Number(eta[1]);
+  const price =
+    take(/(?:under|below|less than|max|upto|up to|within)\s*(?:rs\.?|inr|rupees)?\s*(\d{2,5})/) ??
+    take(/(\d{2,5})\s*(?:se kam|ke andar|rupees|rs)/);
+  if (/\b(spicy|teekha|masaledar)\b/.test(t)) search.min_spice = 3;
+  if (/\b(mild|less spicy|not spicy|kam teekha)\b/.test(t)) {
+    search.max_spice = 1;
+    delete search.min_spice;
+  }
+  if (/\b(cheap|cheapest|sasta)\b/.test(t)) search.sort_by = "price";
+  if (/\b(light)\b/.test(t)) search.max_spice ??= 2;
+
+  const people =
+    take(new RegExp(`\\bfor ${N}\\b`)) ??
+    take(new RegExp(`^\\s*(?:order|get me|i want)?\\s*${N}\\b(?=\\s+[a-z])`)) ??
+    take(new RegExp(`\\b${N}\\s+(?:plates?|portions?)`));
+  const quantity = Math.min(50, Math.max(1, num(people?.[1]) ?? 1));
+  if (price) search.max_price = Math.floor(Number(price[1]) / quantity);
+
+  const words = queryTokens(withoutHinglish(t)).filter((w) => !NOISE.has(w));
+  if (words.length) search.query = words.join(" ");
+  const diet = /\b(veg|vegetarian|jain|lunch|dinner|breakfast)\b/.test(t);
+  return { search, quantity, hasSignal: diet || Object.keys(search).length > 0 };
+}
+
+/** The search for a request in which every word is understood, such as "something spicy under 300 in 30 minutes". */
+export function clearSearch(text: string, menuWords: string[]): Record<string, any> | undefined {
+  const { search } = parseRequest(text);
+  const known = new Set(queryTokens(menuWords.join(" ")));
+  const words: string[] = search.query?.split(" ") ?? [];
+  const clear = words.every((w) => known.has(w)) && !parseAllergens(search.exclude_allergens ?? []).unverified.length;
+  return clear && Object.keys(search).length ? search : undefined;
+}

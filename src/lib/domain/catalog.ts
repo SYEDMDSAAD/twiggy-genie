@@ -236,7 +236,7 @@ function blockedByProfile(catalog: Catalog, user: User, eater: Eater, tokens: st
     const r = catalog.restaurants.get(d.restaurant_id)!;
     return r.city === user.city && r.is_open;
   });
-  return `The user's profile rules this out: ${violations(named[0], eater)[0].message} ${nearby ? `It is on sale in ${user.city} for others.` : `No open restaurant in ${user.city} has it either.`}`;
+  return `Your food rules don't allow this: ${violations(named[0], eater)[0].message} ${nearby ? `It is on sale in ${user.city} for others.` : `No open restaurant in ${user.city} has it either.`}`;
 }
 
 /** Every kind of dish Twiggy sells, so an assistant can say "nobody sells naan" instead of guessing. */
