@@ -202,6 +202,12 @@ describe("completing a meal", () => {
     expect(in_your_city).toContain("Kadai Paneer"); expect(only_in_other_cities).toContain("Mutton Biryani");
     expect([...in_your_city, ...only_in_other_cities].join()).not.toMatch(/roti|naan|\((Combo|Large|Regular|Special)\)/i);
   });
+  it("returns different dishes when some were already seen", async () => {
+    const { restaurants } = await searchRestaurants(await newUser("veg"), { min_spice: 3, exclude_dishes: ["Kadai Paneer (Large)", "Schezwan Fried Rice"], limit: 6 });
+    const names = restaurants.flatMap((r) => r.matching_dishes.map((d) => d.name.replace(/ \((Combo|Large|Regular|Special)\)$/, "")));
+    expect(names.length).toBeGreaterThanOrEqual(4); expect(new Set(names).size).toBe(names.length);
+    expect(names).not.toContain("Kadai Paneer"); expect(names).not.toContain("Schezwan Fried Rice");
+  });
   it("has nothing to match when the cart is empty", async () => {
     const nothing = await pairWithCart(await newUser("veg"), {});
     expect(nothing.restaurants).toEqual([]); expect(nothing.note).toContain("cart is empty");

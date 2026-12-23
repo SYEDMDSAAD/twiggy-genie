@@ -72,6 +72,7 @@ export const TOOLS: Tool[] = [
       max_spice: z.number().min(0).max(5).optional().describe("1 or less is mild"),
       exclude_allergens: z.array(z.string().max(40)).max(20).optional().describe("Extra ingredients to avoid, on top of the profile"),
       exclude_cuisines: z.array(z.string().max(40)).max(8).optional().describe("Cuisines the user said no to"),
+      exclude_dishes: z.array(z.string().max(80)).max(60).optional().describe("Dish names the user has already seen. The results are then all different dishes."),
       meal: z.enum(["for_cart", "full"]).optional().describe("'for_cart': only dishes that complete the meal in the cart, from the same restaurant. 'full': a new main plus rice or bread, from one restaurant; max_price is then for both."),
       include_closed: z.boolean().optional().describe("Also list closed restaurants"),
       sort_by: z.enum(["relevance", "price", "rating", "eta", "spice"]).optional(),

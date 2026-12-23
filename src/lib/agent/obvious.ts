@@ -1,5 +1,4 @@
 // Some messages leave nothing to interpret. Code handles those steps before the model speaks, so they work every time.
-import { isYes } from "./gate";
 import { spell } from "./cards";
 import type { ToolCall } from "./types";
 
@@ -15,8 +14,8 @@ const base = (name: string) => spell(name.replace(/ \((Combo|Large|Regular|Speci
 export function acceptedDish(message: string, onScreen: Item[], inCart: Item[]): Item | undefined {
   const text = spell(message);
   // "Chaat Hub 1" is a shop, not a quantity.
-  const withoutShops = onScreen.reduce((t, i) => (i.restaurant ? t.replaceAll(spell(i.restaurant), " ") : t), text);
-  if (isYes(message) || !ACCEPT.test(message) || REFUSE.test(message) || NUMBER.test(withoutShops)) return undefined;
+  const withoutShops = [...onScreen, ...inCart].reduce((t, i) => (i.restaurant ? t.replaceAll(spell(i.restaurant), " ") : t), text);
+  if (!ACCEPT.test(message) || REFUSE.test(message) || NUMBER.test(withoutShops)) return undefined;
   const named = [...onScreen, ...inCart].filter((i) => text.includes(base(i.name)));
   if (!named.length) return undefined;
   const longest = Math.max(...named.map((i) => base(i.name).length)); // "Mysore Masala Dosa" also contains "Masala Dosa"
@@ -28,13 +27,46 @@ export function acceptedDish(message: string, onScreen: Item[], inCart: Item[]):
     ?? best.find((i) => i.restaurant && text.includes(spell(i.restaurant))) ?? best.find((i) => i.quantity) ?? best[0];
 }
 
-export function obviousCalls(message: string, onScreen: Item[], inCart: Item[]): ToolCall[] {
-  const calls: ToolCall[] = [];
-  const dish = acceptedDish(message, onScreen, inCart);
-  // "set", so agreeing twice doesn't order two.
-  if (dish) calls.push({ id: `code_add_${Date.now()}`, name: "add_to_cart", args: { dish_id: dish.dish_id, quantity: inCart.find((i) => i.dish_id === dish.dish_id)?.quantity ?? 1, mode: "set", replace_cart: true } });
-  if (PAIR.test(message) && (dish || inCart.length)) calls.push({ id: `code_pair_${Date.now()}`, name: "search_restaurants", args: { meal: "for_cart" } });
+const MORE = /\b((?:any |some |show |tell |give )?(?:me )?(?:more|other|different|another|new)\b.{0,30}\b(?:options?|choices?|dish(?:es)?|items?|suggestions?)|options? different|something (?:else|different)|anything else|what else|kuch aur|aur (?:dikhao|batao))\b/i;
+const MAIN_WITH_STAPLE = /\b(?:something|anything|food|dish|main|curry|sabzi)\b.{0,40}\b(?:with|and|saath)\b.{0,30}\b(?:roti|rotis|naan|naans|rice|chawal|paratha|chapati)\b/i;
+const add = (dish_id: string, quantity = 1): ToolCall => ({ id: `code_add_${Date.now()}`, name: "add_to_cart", args: { dish_id, quantity, mode: "set", replace_cart: true } }); // "set", so agreeing twice doesn't order two
+const search = (args: Record<string, any>): ToolCall => ({ id: `code_search_${Date.now()}`, name: "search_restaurants", args });
+
+export interface Situation {
+  message: string; onScreen: Item[]; inCart: Item[]; alreadyOffered: string[]; dishNames: string[];
+  /** Dishes found earlier in the chat, newest last. */
+  earlier: Item[];
+  /** Filters of the last ordinary search, reused when the user wants other results. */
+  lastSearch?: Record<string, any>;
+}
+
+export function obviousCalls(s: Situation): ToolCall[] {
+  const { message, inCart } = s;
+  if (MAIN_WITH_STAPLE.test(message)) {
+    const staples = message.toLowerCase().match(/\b(roti|naan|rice|chawal|paratha|chapati)/g) ?? [];
+    return [search({ meal: "full", query: [...new Set(staples)].join(" ").replace("chawal", "rice"), ...(/spicy|teekha|hot\b/i.test(message) && { min_spice: 3 }) })];
+  }
+  if (MORE.test(message) && s.lastSearch) {
+    const { exclude_dishes, meal, limit, query, ...filters } = s.lastSearch;
+    return [search({ ...filters, exclude_dishes: [...new Set([...s.alreadyOffered, ...inCart.map((i) => i.name)])], limit: 6 })];
+  }
+  const dish = acceptedDish(message, s.onScreen, inCart) ?? acceptedDish(message, [], s.earlier.toReversed());
+  const calls = dish ? [add(dish.dish_id, inCart.find((i) => i.dish_id === dish.dish_id)?.quantity)] : [];
+  // "What goes with X?" is about the cart only if X is in it.
+  const text = spell(message);
+  const aboutAnother = !dish && s.dishNames.some((n) => text.includes(base(n)) && !inCart.some((i) => base(i.name) === base(n)));
+  if (PAIR.test(message) && (dish || inCart.length) && !aboutAnother) calls.push(search({ meal: "for_cart" }));
   return calls;
+}
+
+/** "Under 300" holds for the next few messages, not only the one that says it. */
+export function statedLimit(said: string[]): number | undefined {
+  for (const text of said.slice(-3).reverse()) {
+    if (/\b(any price|price doesn'?t matter|no budget|no limit)\b/i.test(text)) return undefined;
+    const m = text.toLowerCase().replace(/[₹,]/g, "").match(/(?:under|below|less than|max|upto|up to|within)\s*(?:rs\.?|inr|rupees)?\s*(\d{2,5})(?!\s*(?:min|hour|\d))/) ?? text.match(/(\d{2,5})\s*(?:se kam|ke andar|tak)/i);
+    if (m) return Number(m[1]);
+  }
+  return undefined;
 }
 
 // Foods people often ask for. Each is checked against the real list of dishes, so nothing here claims that a food is missing.

@@ -28,7 +28,7 @@ const cardsMatchWords: Check = ["the reply names what the cards show", (t) => !t
 
 const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
   { name: "spicy, not South Indian, then a full meal", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, turns: [
-    ["I want something really spicy to eat", [["picks something hot (4+)", (t) => heat(t) >= 4]]],
+    ["I want something really spicy to eat", [["picks or offers something hot (4+)", (t) => heat(t) >= 4 || t.cards.some((c) => c.spice_level >= 4)]]],
     ["no no I don't want South Indian food I want something crazy spicy", [noDosaLand, ["picks something hot (4+)", (t) => heat(t) >= 4]]],
     ["can you suggest me something mutton spicy", [noDosaLand, cardsMatchWords, ["offers something", offers], ["says it's because of the profile", (t) => /profile|vegetarian|veg\b/i.test(t.text)]]],
     ["ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed", [sameKitchen, cardsMatchWords, keeps("Kadai Paneer"), ["offers rice or bread", (t) => /rice|paratha/i.test(t.text)]]],

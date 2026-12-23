@@ -64,7 +64,7 @@ export interface SearchInput {
   query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number;
   max_eta_minutes?: number; min_spice?: number; max_spice?: number; exclude_allergens?: string[];
   include_closed?: boolean; sort_by?: "relevance" | "price" | "rating" | "eta" | "spice"; limit?: number;
-  exclude_cuisines?: string[]; meal?: "for_cart" | "full";
+  exclude_cuisines?: string[]; exclude_dishes?: string[]; meal?: "for_cart" | "full";
 }
 
 // Words that describe the request, not the dish.
@@ -99,6 +99,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   const extra = parseAllergens(input.exclude_allergens ?? []);
   const eater = { diet: user.diet, allergens: [...user.allergens, ...extra.known] };
   const cuisine = input.cuisine?.toLowerCase().trim();
+  const seen = new Set((input.exclude_dishes ?? []).map((n) => baseName(n.trim()).toLowerCase()));
 
   type Match = ReturnType<typeof restaurantView> & { eta_minutes: number; matching_dishes: ReturnType<typeof dishView>[] };
   const found: Match[] = [];
@@ -110,7 +111,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     const dishTokens = withoutRestaurantName(tokens, r);
     // The profile is applied first and can't be switched off by any argument.
     const dishes = catalog.menus.get(r.id)!.filter((d) => {
-      if (!isSafe(d, eater)) return false;
+      if (!isSafe(d, eater) || seen.has(baseName(d.name).toLowerCase())) return false;
       if (wanted.veg_only && d.veg_type !== "veg") return false;
       if (wanted.max_price !== undefined && d.price > wanted.max_price) return false;
       if (wanted.min_spice !== undefined && d.spice_level < wanted.min_spice) return false;
@@ -138,6 +139,12 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     spice: (x: Match) => -x.matching_dishes[0].spice_level * 10 - x.rating,
   }[input.sort_by ?? "relevance"];
   found.sort((a, b) => Number(b.is_open) - Number(a.is_open) || order(a) - order(b));
+
+  // Asked for something different: list each kind of dish once, not one dish from five shops.
+  if (seen.size) {
+    for (const r of found) r.matching_dishes = r.matching_dishes.filter((d) => { const n = baseName(d.name).toLowerCase(); return !seen.has(n) && seen.add(n); });
+    found.splice(0, found.length, ...found.filter((r) => r.matching_dishes.length));
+  }
 
   let alternatives: Alternative[] = [];
   let note: string | undefined;

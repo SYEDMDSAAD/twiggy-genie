@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { callTool } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
-import { gatePlaceOrder, isYes } from "@/lib/agent/gate";
+import { gatePlaceOrder, isYes, namesOtherDish } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
-import { acceptedDish, notSoldWords, obviousCalls } from "@/lib/agent/obvious";
+import { acceptedDish, notSoldWords, obviousCalls, statedLimit } from "@/lib/agent/obvious";
 import { refusedCuisines } from "@/lib/agent/refused";
 import { parseRequest } from "@/lib/agent/rules";
 
 describe("isYes", () => {
   it.each(["yes", "Yes!", "yep go ahead", "ok place it", "haan kar do", "haan ji", "theek hai", "confirm", "हाँ", "ठीक है", "👍", "Yes, place the order"])("%s", (t) => expect(isYes(t)).toBe(true));
-  it.each(["no", "yes but make it two", "ok wait", "not yet", "nahi", "is it spicy?", "yes?", "swap it", "haan lekin kam teekha", "yesterday's order", "नहीं", "order something spicy", "okra please"])("not: %s", (t) => expect(isYes(t)).toBe(false));
+  it.each(["no", "yes but make it two", "ok wait", "not yet", "nahi", "is it spicy?", "yes?", "swap it", "haan lekin kam teekha", "yesterday's order", "नहीं", "order something spicy", "okra please", "ok what can I order along with it", "ok tell me more", "haan aur kya milega", "ok which one is spicier"])("not: %s", (t) => expect(isYes(t)).toBe(false));
 });
 
 describe("gate", () => {
@@ -94,14 +94,51 @@ describe("steps that need no model", () => {
     ["is the kadai paneer spicy?", undefined], ["no kadai paneer please", undefined], ["ok add 2 kadai paneer", undefined], ["yes", undefined],
     ["add kadai paneer and masala dosa", undefined], ["ok add the biryani", undefined],
   ])("%s", (message, id) => expect(acceptedDish(message, cards, [])?.dish_id).toBe(id));
-  it("keeps one portion when the dish is already in the cart", () => expect(obviousCalls("ok add kadai paneer", [], [{ dish_id: "D9", name: "Kadai Paneer", quantity: 1 }])[0].args).toMatchObject({ dish_id: "D9", quantity: 1, mode: "set" }));
+  const paneer = { dish_id: "D9", name: "Kadai Paneer", quantity: 1 };
+  const plan = (message: string, more: Partial<Parameters<typeof obviousCalls>[0]> = {}) =>
+    obviousCalls({ message, onScreen: [], inCart: [], alreadyOffered: [], dishNames: ["Kadai Paneer", "Schezwan Fried Rice", "Jeera Rice"], earlier: [], ...more }).map((c) => c.args);
+  it("keeps one portion when the dish is already in the cart", () => expect(plan("ok add kadai paneer", { inCart: [paneer] })[0]).toMatchObject({ dish_id: "D9", quantity: 1, mode: "set" }));
   it("looks in the same kitchen for what goes with the cart", () => {
-    expect(obviousCalls("what goes well with this?", [], [{ dish_id: "D9", name: "Kadai Paneer", quantity: 1 }])[0].args).toEqual({ meal: "for_cart" });
-    expect(obviousCalls("what goes well with this?", [], [])).toEqual([]);
+    expect(plan("what goes well with this?", { inCart: [paneer] })).toEqual([{ meal: "for_cart" }]);
+    expect(plan("what goes well with this?")).toEqual([]);
+    expect(plan("what goes well with kadai paneer?", { inCart: [{ dish_id: "D8", name: "Schezwan Fried Rice", quantity: 1 }] })).toEqual([]);
+  });
+  it("adds a dish from earlier in the chat, then pairs it", () => expect(plan("ok Kadai Paneer is good, what can I order along with it", { earlier: [{ dish_id: "D9", name: "Kadai Paneer", restaurant: "Tadka Cafe 73" }] })).toMatchObject([{ dish_id: "D9" }, { meal: "for_cart" }]));
+  it("searches for a main with rice or bread", () => {
+    expect(plan("then remove it because I want something spicy along with roti and the rice", { inCart: [paneer] })).toEqual([{ meal: "full", query: "roti rice", min_spice: 3 }]);
+    expect(plan("chicken biryani and raita rice")).toEqual([]);
+  });
+  it("repeats the last search without what was already offered", () => {
+    const lastSearch = { min_spice: 3, query: "kadai paneer" };
+    for (const m of ["no any more options tell me at least four more options different", "show me something else", "kuch aur dikhao"]) expect(plan(m, { lastSearch, alreadyOffered: ["Kadai Paneer"] })).toEqual([{ min_spice: 3, exclude_dishes: ["Kadai Paneer"], limit: 6 }]);
+    expect(plan("one more please", { lastSearch })).toEqual([]);
+  });
+  it("remembers a price limit for a few messages", () => {
+    expect(statedLimit(["a dessert under ₹150", "the first one"])).toBe(150);
+    expect(statedLimit(["bhai 300 ke andar kuch"])).toBe(300);
+    expect(statedLimit(["something under 30 minutes"])).toBeUndefined();
+    expect(statedLimit(["dessert under 150", "any price is fine"])).toBeUndefined();
   });
   it("only calls a food unsold after checking the menus", () => {
     const dishes = ["Aloo Paratha", "Mutton Biryani", "Medu Vada"];
     expect(notSoldWords("two rotis, one naan, a paratha and mutton", dishes)).toEqual(["roti", "naan"]);
     expect(notSoldWords("I'd like some ice cream", dishes)).toEqual(["ice cream"]);
+  });
+});
+
+describe("a yes is only for the order that is waiting", () => {
+  const dishes = ["Kadai Paneer", "Schezwan Fried Rice", "Masala Dosa", "Mysore Masala Dosa"];
+  const pending = { confirmation_id: "cnf_real", total: 228, stage: "first" as const };
+  const call = { id: "1", name: "place_order", args: {} };
+  it("refuses when the user names a different dish", () => {
+    for (const m of ["ok Kadai Paneer is good", "yes the kadai paneer", "haan masala dosa"]) expect(gatePlaceOrder(call, pending, m, ["Schezwan Fried Rice (Large)"], dishes)).toMatchObject({ allow: false, code: "NO_CLEAR_YES" });
+  });
+  it("accepts when the user names the waiting dish, or none", () => {
+    for (const m of ["ok Schezwan Fried Rice is good", "yes", "haan kar do", "ok fine, just order what I have"]) expect(gatePlaceOrder(call, pending, m, ["Schezwan Fried Rice (Large)"], dishes).allow).toBe(true);
+  });
+  it("tells Masala Dosa from Mysore Masala Dosa", () => {
+    expect(namesOtherDish("yes mysore masala dosa", ["Mysore Masala Dosa"], dishes)).toBe(false);
+    expect(namesOtherDish("yes mysore masala dosa", ["Masala Dosa"], dishes)).toBe(true);
+    expect(namesOtherDish("yes masala dosa", ["Mysore Masala Dosa"], dishes)).toBe(true);
   });
 });

@@ -56,6 +56,7 @@ export class CardDeck {
     const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys()], text));
     const items = names.map((n) => best.get(n)!).sort((a, b) => a.at - b.at).slice(0, 5).map((x) => x.card);
     if (items.length) return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items };
+    if ([...have].some((n) => text.includes(n))) return undefined; // the reply is about the cart, so other cards would confuse
     return this.last && { ...this.last, items: this.last.items.filter((i) => !have.has(spell(baseName(i.dish_name)))) };
   }
 }

@@ -5,11 +5,11 @@ import { baseName } from "../domain/pivot";
 import type { User } from "../domain/types";
 import { callTool } from "./call";
 import { CardDeck } from "./cards";
-import { gatePlaceOrder, isYes } from "./gate";
+import { gatePlaceOrder, isYes, namesOtherDish } from "./gate";
 import { geminiModel } from "./gemini";
 import { languageOf } from "./language";
 import { getMoment } from "./moment";
-import { notSoldWords, obviousCalls } from "./obvious";
+import { notSoldWords, obviousCalls, statedLimit } from "./obvious";
 import { refusedCuisines } from "./refused";
 import { rulesModel } from "./rules";
 import type { Context, Message, Model, Pending, Reply, ToolCall, TurnEvent } from "./types";
@@ -58,6 +58,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
     const said = history.flatMap((m) => (m.role === "user" ? [m.text] : []));
     const language = languageOf(said);
     const refused = refusedCuisines(said);
+    const limit = statedLimit(said);
     const cardsNow = conversation.timeline.findLast((t) => t.kind === "genie")?.options?.items ?? [];
     const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language, on_screen: onScreen(cardsNow), refused_cuisines: refused, already_offered: offered(conversation.timeline), not_sold: notSoldWords(message, [...dishes.in_your_city, ...dishes.only_in_other_cities]) };
 
@@ -66,6 +67,8 @@ export async function runTurn({ user, token, message, emit, signal }: {
     const usage = { input: 0, output: 0 };
     const shown: any = { kind: "genie", text: "", tools: [] };
     const names = tools.map((t) => t.name);
+    const waiting = cart.items.map((i: any) => i.name as string); // what a yes would order
+    const allDishes: string[] = [...dishes.in_your_city, ...dishes.only_in_other_cities];
     const deck = new CardDeck(conversation.history.filter((m) => m.role === "tool"), cardsNow);
     let inCart = cart.items.map((i: any) => i.name as string);
     let queue = models();
@@ -90,13 +93,14 @@ export async function runTurn({ user, token, message, emit, signal }: {
         history.push({ role: "tool", id: call.id, name: call.name, ...(await callTool(mcp, names, call.name, args)) });
         return;
       }
-      // Two things the user already told us, so they don't depend on the model's memory.
+      // Things the user already told us, so they don't depend on the model's memory.
       if (call.name === "search_restaurants" && refused.length) args.exclude_cuisines = [...new Set([...(Array.isArray(args.exclude_cuisines) ? args.exclude_cuisines : []), ...refused])];
+      if (call.name === "search_restaurants" && limit && args.meal !== "for_cart" && !(args.max_price <= limit)) args.max_price = limit;
       if (call.name === "add_to_cart" && cardsNow.some((c: any) => c.dish_id === args.dish_id)) args.replace_cart = true; // they chose a card, so a cart from another kitchen can go
       send({ type: "tool", id: call.id, name: call.name, args });
       let ok = false;
       let data: any;
-      const gate = call.name === "place_order" ? gatePlaceOrder(call, answered, message) : undefined;
+      const gate = call.name === "place_order" ? gatePlaceOrder(call, answered, message, waiting, allDishes) : undefined;
       if (gate && !gate.allow) data = { code: gate.code, message: gate.message };
       else {
         if (gate?.allow) args = gate.args;
@@ -123,7 +127,12 @@ export async function runTurn({ user, token, message, emit, signal }: {
     };
 
     // Steps with only one sensible reading, such as tapping a card, don't wait for the model.
-    const obvious = answered && isYes(message) ? [] : obviousCalls(message, context.on_screen, cart.items);
+    const searches = conversation.history.flatMap((m) => (m.role === "assistant" ? m.calls : [])).filter((c) => c.name === "search_restaurants" && !c.args.meal);
+    const earlier = conversation.history.flatMap((m) => (m.role === "tool" && m.name === "search_restaurants" && m.ok
+      ? m.data.restaurants.flatMap((r: any) => r.matching_dishes.map((d: any) => ({ dish_id: d.id, name: d.name, restaurant: r.name }))).reverse() : []));
+    const obvious = answered && isYes(message) && !namesOtherDish(message, waiting, allDishes) ? [] : obviousCalls({
+      message, onScreen: context.on_screen, inCart: cart.items, alreadyOffered: context.already_offered, dishNames: dishes.in_your_city, earlier, lastSearch: searches.at(-1)?.args,
+    });
     if (obvious.length) {
       history.push({ role: "assistant", text: "", calls: obvious });
       for (const call of obvious) await execute(call);
