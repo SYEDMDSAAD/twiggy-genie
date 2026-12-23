@@ -309,6 +309,8 @@ describe("languageOf", () => {
     [["bhai 300 ke andar kuch veg biryani dhundo"], "Hinglish"],
     [["kuch teekha chahiye", "2"], "Hinglish"],
     [["kadai paneer mangwa do"], "Hinglish"],
+    [["show me a dosa", "isse sasta?"], "Hinglish"],
+    [["thanda meetha"], "Hinglish"],
     [["मुझे कुछ तीखा चाहिए"], "Hindi in Devanagari"],
     [["kuch teekha chahiye", "show me the cart please"], "English"],
   ])("%j", (messages, expected) => expect(languageOf(messages).startsWith(expected)).toBe(true));
