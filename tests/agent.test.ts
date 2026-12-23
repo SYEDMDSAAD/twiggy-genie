@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { gatePlaceOrder, isYes } from "@/lib/agent/gate";
+import { languageOf } from "@/lib/agent/language";
 import { parseRequest } from "@/lib/agent/rules";
 
 describe("isYes", () => {
@@ -29,4 +30,12 @@ describe("model order", () => {
     expect(models().map((m) => m.name)).toEqual(["a", "b", "c", "a", "rules"]);
     vi.unstubAllEnvs();
   });
+});
+
+describe("languageOf", () => {
+  it.each([
+    [["get me a light jain lunch"], "English"], [["chicken biryani for two"], "English"], [["yes"], "English"],
+    [["bhai 300 ke andar kuch veg biryani dhundo"], "Hinglish"], [["kuch teekha chahiye", "2"], "Hinglish"],
+    [["मुझे कुछ तीखा चाहिए"], "Hindi in Devanagari"], [["kuch teekha chahiye", "show me the cart please"], "English"],
+  ])("%j", (messages, expected) => expect(languageOf(messages).startsWith(expected)).toBe(true));
 });

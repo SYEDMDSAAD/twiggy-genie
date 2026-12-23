@@ -1,0 +1,16 @@
+export type Language = "English" | "Hinglish (Hindi in Latin letters)" | "Hindi in Devanagari script";
+
+// Words that are common in Hinglish and aren't English words or dish names.
+const HINGLISH = /\b(hai|hain|haan|nahi|nahin|kuch|kya|karo|kardo|kar do|kar dein|karein|chahiye|mujhe|mera|mere|meri|aap|aapka|aapke|bhai|yaar|wala|wali|wale|andar|teekha|theek|thoda|zyada|accha|acha|jaldi|bhookh|khana|dikhao|batao|mangwao|manga|gaya|liye|aur|dhundo|abhi|kitna|kitne|mein)\b/gi;
+
+export const hinglishWords = (text: string) => text.match(HINGLISH)?.length ?? 0;
+
+/** The model kept answering English messages in Hinglish, so code picks the language. Short replies like "2" keep the earlier one. */
+export function languageOf(messages: string[]): Language {
+  for (const text of [...messages].reverse()) {
+    if (/\p{Script=Devanagari}/u.test(text)) return "Hindi in Devanagari script";
+    if (hinglishWords(text)) return "Hinglish (Hindi in Latin letters)";
+    if ((text.match(/[a-z]{2,}/gi)?.length ?? 0) >= 2) return "English";
+  }
+  return "English";
+}

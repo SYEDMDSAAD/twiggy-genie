@@ -1,3 +1,5 @@
+import type { Language } from "./language";
+
 export interface ToolCall { id: string; name: string; args: Record<string, any> }
 export interface Usage { input: number; output: number }
 
@@ -14,6 +16,7 @@ export interface Context {
   cart: { restaurant: { id: string; name: string } | null; items: { dish_id: string; name: string; quantity: number; price: number; spice_level: number }[]; total: number };
   moment: { time: string; part_of_day: string; weather: string | null };
   pending: Pending | null;
+  language: Language;
 }
 
 /** A preview the user has seen and not yet answered. */

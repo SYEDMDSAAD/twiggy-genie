@@ -4,6 +4,7 @@ import { pool, row } from "../db";
 import type { User } from "../domain/types";
 import { gatePlaceOrder } from "./gate";
 import { geminiModel } from "./gemini";
+import { languageOf } from "./language";
 import { getMoment } from "./moment";
 import { rulesModel } from "./rules";
 import type { Context, Message, Model, Pending, Reply, TurnEvent } from "./types";
@@ -48,8 +49,9 @@ export async function runTurn({ user, token, message, emit, signal }: {
     const [{ tools }, profile, { usual }, cart, moment] = await Promise.all([
       mcp.listTools(), read("twiggy://me/profile"), read("twiggy://me/usual"), read("twiggy://me/cart"), getMoment(user.city),
     ]);
-    const context: Context = { profile, usual, cart, moment, pending: conversation.pending };
     const history: Message[] = [...conversation.history, { role: "user", text: message }];
+    const language = languageOf(history.flatMap((m) => (m.role === "user" ? [m.text] : [])));
+    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language };
 
     const answered = conversation.pending;       // the preview this message may be replying to
     let pending: Pending | null = answered;      // what will be waiting when the turn ends

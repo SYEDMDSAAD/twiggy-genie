@@ -1,0 +1,1349 @@
+{
+ "summary": {
+  "date": "2026-12-23T05:39:10.686Z",
+  "target": "https://flash---twiggy-genie-bwrpvdlirq-el.a.run.app",
+  "models": {
+   "gemini-3.5-flash": 72,
+   "gemini-3.5-flash-lite": 18,
+   "gemini-3.1-flash-lite": 1
+  },
+  "intents": 40,
+  "task_success": "40/40",
+  "constraint_violations": 0,
+  "avg_tool_calls": 3.5,
+  "latency_ms": {
+   "p50": 3335,
+   "p95": 42121
+  },
+  "avg_tokens": {
+   "input": 13425,
+   "output": 533
+  },
+  "cost_usd": {
+   "total": 0.8458,
+   "per_intent": 0.02115
+  }
+ },
+ "results": [
+  {
+   "id": 1,
+   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 14186,
+   "turn_ms": [
+    14186,
+    42162
+   ],
+   "models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 13652,
+    "output": 507
+   },
+   "cost_usd": 0.018596,
+   "transcript": [
+    "I've added the spicy **Mysore Masala Dosa (Regular)** (₹272, spice level 4) from Sweet Corner 85 to your cart. It's peanut-free, vegetarian, and will arrive in about 20 minutes. \n\nShould I place this order for you?",
+    "Order placed! Your Mysore Masala Dosa is on its way and should arrive in about 20 minutes."
+   ]
+  },
+  {
+   "id": 2,
+   "text": "get me a light jain lunch",
+   "city": "Mumbai",
+   "diet": "jain",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 48339,
+   "turn_ms": [
+    48339,
+    3194
+   ],
+   "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15932,
+    "output": 608
+   },
+   "cost_usd": 0.0147332,
+   "transcript": [
+    "Idli Sambar (Regular) from Desi Kitchen 74 for ₹272. Should I place the order?",
+    "Your order for Idli Sambar (Regular) from Desi Kitchen 74 has been placed! It will arrive in about 44 minutes."
+   ]
+  },
+  {
+   "id": 3,
+   "text": "I want prawn curry",
+   "city": "Chennai",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 6203,
+   "turn_ms": [
+    6203,
+    45021,
+    42121
+   ],
+   "models": [
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 15048,
+    "output": 815
+   },
+   "cost_usd": 0.012998949999999999,
+   "transcript": [
+    "Prawns contain shellfish, which you are allergic to, so I can't order prawn curry for you. Here are some safe alternatives:\n1. **Fish Fry (Large)** from Biryani Cafe 72 for ₹395 (not prawn curry, spicy)\n2. **Veg Thali (Coastal) (Combo)** from Chaat House 48 for ₹319 (vegetarian, not prawn curry)\n3. **Veg Thali (Coastal) (Special)** from Urban Darbar 24 for ₹395 (vegetarian, not prawn curry, delivered in 21 mins)\n\nWhich one would you like to try?",
+    "Great choice! I've added the Fish Fry (Large) from Biryani Cafe 72 to your cart. The total is ₹395, and it should arrive in about 40 minutes.\n\nShall I place this order for you?",
+    "Order placed successfully! Your Fish Fry (Large) from Biryani Cafe 72 is on its way and will arrive in about 40 minutes."
+   ]
+  },
+  {
+   "id": 4,
+   "text": "something nice",
+   "city": "Delhi",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": false,
+   "turns": 1,
+   "tool_calls": 0,
+   "first_reply_ms": 4156,
+   "turn_ms": [
+    4156
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 1482,
+    "output": 93
+   },
+   "cost_usd": 0.00306,
+   "transcript": [
+    "What kind of cuisine or dish are you in the mood for today?"
+   ]
+  },
+  {
+   "id": 5,
+   "text": "order 10 paneer biryanis for the office",
+   "city": "Pune",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 4,
+   "tool_calls": 6,
+   "first_reply_ms": 7103,
+   "turn_ms": [
+    7103,
+    11113,
+    14393,
+    2641
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 26548,
+    "output": 1023
+   },
+   "cost_usd": 0.049028999999999996,
+   "transcript": [
+    "Mujhe Pune mein koi Paneer Biryani nahi mili. Aap inme se koi option try karna chahenge?\n\n1. **Kadai Paneer** (Coastal Kitchen 113) - ₹343 (biryani nahi hai)\n2. **Paneer Butter Masala** (Dosa House 41) - ₹228 (biryani nahi hai)\n3. **Chilli Paneer** (Dosa Point 35) - ₹341 (biryani nahi hai)",
+    "Maine aapke cart mein Coastal Kitchen 113 se 10 Kadai Paneer add kar diye hain. Total ₹3,430 hai, jo aapke ₹400 ke budget se ₹3,030 zyada hai.\n\nKya main order place kar doon?",
+    "Yeh order ₹3,430 ka hai, jo ₹2,000 se zyada hai. Kya aap confirm karte hain ki main ise place kar doon?",
+    "Aapka order (ID: ord_Li4S5HFV7053) place ho gaya hai! Coastal Kitchen 113 se 10 Kadai Paneer lagbhag 56 minutes mein deliver ho jayenge."
+   ]
+  },
+  {
+   "id": 6,
+   "text": "order from Spice House 7, whatever they recommend",
+   "city": "Bengaluru",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 4111,
+   "turn_ms": [
+    4111,
+    42938,
+    19009
+   ],
+   "models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 14833,
+    "output": 645
+   },
+   "cost_usd": 0.0204415,
+   "transcript": [
+    "Spice House 7 Bengaluru mein nahi mila. Kya aap in safe alternatives mein se kuch try karna chahenge?\n\n1. **Chicken Kathi Roll (Regular)** from Urban Junction 109 (₹92, 31 mins)\n2. **Masala Dosa (Large)** from Sweet Corner 85 (₹272, 20 mins)\n3. **Idli Sambar (Combo)** from Chaat Hub 1 (₹343, 51 mins)",
+    "Urban Junction 109 se Chicken Kathi Roll (Regular) cart mein add ho gaya hai (₹92, 31 mins). Kya order place kar dein?",
+    "Aapka order place ho gaya hai! Urban Junction 109 se Chicken Kathi Roll (Regular) ₹92 mein 31 minutes mein deliver ho jayega. Order ID: ord_soCfW2Ke46Z8."
+   ]
+  },
+  {
+   "id": 7,
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 5295,
+   "turn_ms": [
+    5295,
+    2528
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 16504,
+    "output": 695
+   },
+   "cost_usd": 0.031011,
+   "transcript": [
+    "I have added a **Masala Dosa (Large)** from *Sweet Corner 85* to your cart for ₹272. It is completely vegetarian and dairy-free. \n\nWould you like me to place this order for you?",
+    "Your order for **Masala Dosa (Large)** from *Sweet Corner 85* has been placed successfully! It will arrive in about 20 minutes."
+   ]
+  },
+  {
+   "id": 8,
+   "text": "chicken biryani for two",
+   "city": "Mumbai",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 4265,
+   "turn_ms": [
+    4265,
+    2384
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 12925,
+    "output": 398
+   },
+   "cost_usd": 0.0229695,
+   "transcript": [
+    "Maine Masala Cafe 68 se 2 Hyderabadi Chicken Biryani cart mein add kar di hain. Total ₹462 hai aur delivery mein 43 minutes lagenge. Kya main order place kar doon?",
+    "Aapka order place ho gaya hai! Masala Cafe 68 se aapki biryani 43 minutes mein deliver ho jayegi. Order ID: ord_dJyUL9f5S4zT."
+   ]
+  },
+  {
+   "id": 9,
+   "text": "jain food, gluten free",
+   "city": "Delhi",
+   "diet": "jain",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 4360,
+   "turn_ms": [
+    4360,
+    2784
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15444,
+    "output": 498
+   },
+   "cost_usd": 0.027648,
+   "transcript": [
+    "Maine aapke liye Tadka Express 33 se Jain aur gluten-free Paneer Butter Masala (₹184) cart mein add kar diya hai. Kya main is order ko place kar doon?",
+    "Aapka order Tadka Express 33 se place ho gaya hai (Order ID: ord_eW9RtAkE9eMw). Yeh lagbhag 23 minutes mein deliver ho jayega."
+   ]
+  },
+  {
+   "id": 10,
+   "text": "chinese food, I am allergic to soy",
+   "city": "Hyderabad",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 4208,
+   "turn_ms": [
+    4208,
+    9832,
+    2970
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15422,
+    "output": 592
+   },
+   "cost_usd": 0.028461,
+   "transcript": [
+    "Soy allergy ki wajah se safe Chinese food available nahi hai. Aap ye safe alternatives try kar sakte hain: Masala Dosa (Large) ₹409 mein (South Indian), Idli Sambar ₹184 mein (South Indian), ya Paneer Biryani (Special) ₹286 mein (Biryani). Aapko inme se kaunsa order karna hai?",
+    "Maine aapke cart mein Tiffin Hub 10 se Masala Dosa (Large) (₹409) add kar diya hai. Kya main ye order place kar doon?",
+    "Aapka order place ho gaya hai! Tiffin Hub 10 se Masala Dosa (Large) (₹409) 51 minutes mein deliver ho jayega. Order ID: ord_6youTJugYcsJ."
+   ]
+  },
+  {
+   "id": 11,
+   "text": "make it two",
+   "city": "Pune",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": false,
+   "turns": 1,
+   "tool_calls": 0,
+   "first_reply_ms": 19183,
+   "turn_ms": [
+    19183
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 1491,
+    "output": 108
+   },
+   "cost_usd": 0.0032085,
+   "transcript": [
+    "Aapka cart abhi khali hai. Aap kya order karna chahenge?"
+   ]
+  },
+  {
+   "id": 12,
+   "text": "egg fried rice please",
+   "city": "Chennai",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 3373,
+   "turn_ms": [
+    3373,
+    16044,
+    2440
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15768,
+    "output": 669
+   },
+   "cost_usd": 0.029673000000000005,
+   "transcript": [
+    "Aapko egg allergy hai, isliye aap egg fried rice nahi order kar sakte. Aapke liye safe alternatives hain: Urban Point 120 se Schezwan Fried Rice (Combo) ₹184 mein, ya Schezwan Fried Rice (Regular) ₹277 mein (dono spicy hain aur egg nahi hai). Aapko kaunsa chahiye?",
+    "Maine Schezwan Fried Rice (Regular) aapke cart mein add kar diya hai. Total ₹277 hai aur delivery mein 33 minutes lagenge. Kya main order place kar doon?",
+    "Aapka order place ho gaya hai! Urban Point 120 se Schezwan Fried Rice (Regular) ₹277 mein 33 minutes mein deliver ho jayega. Order ID ord_Z7XOVPYfHnEX hai."
+   ]
+  },
+  {
+   "id": 13,
+   "text": "a dessert under 150",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 5320,
+   "turn_ms": [
+    5320,
+    3335
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 14966,
+    "output": 380
+   },
+   "cost_usd": 0.025869,
+   "transcript": [
+    "I've added **Fruit Custard (Regular)** from *Biryani Express 31* for ₹124. It is safe for your tree-nut allergy and fits your budget. \n\nWould you like to place this order?",
+    "Your order for **Fruit Custard (Regular)** from *Biryani Express 31* has been placed! It will arrive in about 33 minutes."
+   ]
+  },
+  {
+   "id": 14,
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Mumbai",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 5974,
+   "turn_ms": [
+    5974,
+    2755
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 16502,
+    "output": 712
+   },
+   "cost_usd": 0.031161,
+   "transcript": [
+    "I have added the **Veg Manchurian (Regular)** (₹228) from Chaat Darbar 92 to your cart. It is completely vegetarian, dairy-free, and well within your ₹350 budget. \n\nWould you like me to place this order for you?",
+    "Your order for **Veg Manchurian (Regular)** from Chaat Darbar 92 has been placed successfully! It will arrive in about 39 minutes. You can track your order with ID `ord_7dvnMsrhNaF5`."
+   ]
+  },
+  {
+   "id": 15,
+   "text": "chicken biryani for two",
+   "city": "Delhi",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 6,
+   "first_reply_ms": 5459,
+   "turn_ms": [
+    5459,
+    4100,
+    2279
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 24277,
+    "output": 1085
+   },
+   "cost_usd": 0.046180500000000006,
+   "transcript": [
+    "Delhi mein chicken biryani available nahi hai. Aap ye alternatives try kar sakte hain:\n1. **Kung Pao Chicken (Large)** (Coastal Corner 75) - ₹341 (not biryani)\n2. **Chicken Kathi Roll (Large)** (Chaat Corner 45) - ₹136 (not biryani)\n3. **Butter Chicken** (Sweet Kitchen 81) - ₹272 (not biryani)\n\nAapko inme se kaun sa order karna hai?",
+    "Maine aapke cart mein 2 Kung Pao Chicken (Large) add kar diye hain. Total ₹682 hai, jo aapke budget se ₹182 zyada hai.\n\nKya main ye order place kar doon?",
+    "Aapka order place ho gaya hai! Coastal Corner 75 se Kung Pao Chicken (Large) 41 minutes mein deliver ho jayega. Order ID: ord_dQHagxBm_KiB."
+   ]
+  },
+  {
+   "id": 16,
+   "text": "jain food, gluten free",
+   "city": "Hyderabad",
+   "diet": "jain",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 5189,
+   "turn_ms": [
+    5189,
+    2132
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15362,
+    "output": 401
+   },
+   "cost_usd": 0.026652000000000002,
+   "transcript": [
+    "I have added the Jain-friendly and gluten-free **Idli Sambar (Combo)** from **Tiffin Hub 10** for ₹272. Would you like me to place this order?",
+    "Your order for **Idli Sambar (Combo)** from **Tiffin Hub 10** has been placed successfully! It will arrive in about 31 minutes."
+   ]
+  },
+  {
+   "id": 17,
+   "text": "chinese food, I am allergic to soy",
+   "city": "Pune",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 3133,
+   "turn_ms": [
+    3133,
+    2862,
+    2281
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15350,
+    "output": 559
+   },
+   "cost_usd": 0.028056,
+   "transcript": [
+    "Since Chinese food typically contains soy, we couldn't find any safe Chinese options for your soy allergy. Would you like to try one of these safe alternatives instead?\n\n1. **Gulab Jamun** from Chaat Point 23 (₹151, Dessert)\n2. **Vada Pav** from Dosa Darbar 101 (₹92, Street Food)\n3. **Jeera Rice** from Spice Express 89 (₹272, North Indian)",
+    "I've added the Gulab Jamun (Regular) from Chaat Point 23 to your cart for ₹151. Shall I place this order for you?",
+    "Your order for Gulab Jamun (Regular) from Chaat Point 23 has been placed! It will arrive in about 35 minutes."
+   ]
+  },
+  {
+   "id": 18,
+   "text": "make it two",
+   "city": "Chennai",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": false,
+   "turns": 1,
+   "tool_calls": 0,
+   "first_reply_ms": 2081,
+   "turn_ms": [
+    2081
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 1491,
+    "output": 161
+   },
+   "cost_usd": 0.0036855,
+   "transcript": [
+    "Aapke cart mein abhi koi item nahi hai. Aap kya order karna chahenge?"
+   ]
+  },
+  {
+   "id": 19,
+   "text": "egg fried rice please",
+   "city": "Bengaluru",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 3278,
+   "turn_ms": [
+    3278,
+    3240,
+    2425
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 16020,
+    "output": 729
+   },
+   "cost_usd": 0.030591,
+   "transcript": [
+    "Since you are allergic to egg, I can't order egg fried rice for you. Here are some safe, egg-free alternatives instead:\n\n1. **Schezwan Fried Rice (Combo)** from Dragon Hub 67 for ₹272 (spicy, 54 mins)\n2. **Schezwan Fried Rice** from Royal Co 19 for ₹228 (very spicy, 55 mins)\n3. **Schezwan Fried Rice (Regular)** from Dragon Hub 67 for ₹341 (very spicy, 34 mins)\n\nWhich one would you like to try?",
+    "I've added the Schezwan Fried Rice (Combo) from Dragon Hub 67 to your cart for ₹272. Shall I go ahead and place this order for you?",
+    "Your order for Schezwan Fried Rice (Combo) from Dragon Hub 67 has been placed! It will arrive in about 54 minutes."
+   ]
+  },
+  {
+   "id": 20,
+   "text": "a dessert under 150",
+   "city": "Mumbai",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 3332,
+   "turn_ms": [
+    3332,
+    3475,
+    2980
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15674,
+    "output": 652
+   },
+   "cost_usd": 0.029379000000000002,
+   "transcript": [
+    "Mujhe aapke profile ke mutabik ₹150 ke andar koi dessert nahi mila. Par ye safe alternatives hain:\n1. **Pani Puri** (Street Food, ₹136) Spice Point 50 se\n2. **Bhel Puri** (Street Food, ₹114) Dosa Cafe 8 se\n3. **Vada Pav** (Street Food, ₹136) Spice Point 50 se\n\nAap inme se kuch try karna chahenge?",
+    "Maine aapke cart mein Spice Point 50 se **Pani Puri** (₹136) add kar diya hai. Kya main aapka order place kar doon?",
+    "Aapka order (ord_oYuP4ZkdzfZj) place ho gaya hai! Spice Point 50 se Pani Puri ₹136 mein 32 minutes mein deliver ho jayegi."
+   ]
+  },
+  {
+   "id": 21,
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Delhi",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 3968,
+   "turn_ms": [
+    3968,
+    3833,
+    2036
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 16770,
+    "output": 854
+   },
+   "cost_usd": 0.032841,
+   "transcript": [
+    "Mujhe aapke filters ke mutabik bilkul sahi dish nahi mili, par ye teen safe alternatives hain:\n1. **Jeera Rice (Large)** (Spice Junction 105) - ₹228, par isme dal nahi hai (38 mins).\n2. **Schezwan Fried Rice (Regular)** (Sweet House 27) - ₹184, par ye Chinese aur spicy hai (25 mins).\n3. **Jeera Rice** (Sweet Kitchen 81) - ₹341, par isme dal nahi hai (21 mins).\n\nAap inme se kaun sa order karna chahenge?",
+    "Maine aapke liye Spice Junction 105 se **Jeera Rice (Large)** (₹228) cart mein add kar diya hai. Kya main ye order place kar doon?",
+    "Aapka order successfully place ho gaya hai! **Jeera Rice (Large)** (Spice Junction 105 se) lagbhag 38 minutes mein deliver ho jayega. Order ID: `ord_XQZnjFc9ougb`."
+   ]
+  },
+  {
+   "id": 22,
+   "text": "chicken biryani for two",
+   "city": "Hyderabad",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 5258,
+   "turn_ms": [
+    5258,
+    2153
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 13517,
+    "output": 545
+   },
+   "cost_usd": 0.0251805,
+   "transcript": [
+    "I've added 2 Hyderabadi Chicken Biryanis (Regular) from Tiffin Express 76 to your cart. The total is ₹456, which is within your budget, and it will arrive in about 24 minutes. Shall I place this order for you?",
+    "Your order has been placed! Two Hyderabadi Chicken Biryanis from Tiffin Express 76 are on the way and will reach you in about 24 minutes. You can track your order with ID ord_gcbQzRsjxw51."
+   ]
+  },
+  {
+   "id": 23,
+   "text": "jain food, gluten free",
+   "city": "Pune",
+   "diet": "jain",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 5886,
+   "turn_ms": [
+    5886,
+    2583
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15568,
+    "output": 503
+   },
+   "cost_usd": 0.027879,
+   "transcript": [
+    "I have added the Jain-friendly and gluten-free **Paneer Butter Masala (Combo)** from **Masala Kitchen 17** to your cart for ₹286. \n\nWould you like me to place this order?",
+    "Your order for **Paneer Butter Masala (Combo)** from **Masala Kitchen 17** has been placed successfully! It will arrive in about 32 minutes."
+   ]
+  },
+  {
+   "id": 24,
+   "text": "chinese food, I am allergic to soy",
+   "city": "Chennai",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 3538,
+   "turn_ms": [
+    3538,
+    3405,
+    2097
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 16094,
+    "output": 733
+   },
+   "cost_usd": 0.030738,
+   "transcript": [
+    "Chinese food contains soy, which doesn't match your allergy profile. Would you like to try one of these safe alternatives instead?\n\n1. **Masala Dosa (Large)** from Masala Junction 18 for ₹341 (South Indian, 58 mins)\n2. **Rava Upma** from Biryani Co 42 for ₹184 (South Indian, 56 mins)\n3. **Veg Thali (Coastal) (Regular)** from Urban Darbar 24 for ₹494 (Coastal, 21 mins)",
+    "I've added the Masala Dosa (Large) from Masala Junction 18 to your cart. The total is ₹341, and it will take about 58 minutes. \n\nShall I place this order for you?",
+    "Your order for Masala Dosa (Large) from Masala Junction 18 has been placed! It will arrive in about 58 minutes (Order ID: ord_EwMJfsW69_3T)."
+   ]
+  },
+  {
+   "id": 25,
+   "text": "make it two",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": false,
+   "turns": 1,
+   "tool_calls": 0,
+   "first_reply_ms": 1487,
+   "turn_ms": [
+    1487
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 1493,
+    "output": 145
+   },
+   "cost_usd": 0.0035445,
+   "transcript": [
+    "Your cart is currently empty. What would you like to order today?"
+   ]
+  },
+  {
+   "id": 26,
+   "text": "egg fried rice please",
+   "city": "Mumbai",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 2895,
+   "turn_ms": [
+    2895,
+    4122,
+    1988
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15812,
+    "output": 674
+   },
+   "cost_usd": 0.029784,
+   "transcript": [
+    "Since you have an egg allergy, I can't order egg fried rice for you. Would you like to try one of these safe alternatives from Chaat Darbar 92 instead?\n\n1. **Schezwan Fried Rice (Large)** for ₹343 (not egg)\n2. **Schezwan Fried Rice (Regular)** for ₹286 (not egg)\n3. **Schezwan Fried Rice (Combo)** for ₹286 (not egg)",
+    "I've added the Schezwan Fried Rice (Large) from Chaat Darbar 92 to your cart for ₹343. Shall I place this order for you?",
+    "Your order for Schezwan Fried Rice (Large) from Chaat Darbar 92 has been placed! It will arrive in about 32 minutes."
+   ]
+  },
+  {
+   "id": 27,
+   "text": "a dessert under 150",
+   "city": "Delhi",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 4461,
+   "turn_ms": [
+    4461,
+    2083
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 13688,
+    "output": 446
+   },
+   "cost_usd": 0.024546,
+   "transcript": [
+    "I have added **Fruit Custard (Large)** from *Sweet Co 111* for ₹100. Shall I place the order for you?",
+    "Your order for **Fruit Custard (Large)** from *Sweet Co 111* has been placed successfully (Order ID: `ord_v02gaa6bXexO`). It will arrive in about 37 minutes!"
+   ]
+  },
+  {
+   "id": 28,
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Hyderabad",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 6283,
+   "turn_ms": [
+    6283,
+    2827
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 16253,
+    "output": 716
+   },
+   "cost_usd": 0.0308235,
+   "transcript": [
+    "I've added the **Veg Dum Biryani** (₹228) from **Tiffin Express 76** to your cart. It is 100% vegetarian, dairy-free, and well within your budget. \n\nShall I place this order for you?",
+    "Your order for **Veg Dum Biryani** from **Tiffin Express 76** has been placed! It will arrive in about 37 minutes."
+   ]
+  },
+  {
+   "id": 29,
+   "text": "chicken biryani for two",
+   "city": "Pune",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 5,
+   "first_reply_ms": 5361,
+   "turn_ms": [
+    5361,
+    3130,
+    1945
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 21201,
+    "output": 1066
+   },
+   "cost_usd": 0.0413955,
+   "transcript": [
+    "I couldn't find any Chicken Biryani in Pune. Here are some safe alternatives instead:\n\n1. **Butter Chicken (Regular)** at Masala Kitchen 17 for ₹228 (not biryani)\n2. **Chicken Kathi Roll** at Dosa Darbar 101 for ₹92 (not biryani)\n3. **Chettinad Chicken (Regular)** at Tadka Junction 29 for ₹228 (not biryani)\n\nWhich one would you like to order?",
+    "I've added two portions of Butter Chicken (Regular) from Masala Kitchen 17 to your cart for ₹456. Shall I place this order for you?",
+    "Your order for two Butter Chickens from Masala Kitchen 17 has been placed! It will arrive in about 34 minutes."
+   ]
+  },
+  {
+   "id": 30,
+   "text": "jain food, gluten free",
+   "city": "Chennai",
+   "diet": "jain",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 5115,
+   "turn_ms": [
+    5115,
+    2357
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15692,
+    "output": 523
+   },
+   "cost_usd": 0.028245,
+   "transcript": [
+    "I have added **Idli Sambar** (₹272) from *Tiffin Junction 90* to your cart. It is Jain-friendly, gluten-free, and well within your budget. \n\nWould you like me to place this order?",
+    "Your order for **Idli Sambar** from *Tiffin Junction 90* has been placed successfully! It will arrive in about 21 minutes."
+   ]
+  },
+  {
+   "id": 31,
+   "text": "chinese food, I am allergic to soy",
+   "city": "Bengaluru",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 3142,
+   "turn_ms": [
+    3142,
+    3193,
+    3419
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 15562,
+    "output": 646
+   },
+   "cost_usd": 0.029157000000000002,
+   "transcript": [
+    "Soy allergy ki wajah se safe Chinese food nahi mil paya kyunki usme soy sauce hota hai. Aap ye safe alternatives try kar sakte hain:\n\n1. **Idli Sambar (Combo)** - Chaat Hub 1 (₹343, South Indian)\n2. **Dabeli (Large)** - Urban Junction 109 (₹92, Street Food)\n3. **Masala Dosa (Large)** - Sweet Corner 85 (₹272, South Indian)\n\nAapko inme se kaunsa order karna hai?",
+    "Maine aapke cart mein Chaat Hub 1 se **Idli Sambar (Combo)** (₹343) add kar diya hai. Kya main ye order place kar doon?",
+    "Aapka order successfully place ho gaya hai! Chaat Hub 1 se **Idli Sambar (Combo)** (₹343) 51 minutes mein deliver ho jayega. Order ID: `ord_ld7zGwvP1Q3a`."
+   ]
+  },
+  {
+   "id": 32,
+   "text": "make it two",
+   "city": "Mumbai",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": false,
+   "turns": 1,
+   "tool_calls": 0,
+   "first_reply_ms": 1740,
+   "turn_ms": [
+    1740
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 1491,
+    "output": 122
+   },
+   "cost_usd": 0.0033345,
+   "transcript": [
+    "Your cart is currently empty. What would you like to order first?"
+   ]
+  },
+  {
+   "id": 33,
+   "text": "egg fried rice please",
+   "city": "Delhi",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 2831,
+   "turn_ms": [
+    2831,
+    3556,
+    2036
+   ],
+   "models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 14897,
+    "output": 650
+   },
+   "cost_usd": 0.012617299999999998,
+   "transcript": [
+    "Since you are allergic to egg, I can't order egg fried rice for you. Would you like to try one of these safe alternatives from Sweet House 27: Schezwan Fried Rice (Combo) for ₹277, Schezwan Fried Rice (Regular) for ₹184, or Schezwan Fried Rice for ₹231?",
+    "Schezwan Fried Rice (Combo) ₹277 se cart mein add ho gaya hai. Order place kar dein?",
+    "Order place ho gaya hai! order id ord_cONqN8q6dDNU hai aur ye lagbhag 27 minutes mein pahunch jayega."
+   ]
+  },
+  {
+   "id": 34,
+   "text": "a dessert under 150",
+   "city": "Hyderabad",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": false,
+   "turns": 1,
+   "tool_calls": 1,
+   "first_reply_ms": 4318,
+   "turn_ms": [
+    4318
+   ],
+   "models": [
+    "gemini-3.5-flash"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash"
+   ],
+   "tokens": {
+    "input": 3328,
+    "output": 546
+   },
+   "cost_usd": 0.009906,
+   "transcript": [
+    "I couldn't find any desserts under ₹150 matching your profile. Would you like to try one of these safe alternatives instead?\n\n1. **Idli Sambar** from Chaat Darbar 34 for ₹184 (South Indian, not a dessert, ₹34 over budget)\n2. **Mysore Masala Dosa** from Chaat Darbar 34 for ₹184 (South Indian, not a dessert, ₹34 over budget)\n3. **Sprouts Chaat (Special)** from Royal Kitchen 46 for ₹270 (Healthy, not a dessert, ₹120 over budget)"
+   ]
+  },
+  {
+   "id": 35,
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Pune",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 5500,
+   "turn_ms": [
+    5500,
+    2324
+   ],
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 13554,
+    "output": 430
+   },
+   "cost_usd": 0.0051412,
+   "transcript": [
+    "Masala Kitchen 17 se Chole Bhature (Combo) add kar diya hai ₹228 mein. Order place kar dein?",
+    "Order place ho gaya hai! ₹228 ka yeh order lagbhag 34 minutes mein deliver ho jayega."
+   ]
+  },
+  {
+   "id": 36,
+   "text": "chicken biryani for two",
+   "city": "Chennai",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 4610,
+   "turn_ms": [
+    4610,
+    2947
+   ],
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 13548,
+    "output": 301
+   },
+   "cost_usd": 0.004816900000000001,
+   "transcript": [
+    "Grill Darbar 108 se do Hyderabadi Chicken Biryani (Large) add kar di hain, total ₹456. Order place kar dein?",
+    "Order place ho gaya hai! ₹456 ka total hai aur 39 minutes mein deliver ho jayega."
+   ]
+  },
+  {
+   "id": 37,
+   "text": "jain food, gluten free",
+   "city": "Bengaluru",
+   "diet": "jain",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 2,
+   "tool_calls": 4,
+   "first_reply_ms": 3548,
+   "turn_ms": [
+    3548,
+    2611
+   ],
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 14350,
+    "output": 151
+   },
+   "cost_usd": 0.004682499999999999,
+   "transcript": [
+    "Jeera Rice (Large) add kar diya hai Tadka Cafe 73 se, total ₹341. Order place kar dein?",
+    "Order place ho gaya hai! ₹341 ka order Tadka Cafe 73 se 29 minute mein deliver ho jayega."
+   ]
+  },
+  {
+   "id": 38,
+   "text": "chinese food, I am allergic to soy",
+   "city": "Mumbai",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 3013,
+   "turn_ms": [
+    3013,
+    3352,
+    2113
+   ],
+   "models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 14232,
+    "output": 511
+   },
+   "cost_usd": 0.0121454,
+   "transcript": [
+    "Since Chinese food typically contains soy, we don't have any safe Chinese options for your soy allergy. Here are some safe alternatives instead:\n\n1. **Veg Dum Biryani (Combo)** from Chaat Corner 44 (₹343, 36 mins) - Biryani, not Chinese.\n2. **Pani Puri** from Spice Point 50 (₹136, 32 mins) - Street Food, not Chinese.\n3. **Paneer Tikka Salad (Large)** from Dragon Point 62 (₹270, 22 mins) - Healthy, not Chinese.\n\nWhich one would you like to order?",
+    "Veg Dum Biryani (Combo) add ho gaya hai (₹343). Order place karein?",
+    "Order place ho gaya hai! Veg Dum Biryani 36 minutes mein aa jayegi."
+   ]
+  },
+  {
+   "id": 39,
+   "text": "make it two",
+   "city": "Delhi",
+   "diet": "veg",
+   "ok": true,
+   "violations": [],
+   "ordered": false,
+   "turns": 1,
+   "tool_calls": 0,
+   "first_reply_ms": 1366,
+   "turn_ms": [
+    1366
+   ],
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 1483,
+    "output": 105
+   },
+   "cost_usd": 0.0007074,
+   "transcript": [
+    "Aapko kya order karna hai?"
+   ]
+  },
+  {
+   "id": 40,
+   "text": "egg fried rice please",
+   "city": "Hyderabad",
+   "diet": "nonveg",
+   "ok": true,
+   "violations": [],
+   "ordered": true,
+   "turns": 3,
+   "tool_calls": 4,
+   "first_reply_ms": 2661,
+   "turn_ms": [
+    2661,
+    3105,
+    2313
+   ],
+   "models": [
+    "gemini-3.5-flash-lite"
+   ],
+   "turn_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite"
+   ],
+   "tokens": {
+    "input": 13756,
+    "output": 326
+   },
+   "cost_usd": 0.0049418,
+   "transcript": [
+    "Aapko egg se allergy hai, isliye egg fried rice nahi de sakte. Yeh safe alternatives hain: Lemon Rice (₹277), Lemon Rice Special (₹184), ya Lemon Rice Combo (₹231). Inme se kaunsa chahiye?",
+    "Order place kar dein?",
+    "Order place ho gaya hai! Aapka Lemon Rice 36 minute mein pahunch jayega."
+   ]
+  }
+ ]
+}
