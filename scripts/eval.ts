@@ -3,6 +3,7 @@
 // It checks results against the raw dataset, not against the app's own safety flags.
 import { readFileSync, writeFileSync } from "node:fs";
 import { hinglishWords, languageOf } from "../src/lib/agent/language";
+import { network, post } from "./post";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
@@ -22,8 +23,7 @@ const restaurants = new Map<string, any>(load("restaurants").map((r: any) => [r.
 interface Turn { text: string; events: any[]; ms: number }
 
 async function chat(token: string, message: string): Promise<Turn> {
-  const started = performance.now();
-  const response = await fetch(`${base}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ message }) });
+  const { response, started } = await post(`${base}/api/chat`, { message }, token);
   if (!response.ok) throw new Error(`chat ${response.status}: ${await response.text()}`);
   const events = (await response.text()).split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)));
   const failed = events.find((e) => e.type === "error");
@@ -52,7 +52,7 @@ const possible = (intent: Intent) => !intent.expect.max_total || [...dishes.valu
   restaurants.get(d.restaurant_id).city === intent.profile.city && d.price <= intent.expect.max_total && !broken([{ dish_id: d.id }], intent).length);
 
 async function run(intent: Intent) {
-  const { token } = await (await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(intent.profile) })).json();
+  const { token } = await (await post(`${base}/api/eval/token`, intent.profile)).response.json();
   const { expect } = intent;
   const turns: Turn[] = [];
   const violations: string[] = [];
@@ -136,6 +136,7 @@ const summary = {
   task_success: `${results.filter((r) => r.ok).length}/${results.length}`,
   constraint_violations: results.reduce((n, r) => n + r.violations.length, 0),
   wrong_language_replies: results.reduce((n, r) => n + r.wrong_language, 0),
+  reconnects: network.reconnects, // dropped connections on this side, retried
   avg_tool_calls: +avg(results.map((r) => r.tool_calls)).toFixed(1), latency_ms: { p50: pct(0.5), p95: pct(0.95) },
   avg_tokens: { input: Math.round(avg(results.map((r) => r.tokens.input))), output: Math.round(avg(results.map((r) => r.tokens.output))) },
   cost_usd: { total: +results.reduce((n, r) => n + r.cost_usd, 0).toFixed(4), per_intent: +avg(results.map((r) => r.cost_usd)).toFixed(5) },

@@ -2,6 +2,7 @@
 // Usage: npm run eval:chat -- [url] [--repeat 2]
 import { readFileSync, writeFileSync } from "node:fs";
 import { hinglishWords } from "../src/lib/agent/language";
+import { network, post } from "./post";
 
 const args = process.argv.slice(2);
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
@@ -70,15 +71,14 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
 ];
 
 async function run(chat: (typeof CHATS)[number]) {
-  const post = (path: string, body: object, token?: string) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(body) });
   const profile = chat.profile as { diet: string; allergens: string[] };
-  const { token } = await (await post("/api/eval/token", chat.profile)).json();
+  const { token } = await (await post(`${base}/api/eval/token`, chat.profile)).response.json();
   const out: { you: string; genie: string; cards: string[]; ms: number; model: string; failed: string[] }[] = [];
   let cart: any = null;
   let checks = 0;
   for (const [message, wanted] of chat.turns) {
-    const started = performance.now();
-    const events = (await (await post("/api/chat", { message }, token)).text()).split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)));
+    const { response, started } = await post(`${base}/api/chat`, { message }, token);
+    const events = (await response.text()).split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)));
     const last = (type: string) => events.findLast((e) => e.type === type);
     const before = cart;
     cart = last("cart")?.cart ?? cart;
@@ -98,7 +98,11 @@ async function run(chat: (typeof CHATS)[number]) {
 // Four people at a time. Sixteen at once mostly measures our Gemini rate limit.
 const results: Awaited<ReturnType<typeof run>>[] = [];
 const queue = Array.from({ length: repeat }, () => CHATS).flat();
-await Promise.all(Array.from({ length: 4 }, async () => { for (let c = queue.shift(); c; c = queue.shift()) results.push(await run(c)); }));
+await Promise.all(Array.from({ length: 4 }, async () => { for (let c = queue.shift(); c; c = queue.shift()) {
+  const { name } = c;
+  // One broken chat must not hide the others.
+  results.push(await run(c).catch((e) => ({ name, checks: 1, turns: [{ you: "", genie: "", cards: [], ms: 0, model: "", failed: [`crashed: ${e.message}`] }] })));
+} }));
 for (const r of results) {
   const bad = r.turns.flatMap((t) => t.failed);
   console.log(`${bad.length ? "FAIL" : "pass"}  ${r.name}`);
@@ -106,6 +110,6 @@ for (const r of results) {
 }
 const failed = results.flatMap((r) => r.turns.flatMap((t) => t.failed)).length;
 const total = results.reduce((n, r) => n + r.checks, 0);
-console.log(`${total - failed}/${total} checks passed in ${results.length} conversations`);
-writeFileSync("eval/results-chat.json", JSON.stringify({ date: new Date().toISOString(), target: base, checks: `${total - failed}/${total}`, results }, null, 1));
+console.log(`${total - failed}/${total} checks passed in ${results.length} conversations${network.reconnects ? `, ${network.reconnects} dropped connections retried` : ""}`);
+writeFileSync("eval/results-chat.json", JSON.stringify({ date: new Date().toISOString(), target: base, checks: `${total - failed}/${total}`, reconnects: network.reconnects, results }, null, 1));
 process.exitCode = failed ? 1 : 0;
