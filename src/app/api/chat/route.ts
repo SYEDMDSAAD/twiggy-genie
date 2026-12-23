@@ -21,12 +21,13 @@ export const POST = route(async (request) => {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      const emit = (event: TurnEvent) => { try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)); } catch { /* browser left; let the turn finish and save */ } };
+      let ordered = false;
+      const emit = (event: TurnEvent) => { if (event.type === "order") ordered = true; try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)); } catch { /* browser left; let the turn finish and save */ } };
       try {
         await runTurn({ user, token, message, emit });
       } catch (error) {
         console.error("Chat turn failed", error);
-        emit({ type: "error", message: "I lost my train of thought. Nothing was ordered. Please try again." });
+        emit({ type: "error", message: ordered ? "Your order is in, but I lost my train of thought after it. Ask me to track it." : "I lost my train of thought. Please try again. If you had just said yes, ask me to track your order first." });
       }
       try { controller.close(); } catch { /* already closed */ }
     },

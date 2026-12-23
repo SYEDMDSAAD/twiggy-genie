@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { callTool } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
@@ -68,4 +69,19 @@ describe("refused cuisines", () => {
     [["something mild for dinner, but no Chinese"], ["Chinese"]], [["chinese nahi chahiye"], ["Chinese"]],
     [["no Chinese", "ok, Chinese is fine"], []], [["get me some biryani"], []], [["don't you have Chinese?"], []],
   ])("%j", (messages, expected) => expect(refusedCuisines(messages)).toEqual(expected));
+});
+
+describe("tool calls that go wrong", () => {
+  const names = ["add_to_cart", "view_cart"];
+  it.each(["add_top_cart", "add_default_api:add_to_cart"])("tells the model about the misspelled tool %s", async (name) => {
+    const mcp = { callTool: vi.fn() };
+    const { ok, data } = await callTool(mcp as any, names, name, {});
+    expect(ok).toBe(false); expect(data.code).toBe("UNKNOWN_TOOL"); expect(data.message).toContain("add_to_cart, view_cart");
+    expect(mcp.callTool).not.toHaveBeenCalled();
+  });
+  it("never claims nothing happened when a tool didn't answer", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { ok, data } = await callTool({ callTool: () => Promise.reject(new Error("socket closed")) } as any, names, "add_to_cart", {});
+    expect(ok).toBe(false); expect(data.code).toBe("TOOL_FAILED"); expect(data.message).toContain("Check with view_cart");
+  });
 });

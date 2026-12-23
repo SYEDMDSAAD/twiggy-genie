@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { pool, row } from "../db";
 import type { User } from "../domain/types";
+import { callTool } from "./call";
 import { CardDeck } from "./cards";
 import { gatePlaceOrder } from "./gate";
 import { geminiModel } from "./gemini";
@@ -62,6 +63,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
     let pending: Pending | null = answered;      // what will be waiting when the turn ends
     const usage = { input: 0, output: 0 };
     const shown: any = { kind: "genie", text: "", tools: [] };
+    const names = tools.map((t) => t.name);
     const deck = new CardDeck(conversation.history.filter((m) => m.role === "tool"), cardsNow);
     let inCart = cart.items.map((i: any) => i.name as string);
     let queue = models();
@@ -102,6 +104,11 @@ export async function runTurn({ user, token, message, emit, signal }: {
       for (const call of reply.calls) {
         const began = performance.now();
         let args = Object.fromEntries(Object.entries(call.args).filter(([, v]) => v !== undefined));
+        if (!names.includes(call.name)) { // the model's own slip, so it isn't shown to the user
+          console.warn(`${used} called an unknown tool: ${call.name.slice(0, 60)}`);
+          history.push({ role: "tool", id: call.id, name: call.name, ...(await callTool(mcp, names, call.name, args)) });
+          continue;
+        }
         // Two things the user already told us, so they don't depend on the model's memory.
         if (call.name === "search_restaurants" && refused.length) args.exclude_cuisines = [...new Set([...(Array.isArray(args.exclude_cuisines) ? args.exclude_cuisines : []), ...refused])];
         if (call.name === "add_to_cart" && cardsNow.some((c: any) => c.dish_id === args.dish_id)) args.replace_cart = true; // they chose a card, so a cart from another kitchen can go
@@ -112,10 +119,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
         if (gate && !gate.allow) data = { code: gate.code, message: gate.message };
         else {
           if (gate?.allow) args = gate.args;
-          const result = await mcp.callTool({ name: call.name, arguments: args });
-          const body = JSON.parse((result.content as { text: string }[])[0].text);
-          ok = !result.isError;
-          data = ok ? body : body.error;
+          ({ ok, data } = await callTool(mcp, names, call.name, args));
         }
 
         if (ok && call.name === "add_to_cart") { pending = null; send({ type: "cart", cart: data }); }
