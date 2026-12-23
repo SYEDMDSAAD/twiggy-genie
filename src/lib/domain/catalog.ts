@@ -6,17 +6,19 @@ import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
 export interface Catalog { restaurants: Map<string, Restaurant>; dishes: Map<string, Dish>; menus: Map<string, Dish[]> }
 
-// The menu is small and rarely changes, so keep it in memory for a minute and search it there.
+// The menu is small and rarely changes, so it is kept in memory and searched there.
 // Ordering never trusts this copy: cart and order code reads the database again.
-let cache: { at: number; data: Promise<Catalog> } | undefined;
+let menu: { at: number; data: Catalog } | undefined;
+let loading: Promise<Catalog> | undefined;
 
-export function getCatalog(): Promise<Catalog> {
-  if (!cache || Date.now() - cache.at > 60_000) {
-    const data = loadCatalog();
-    data.catch(() => { cache = undefined; });
-    cache = { at: Date.now(), data };
+/** After a minute, one request fetches a new copy while everyone keeps using the old one, so nobody waits. */
+export async function getCatalog(): Promise<Catalog> {
+  if (!menu || Date.now() - menu.at > 60_000) {
+    loading ??= loadCatalog().then((data) => { menu = { at: Date.now(), data }; return data; }).finally(() => { loading = undefined; });
+    if (!menu) return loading;
+    loading.catch((e) => console.error("Couldn't refresh the menu, so the old copy stays in use", e));
   }
-  return cache.data;
+  return menu.data;
 }
 
 async function loadCatalog(): Promise<Catalog> {

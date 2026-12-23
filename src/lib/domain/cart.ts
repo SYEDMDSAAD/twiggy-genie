@@ -47,6 +47,11 @@ export interface AddInput {
   dish_id: string; quantity?: number; mode?: "add" | "set"; replaces_dish_id?: string; replace_cart?: boolean;
 }
 
+/** A "no" to one dish. What to offer instead is worked out later, once the transaction has ended. */
+class Refusal extends DomainError {
+  constructor(readonly dish: Dish, code: string, message: string) { super(code, message); }
+}
+
 export async function addToCart(user: User, input: AddInput) {
   const dishId = input.dish_id.trim().toUpperCase();
   const quantity = input.quantity ?? 1;
@@ -54,7 +59,7 @@ export async function addToCart(user: User, input: AddInput) {
   if (quantity > MAX_QUANTITY) throw new DomainError("INVALID_QUANTITY", `The limit is ${MAX_QUANTITY} of one dish.`);
   if (quantity === 0 && mode !== "set") throw new DomainError("INVALID_QUANTITY", 'Quantity 0 only works with mode "set", which removes the dish.');
 
-  await tx(async (db) => {
+  const change = tx(async (db) => {
     const cart = await lockCart(db, user.id);
     const dish = await row<Dish>(db, "SELECT * FROM dishes WHERE id = $1", [dishId]);
     if (!dish) throw new DomainError("DISH_NOT_FOUND", `No dish has the id "${input.dish_id}". Use an id from search_restaurants or get_menu.`);
@@ -65,9 +70,9 @@ export async function addToCart(user: User, input: AddInput) {
     }
 
     const restaurant = (await row<Restaurant>(db, "SELECT * FROM restaurants WHERE id = $1", [dish.restaurant_id]))!;
-    if (!restaurant.is_open) await refuse(user, dish, "RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
+    if (!restaurant.is_open) throw new Refusal(dish, "RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
     const [broken] = violations(dish, user);
-    if (broken) await refuse(user, dish, broken.code, broken.message);
+    if (broken) throw new Refusal(dish, broken.code, broken.message);
 
     // A swap happens in one transaction: if the new dish is refused above, the old one is still there.
     if (input.replaces_dish_id) {
@@ -87,6 +92,7 @@ export async function addToCart(user: User, input: AddInput) {
        ON CONFLICT (user_id, dish_id) DO UPDATE
          SET quantity = LEAST(CASE WHEN $4 THEN $3::int ELSE cart_items.quantity + $3::int END, ${MAX_QUANTITY})`, [user.id, dishId, quantity, mode === "set"]);
   });
+  await change.catch(async (e) => { throw e instanceof Refusal ? await withAlternatives(user, e) : e; });
   return viewCart(user);
 }
 
@@ -94,9 +100,11 @@ export async function viewCart(user: User) {
   return cartView(await loadCart(pool, user), user);
 }
 
-/** Says no, and offers dishes that would work. */
-async function refuse(user: User, dish: Dish, code: string, message: string): Promise<never> {
-  const catalog = await getCatalog();
+/**
+ * Adds dishes that would work to a refusal. It loads the menu, so it must run after the transaction: requests that each
+ * hold a database connection while waiting for a second one can use up the pool, and then none of them can finish.
+ */
+async function withAlternatives(user: User, { dish, code, message }: Refusal): Promise<DomainError> {
   const tokens = baseName(dish.name).toLowerCase().split(" ").filter((w) => w !== "veg");
-  throw new DomainError(code, message, { dish_id: dish.id, alternatives: pivot(catalog, user, user, { tokens, near: dish, restaurant_id: dish.restaurant_id }) });
+  return new DomainError(code, message, { dish_id: dish.id, alternatives: pivot(await getCatalog(), user, user, { tokens, near: dish, restaurant_id: dish.restaurant_id }) });
 }

@@ -1,5 +1,5 @@
 // These run against a real Postgres, because the confirmation flow depends on its locks and constraints.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
@@ -54,6 +54,14 @@ describe("cart guardrails", () => {
     await addToCart(user, { dish_id: "D0001" });
     expect(await code(addToCart(user, { dish_id: "D0002", replaces_dish_id: "D0001" }))).toBe("DIET_VIOLATION");
     expect((await viewCart(user)).items.map((i) => i.dish_id)).toEqual(["D0001"]);
+  });
+  it("says no to 20 people at once, even when the menu isn't in memory yet", async () => {
+    const users = await Promise.all(Array.from({ length: 20 }, () => newUser("veg")));
+    vi.resetModules(); // an empty menu cache, like a server that has just started
+    const { addToCart: coldAdd } = await import("@/lib/domain/cart");
+    const errors = await Promise.all(users.map((u) => coldAdd(u, { dish_id: "D0002" }).catch((e) => e)));
+    expect(errors.map((e) => e.code)).toEqual(users.map(() => "DIET_VIOLATION"));
+    expect(errors.every((e) => e.details.alternatives.length === 3)).toBe(true);
   });
   it("asks before mixing restaurants", async () => {
     const user = await newUser();
