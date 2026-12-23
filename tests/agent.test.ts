@@ -3,6 +3,7 @@ import { callTool, misspelled } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes, namesOtherDish, yesIsForTheBill } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
+import { withinDailyLimit } from "@/lib/agent/limits";
 import {
   acceptedDish,
   asksToOrder,
@@ -157,6 +158,18 @@ describe("backup parser", () => {
       expect(clear(unclear), unclear).toBeUndefined();
   });
   it("knows when there is nothing to go on", () => expect(parseRequest("something nice").hasSignal).toBe(false));
+});
+
+describe("withinDailyLimit", () => {
+  it("counts chat and speech apart, and starts again the next day", () => {
+    vi.useFakeTimers({ now: new Date("2027-01-05T10:00:00Z") });
+    const used = (name: string) => withinDailyLimit(name, 2);
+    expect([used("chat"), used("speech"), used("chat"), used("speech")]).toEqual([true, true, true, true]);
+    expect([used("chat"), used("speech")]).toEqual([false, false]);
+    vi.setSystemTime(new Date("2027-01-06T10:00:00Z"));
+    expect([used("chat"), used("speech")]).toEqual([true, true]);
+    vi.useRealTimers();
+  });
 });
 
 describe("model order", () => {
