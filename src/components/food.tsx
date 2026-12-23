@@ -1,23 +1,27 @@
 "use client";
-// Pieces that show food and orders: the bill, option cards and the live tracker.
+// Pieces that show food and orders: the bill, dish cards and the live tracker.
 import { useEffect, useState } from "react";
+import type { Options } from "@/lib/agent/cards";
 import { api, rupees } from "@/lib/client";
+import type { CartView } from "@/lib/domain/cart";
+import type { Check, OrderView, Preview } from "@/lib/domain/orders";
 
 /** The square mark that Indian food packaging must carry: green for veg, brown for egg and non-veg. */
-export function VegMark({ type }: { type: string }) {
+export function VegMark({ type }: { type?: string }) {
   const color = type === "veg" ? "#17713f" : type === "egg" ? "#b07a00" : "#8a2f1c";
   const label = type === "veg" ? "Vegetarian" : type === "egg" ? "Contains egg" : "Non-vegetarian";
   return (
     <svg viewBox="0 0 14 14" className="mt-[3px] h-3.5 w-3.5 shrink-0" role="img" aria-label={label}>
-      <rect x="1" y="1" width="12" height="12" fill="none" stroke={color} strokeWidth="1.6" />
+      <rect x="1" y="1" width="12" height="12" fill="#fff" stroke={color} strokeWidth="1.6" />
       {type === "veg" ? <circle cx="7" cy="7" r="3" fill={color} /> : <path d="M7 3.5 10.5 10h-7z" fill={color} />}
     </svg>
   );
 }
 
-const spiceWord = (level: number) => ["No spice", "Very mild", "Mild", "Medium", "Hot", "Very hot"][level] ?? "";
+const spiceWord = (level: number) => ["no spice", "very mild", "mild", "medium", "hot", "very hot"][level] ?? "";
+export const itemList = (items: { quantity: number; name: string }[]) => items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
 
-export function Checks({ checks }: { checks: { name: string; status: string; detail: string }[] }) {
+export function Checks({ checks }: { checks: Check[] }) {
   return (
     <ul className="grid gap-1.5">
       {checks.map((c) => (
@@ -30,22 +34,36 @@ export function Checks({ checks }: { checks: { name: string; status: string; det
   );
 }
 
-export function Bill({ cart, receipt, onChange, busy }: { cart: any; receipt?: any[]; onChange?: (dishId: string, quantity: number) => void; busy?: boolean }) {
-  if (!cart?.items.length) {
+/** The same checks at a glance: a tick for what passed, and words only for what needs attention. */
+export function CheckLine({ checks }: { checks: Check[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-[15px]" aria-label="Safety checks">
+      {checks.map((c) => c.status === "pass"
+        ? c.name !== "Restaurant text" && <li key={c.name} className="font-semibold text-leaf" title={c.detail}>✓ {c.name}</li>
+        : <li key={c.name} className="font-semibold text-amber">! {c.detail}</li>)}
+    </ul>
+  );
+}
+
+const stepButton = "h-9 w-9 rounded border border-line text-base hover:bg-steel disabled:opacity-40";
+
+/** The live cart, printed as a bill. With a preview it also carries the safety receipt, and once ordered it gets stamped. */
+export function Bill({ cart, onChange, busy, ordered }: { cart: CartView & Partial<Preview>; onChange?: (dishId: string, quantity: number) => void; busy?: boolean; ordered?: boolean }) {
+  if (!cart.items.length) {
     return <div className="bill text-ink-2"><p className="text-center font-semibold text-ink">YOUR BILL</p><div className="bill-rule" /><p>Nothing here yet. Dishes and their safety checks will print here.</p></div>;
   }
   return (
-    <div className="bill printing" key={receipt ? "checked" : "open"}>
-      <p className="text-center font-semibold">{cart.restaurant.name.toUpperCase()}</p>
+    <div className={`bill ${ordered ? "" : "printing"}`}>
+      <p className="text-center font-semibold">{cart.restaurant!.name.toUpperCase()}</p>
       <div className="bill-rule" />
       <ul className="grid gap-3">
-        {cart.items.map((i: any) => (
+        {cart.items.map((i) => (
           <li key={i.dish_id}>
             <div className="bill-row"><span className="flex gap-1.5"><VegMark type={i.veg_type} /><span className="font-semibold">{i.name}</span></span><span>{rupees(i.line_total)}</span></div>
             <div className="mt-1 flex items-center gap-1 pl-5 text-ink-2">
-              {onChange && <button className="h-9 w-9 rounded border border-line text-base hover:bg-steel disabled:opacity-40" disabled={busy} aria-label={`One less ${i.name}`} onClick={() => onChange(i.dish_id, i.quantity - 1)}>−</button>}
+              {onChange && <button className={stepButton} disabled={busy} aria-label={`One less ${i.name}`} onClick={() => onChange(i.dish_id, i.quantity - 1)}>−</button>}
               <span className="min-w-8 text-center text-ink" aria-label={`Quantity ${i.quantity}`}>{i.quantity}</span>
-              {onChange && <button className="h-9 w-9 rounded border border-line text-base hover:bg-steel disabled:opacity-40" disabled={busy} aria-label={`One more ${i.name}`} onClick={() => onChange(i.dish_id, i.quantity + 1)}>+</button>}
+              {onChange && <button className={stepButton} disabled={busy} aria-label={`One more ${i.name}`} onClick={() => onChange(i.dish_id, i.quantity + 1)}>+</button>}
               <span className="ml-1">× {rupees(i.price)}</span>
             </div>
           </li>
@@ -54,28 +72,40 @@ export function Bill({ cart, receipt, onChange, busy }: { cart: any; receipt?: a
       <div className="bill-rule" />
       <p className="bill-row text-base font-semibold"><span>Total</span><span>{rupees(cart.total)}</span></p>
       <p className="bill-row"><span>Arrives in</span><span>about {cart.eta_minutes} min</span></p>
-      {cart.over_budget_by > 0 && !receipt && <p className="bill-row text-amber"><span>Over budget by</span><span>{rupees(cart.over_budget_by)}</span></p>}
-      {receipt && <><div className="bill-rule" /><p className="mb-1.5 font-semibold">SAFETY RECEIPT</p><Checks checks={receipt} /></>}
+      {cart.safety_receipt && <><div className="bill-rule" /><p className="mb-1.5 font-semibold">SAFETY RECEIPT</p><Checks checks={cart.safety_receipt} /></>}
+      {ordered && <p className="mt-5 text-center"><span className="stamp stamping inline-block text-xl text-leaf">ORDERED</span></p>}
     </div>
   );
 }
 
-const KIND: Record<string, string> = { closest: "Closest match", cheapest: "Cheapest", fastest: "Fastest", match: "" };
+const KIND: Record<string, string> = { closest: "Closest match", cheapest: "Cheapest", fastest: "Fastest" };
+/** Sends a message to Genie. `tap` means the user pressed a button, and carries the dish if it was a dish card. */
+export type Send = (message: string, tap?: { dish_id?: string }) => void;
 
-export function Options({ options, onPick, disabled }: { options: { kind: string; items: any[] }; onPick: (text: string) => void; disabled: boolean }) {
+/** One dish as a button: one row on a phone, a card on a wider screen. */
+export function DishButton({ label, dish, onClick, disabled, note }: { label?: string; dish: { name: string; veg_type?: string; restaurant: string; price: number; eta_minutes: number; spice_level?: number }; onClick: () => void; disabled?: boolean; note?: string }) {
+  return (
+    <button disabled={disabled} onClick={onClick} className="flex h-full w-full items-center justify-between gap-3 rounded-lg border border-line bg-paper p-3 text-left transition-colors hover:border-ink disabled:opacity-60 sm:flex-col sm:items-start">
+      <span className="min-w-0">
+        {label && <span className="mb-0.5 block text-sm font-semibold text-leaf">{label}</span>}
+        <span className="flex gap-1.5 font-semibold leading-snug">{dish.veg_type && <VegMark type={dish.veg_type} />}{dish.name}</span>
+        <span className="block text-[15px] text-ink-2">{dish.restaurant}</span>
+        {note && <span className="block text-sm text-amber">{note}</span>}
+      </span>
+      <span className="shrink-0 text-right text-[15px] tabular-nums sm:text-left">{rupees(dish.price)}<span className="hidden sm:inline">, </span><br className="sm:hidden" />{dish.eta_minutes} min{dish.spice_level !== undefined && <><span className="hidden sm:inline">, </span><br className="sm:hidden" />{spiceWord(dish.spice_level)}</>}</span>
+    </button>
+  );
+}
+
+export function DishCards({ options, onSend, disabled }: { options: Options; onSend: Send; disabled: boolean }) {
   return (
     <div className="mt-3">
       {options.kind === "alternatives" && <p className="mb-2 text-[15px] text-ink-2">Every one of these is safe for you</p>}
       <ul className="grid gap-2 sm:grid-cols-3">
         {options.items.map((o) => (
           <li key={o.dish_id}>
-            <button disabled={disabled} onClick={() => onPick(`Add ${o.dish_name} from ${o.restaurant_name}`)} className="flex h-full w-full flex-col rounded-lg border border-line bg-paper p-3 text-left hover:border-ink disabled:opacity-60">
-              {KIND[o.kind] && <span className="mb-1 text-sm font-semibold text-leaf">{KIND[o.kind]}</span>}
-              <span className="font-semibold leading-snug">{o.dish_name}</span>
-              <span className="text-[15px] text-ink-2">{o.restaurant_name}</span>
-              <span className="mt-1.5 text-[15px] tabular-nums">{rupees(o.price)}, {o.eta_minutes} min, {spiceWord(o.spice_level).toLowerCase()}</span>
-              {o.trade_offs.length > 0 && <span className="mt-1 text-sm text-amber">{o.trade_offs.join("; ")}</span>}
-            </button>
+            <DishButton label={KIND[o.kind]} dish={{ ...o, name: o.dish_name, restaurant: o.restaurant_name }} note={o.trade_offs.join("; ")}
+              disabled={disabled} onClick={() => onSend(`Add ${o.dish_name} from ${o.restaurant_name}`, { dish_id: o.dish_id })} />
           </li>
         ))}
       </ul>
@@ -84,29 +114,33 @@ export function Options({ options, onPick, disabled }: { options: { kind: string
 }
 
 const STEPS = [["PLACED", "Placed"], ["ACCEPTED", "Accepted"], ["PREPARING", "Cooking"], ["OUT_FOR_DELIVERY", "On the way"], ["DELIVERED", "Delivered"]] as const;
+export const isFinished = (order: OrderView) => order.status === "DELIVERED" || order.status === "CANCELLED";
 
 /** Follows an order live over SSE. The browser reconnects by itself if the connection drops. */
-export function Tracker({ order: initial }: { order: any }) {
+export function Tracker({ order: initial, fresh, children }: { order: OrderView; fresh?: boolean; children?: React.ReactNode }) {
   const [order, setOrder] = useState(initial);
   const [error, setError] = useState("");
-  const cancel = () => api(`/api/orders/${initial.order_id}/cancel`, { method: "POST" }).then(setOrder, (e) => setError(e.message));
-  const finished = order.status === "DELIVERED" || order.status === "CANCELLED";
+  const cancel = () => api<OrderView>(`/api/orders/${initial.order_id}/cancel`, { method: "POST" }).then(setOrder, (e) => setError(e.message));
   useEffect(() => {
+    if (isFinished(initial)) return;
     const source = new EventSource(`/api/orders/${initial.order_id}/events`);
     source.onmessage = (e) => {
-      const next = JSON.parse(e.data);
+      const next: OrderView = JSON.parse(e.data);
       setOrder(next);
-      if (next.status === "DELIVERED" || next.status === "CANCELLED") source.close();
+      if (isFinished(next)) source.close();
     };
     return () => source.close();
-  }, [initial.order_id]);
+  }, [initial]);
 
   const at = STEPS.findIndex(([key]) => key === order.status);
   return (
-    <section className="mt-3 rounded-lg border border-line bg-paper p-4" aria-label={`Order from ${order.restaurant.name}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <p className="font-semibold">{order.restaurant.name}, {rupees(order.total)}</p>
-        <p className="text-[15px] text-ink-2">{order.items.map((i: any) => `${i.quantity} × ${i.name}`).join(", ")}</p>
+    <section className="rounded-lg border border-line bg-paper p-4" aria-label={`Order from ${order.restaurant.name}`}>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="font-semibold">{order.restaurant.name}, {rupees(order.total)}</p>
+          <p className="text-[15px] text-ink-2">{itemList(order.items)}</p>
+        </div>
+        {fresh && order.status !== "CANCELLED" && <span className="stamp stamping shrink-0 text-leaf lg:hidden">ORDERED</span>}
       </div>
       {order.status === "CANCELLED" ? <p className="mt-2 font-semibold text-chilli" role="status">Cancelled</p> : (
         <ol className="mt-3 grid grid-cols-5 gap-1.5" role="status">
@@ -118,8 +152,9 @@ export function Tracker({ order: initial }: { order: any }) {
           ))}
         </ol>
       )}
-      {!finished && order.can_cancel && <button className="mt-2 min-h-11 text-[15px] underline underline-offset-4" onClick={cancel}>Cancel this order</button>}
+      {!isFinished(order) && order.can_cancel && <button className="mt-1 min-h-11 text-[15px] underline underline-offset-4" onClick={cancel}>Cancel this order</button>}
       {error && <p role="alert" className="mt-1 text-chilli">{error}</p>}
+      {children}
     </section>
   );
 }

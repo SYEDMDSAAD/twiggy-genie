@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, rupees } from "@/lib/client";
 import { VegMark } from "./food";
@@ -9,7 +8,6 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
   const [table, setTable] = useState<any>(null);
   const [needsProfile, setNeedsProfile] = useState(!signedIn);
   const [error, setError] = useState("");
-  const [added, setAdded] = useState("");
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(() => api(`/api/tables/${id}`).then(setTable).catch((e) => setError(e.message)), [id]);
@@ -22,6 +20,11 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
 
   const act = async (work: () => Promise<unknown>) => { setError(""); try { await work(); } catch (e) { setError((e as Error).message); } };
   const join = () => act(async () => setTable(await api(`/api/tables/${id}/join`, { method: "POST" })));
+  const share = () => {
+    const link = { title: `${host}'s table on Twiggy`, text: "Eat with us. Say what you can eat, and Twiggy finds a kitchen for everyone.", url: location.href };
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.(link)) navigator.share(link).catch(() => {}); // the phone's own share sheet
+    else navigator.clipboard.writeText(location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  };
   const alert = error && <p role="alert" className="mt-4 font-semibold text-chilli">{error}</p>;
 
   if (needsProfile) return (
@@ -34,7 +37,7 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
         await join();
       }); }}>
         <label><span className="label">Your name</span><input name="name" required maxLength={40} className="field" autoComplete="given-name" /></label>
-        <ProfileFields cities={{ [city]: areas }} initialCity={city} short />
+        <ProfileFields cities={{ [city]: areas }} initialCity={city} short budget />
         <button className="btn-main text-lg">Join the table</button>
       </form>{alert}
     </main>
@@ -54,7 +57,10 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
       <ul className="mt-5 flex flex-wrap gap-2">
         {table.members.map((m: any, i: number) => <li key={i} className={`rounded-lg border px-3 py-1.5 ${m.you ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}>{m.you ? `${m.name} (you)` : m.name}, {m.diet}{m.ordered && ", ordered"}</li>)}
       </ul>
-      <button className="btn-quiet mt-4" onClick={() => navigator.clipboard.writeText(location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>{copied ? "Link copied" : "Copy the invite link"}</button>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button className={table.members.length === 1 ? "btn-main" : "btn-quiet"} onClick={share}>{copied ? "Link copied" : "Invite friends"}</button>
+        {table.members.length === 1 && <p className="text-ink-2">Only you so far. Friends appear here as soon as they join.</p>}
+      </div>
 
       <h2 className="mt-10 text-3xl font-bold">{table.plans.length ? `${table.kitchens_that_work} ${table.kitchens_that_work === 1 ? "kitchen works" : "kitchens work"} for everyone` : "No kitchen works for everyone yet"}</h2>
       <p className="mt-1 max-w-[62ch] text-ink-2">{table.plans.length ? "Each dish fits that person's diet, allergies and budget. Everyone adds and pays for their own." : "Someone's budget or diet rules out every open kitchen. A slightly higher budget usually helps."}</p>
@@ -68,8 +74,10 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
             <ul className="grid gap-2.5">{p.picks.map((x: any, j: number) => <li key={j}><p className="font-semibold">{x.you ? "You" : x.name}</p><p className="bill-row"><span className="flex gap-1.5"><VegMark type={x.veg_type} />{x.dish}</span><span>{rupees(x.price)}</span></p></li>)}</ul>
             <div className="bill-rule" />
             <p className="bill-row font-semibold"><span>Table total</span><span>{rupees(p.total)}</span></p>
-            {added === p.restaurant_id ? <Link href="/" className="btn-main mt-4 w-full font-sans text-base">Added. Review and order</Link>
-              : <button className="btn-quiet mt-4 w-full font-sans text-base" onClick={() => act(async () => { await api("/api/cart", { body: { dish_id: p.picks.find((x: any) => x.you).dish_id, replace_cart: true } }); setAdded(p.restaurant_id); })}>Add mine to my cart</button>}
+            <button className={`${i === 0 ? "btn-main" : "btn-quiet"} mt-4 w-full font-sans text-base`} onClick={() => act(async () => {
+              await api("/api/cart", { body: { dish_id: p.picks.find((x: any) => x.you).dish_id, mode: "set", replace_cart: true } });
+              location.href = "/"; // their bill is waiting there
+            })}>Get mine</button>
           </div></li>
         ))}
       </ul>

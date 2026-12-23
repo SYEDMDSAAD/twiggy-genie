@@ -28,10 +28,10 @@ export function Connect({ signedIn }: { signedIn: boolean }) {
 
         <h2 className="mt-8 text-2xl font-bold">Get your token</h2>
         {signedIn ? <>
-          <p className="mt-1 text-ink-2">A token lets an assistant act as you. Making a new one turns the old one off.</p>
+          <p className="mt-1 text-ink-2">A token lets an assistant order as you, inside your food rules, which only you can change. Making a new one turns the old one off.</p>
           <button className="btn-main mt-3" onClick={async () => setToken((await api("/api/tokens", { method: "POST" })).token)}>{token ? "Make another token" : "Make a token"}</button>
           {token && <><Snippet label="Your token (shown once)" code={token} /></>}
-        </> : <p className="mt-1"><Link href="/" className="font-semibold underline underline-offset-4">Sign in or try as a guest</Link> to make one.</p>}
+        </> : <p className="mt-1"><Link href="/" className="font-semibold underline underline-offset-4">Log in, or start as a guest</Link>, to make one.</p>}
 
         <h2 className="mt-8 text-2xl font-bold">Add Twiggy</h2>
         <Snippet label="Claude Code" code={`claude mcp add --transport http twiggy ${url} --header "Authorization: Bearer ${shown}"`} />
@@ -44,7 +44,7 @@ export function Connect({ signedIn }: { signedIn: boolean }) {
         <h2 className="text-2xl font-bold">Live activity</h2>
         <p className="mt-1 text-ink-2">Every call made with your account, from Genie or an outside assistant.</p>
         <div className="bill mt-4 min-h-60" role="log">
-          {calls.length === 0 ? <p className="text-ink-2">{signedIn ? "No calls yet. Connect an assistant and ask it for dinner." : "Sign in to see your activity."}</p> : (
+          {calls.length === 0 ? <p className="text-ink-2">{signedIn ? "No calls yet. Connect an assistant and ask it for dinner." : "Log in to see your activity."}</p> : (
             <ul className="grid gap-2">
               {calls.map((c) => (
                 <li key={c.id}>

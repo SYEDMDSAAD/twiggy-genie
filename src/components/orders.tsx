@@ -1,0 +1,50 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { api, rupees } from "@/lib/client";
+import type { OrderView } from "@/lib/domain/orders";
+import { isFinished, itemList, Tracker } from "./food";
+
+/** Everything ordered so far, whether Genie or another assistant placed it. Orders still on the way update live. */
+export function Orders({ orders }: { orders: { order: OrderView; when: string }[] }) {
+  const [problem, setProblem] = useState<{ id: string; message: string }>();
+  const [busy, setBusy] = useState(false);
+  async function again(id: string) {
+    setBusy(true); setProblem(undefined);
+    try {
+      await api(`/api/orders/${id}/again`, { method: "POST" });
+      location.href = "/"; // the bill is waiting there, checked again
+    } catch (e) { setProblem({ id, message: (e as Error).message }); setBusy(false); }
+  }
+
+  const onTheWay = orders.filter(({ order }) => !isFinished(order));
+  const past = orders.filter(({ order }) => isFinished(order));
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+      <h1 className="text-4xl font-bold sm:text-5xl">Your orders</h1>
+      {orders.length === 0 && <><p className="mt-3 text-ink-2">Nothing yet. Your first order will show up here.</p><Link href="/" className="btn-main mt-5">Find something to eat</Link></>}
+
+      {onTheWay.length > 0 && <section className="mt-6">
+        <h2 className="text-xl font-bold">On the way</h2>
+        <ul className="mt-2 grid gap-3">{onTheWay.map(({ order }) => <li key={order.order_id}><Tracker order={order} /></li>)}</ul>
+      </section>}
+
+      {past.length > 0 && <section className="mt-8">
+        <h2 className="text-xl font-bold">Past orders</h2>
+        <ul className="mt-2 grid gap-3">
+          {past.map(({ order, when }) => (
+            <li key={order.order_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-paper p-4">
+              <div className="min-w-0 flex-1 basis-60">
+                <p className="font-semibold">{order.restaurant.name}, {rupees(order.total)}</p>
+                <p className="text-[15px]">{itemList(order.items)}</p>
+                <p className="text-[15px] text-ink-2">{when}{order.status === "CANCELLED" && <span className="text-chilli">, cancelled</span>}</p>
+              </div>
+              <button className="btn-quiet" disabled={busy} onClick={() => again(order.order_id)}>Order again</button>
+              {problem?.id === order.order_id && <p role="alert" className="basis-full font-semibold text-chilli">{problem.message}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>}
+    </main>
+  );
+}

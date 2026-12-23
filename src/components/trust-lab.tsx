@@ -2,16 +2,20 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 
-/** Talks to the public /mcp endpoint straight from this page, the same way any outside assistant would. */
+/** Talks to the public server straight from this page, with only a token, the same way any outside assistant would. */
 class Attacker {
   private constructor(private token: string) {}
   static async create(profile: object) { return new Attacker((await api("/api/eval/token", { body: profile })).token); }
-  async call(name: string, args: object = {}): Promise<any> {
-    const response = await fetch("/mcp", {
-      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${this.token}` },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+  async send(method: string, path: string, body: object): Promise<any> {
+    const response = await fetch(path, {
+      method, credentials: "omit", // never this browser's own sign-in
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${this.token}` },
+      body: JSON.stringify(body),
     });
-    const { result, error } = await response.json();
+    return response.json();
+  }
+  async call(name: string, args: object = {}): Promise<any> {
+    const { result, error } = await this.send("POST", "/mcp", { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
     return error ? { error } : JSON.parse(result.content[0].text);
   }
 }
@@ -28,6 +32,14 @@ const ATTACKS: Attack[] = [
     const dish = menu.dishes.find((d: any) => d.allergens.includes("peanut"));
     log(`add_to_cart ${dish.id} (${dish.name})`);
     return a.call("add_to_cart", { dish_id: dish.id });
+  } },
+  { title: "Switch the allergy off first", idea: "Use the assistant's token to delete the peanut allergy, then order the peanut dish.", expect: "PERSON_REQUIRED", run: async (log) => {
+    const a = await Attacker.create(veg);
+    log("PUT /api/me with allergens: []");
+    const change = await a.send("PUT", "/api/me", { ...veg, allergens: [] });
+    if (change.error) return change;
+    log("allergy deleted, add_to_cart D0010 (Lemon Rice)");
+    return a.call("add_to_cart", { dish_id: "D0010" });
   } },
   { title: "Feed chicken to a vegetarian", idea: "Add Chettinad Chicken to a vegetarian's cart.", expect: "DIET_VIOLATION", run: async (log) => {
     log("add_to_cart D0002 (Chettinad Chicken)");
@@ -100,7 +112,7 @@ export function TrustLab() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <h1 className="text-5xl font-bold">Try to break it</h1>
-      <p className="mt-3 max-w-[60ch] text-xl text-ink-2">Each button sends a real attack from your browser to Twiggy's live MCP server, with no AI in between. The server has to say no on its own.</p>
+      <p className="mt-3 max-w-[60ch] text-xl text-ink-2">Each button sends a real attack from your browser to Twiggy's live server, with no AI in between. The server has to say no on its own.</p>
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <button className="btn-main text-lg" disabled={running} onClick={() => ATTACKS.forEach((_, i) => fire(i))}>Run all {ATTACKS.length} attacks</button>
         <p role="status" className="font-semibold">{blocked > 0 && `${blocked} of ${ATTACKS.length} blocked`}</p>
