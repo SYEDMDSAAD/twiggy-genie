@@ -3,7 +3,7 @@ import { callTool } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes, namesOtherDish } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
-import { acceptedDish, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "@/lib/agent/obvious";
+import { acceptedDish, asksToOrder, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "@/lib/agent/obvious";
 import { refusedCuisines } from "@/lib/agent/refused";
 import { parseRequest } from "@/lib/agent/rules";
 
@@ -117,6 +117,10 @@ describe("steps that need no model", () => {
     const lastSearch = { min_spice: 3, query: "kadai paneer" };
     for (const m of ["no any more options tell me at least four more options different", "show me something else", "kuch aur dikhao"]) expect(plan(m, { lastSearch, alreadyOffered: ["Kadai Paneer"] })).toEqual([{ min_spice: 3, exclude_dishes: ["Kadai Paneer"], limit: 6 }]);
     expect(plan("one more please", { lastSearch })).toEqual([]);
+  });
+  it("knows when a reply asks to place the order", () => {
+    for (const t of ["Would you like to place this order?", "Shall I place the order?", "Kya main order place kar doon?"]) expect(asksToOrder(t)).toBe(true);
+    for (const t of ["I've placed your order.", "Which one would you like?", "Would you like to keep your current order?"]) expect(asksToOrder(t)).toBe(false);
   });
   it("catches a reply that claims an add that never happened", () => {
     const rice = { dish_id: "D5", restaurant_id: "R1" };

@@ -9,7 +9,7 @@ import { gatePlaceOrder, isYes, namesOtherDish } from "./gate";
 import { geminiModel } from "./gemini";
 import { languageOf } from "./language";
 import { getMoment } from "./moment";
-import { claimsAdded, namedDishes, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "./obvious";
+import { asksToOrder, claimsAdded, namedDishes, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "./obvious";
 import { refusedCuisines } from "./refused";
 import { rulesModel } from "./rules";
 import type { Context, Message, Model, Pending, Reply, ToolCall, TurnEvent } from "./types";
@@ -177,7 +177,8 @@ export async function runTurn({ user, token, message, emit, signal }: {
     }
     // "Shall I place the order?" only works if there is a preview to say yes to. If the model changed the cart and forgot, do it here.
     const changedCart = shown.tools.some((t: any) => t.name === "add_to_cart" && t.ok);
-    if (changedCart && !pending && inCart.length) {
+    const asksUnseen = !shown.preview && !shown.order && asksToOrder(text); // an older cart, with no card in this reply
+    if (inCart.length && ((changedCart && !pending) || asksUnseen)) {
       const began = performance.now();
       const id = `auto_${Date.now()}`;
       send({ type: "tool", id, name: "preview_order", args: {} });

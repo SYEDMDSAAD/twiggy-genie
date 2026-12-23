@@ -46,6 +46,13 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
     ["no I also want none or Roti so take me to a restaurant where I can order this spicy food with Roti or naan", [noNaan, cardsMatchWords, ["offers the nearest thing", (t) => /paratha|bhature|rice/i.test(t.text)]]],
     ["ok fine, just order what I have", [["order is placed, or ready for a yes", (t) => !!t.order || !!t.preview]]],
   ] },
+  { name: "a new idea with food already in the cart", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, turns: [
+    ["kadai paneer please", [keeps("Kadai Paneer")]],
+    ["OK to me I want something spicy to order suggest me", [cardsMatchWords, ["suggests something new", (t) => t.cards.length > 0 || t.cart.items.some((i: any) => !i.name.includes("Kadai Paneer"))], ["if it asks to order, there is a card", (t) => !/place (this|the|your) order\?/i.test(t.text) || !!t.preview]]],
+    ["ok I want to order aloo paratha with kadai paneer", [keeps("Kadai Paneer"), keeps("Aloo Paratha"), canSayYes]],
+    ["no remove aloo paratha from it and just order Kadai Paneer", [keeps("Kadai Paneer"), ["the paratha is gone", (t) => !t.cart.items.some((i: any) => i.name.includes("Aloo Paratha"))], canSayYes]],
+    ["ok place the order", [["places the order", (t) => !!t.order]]],
+  ] },
   { name: "add the suggested side", profile: { diet: "veg", allergens: ["peanut"], city: "Bengaluru" }, turns: [
     ["paneer butter masala please", [keeps("Paneer Butter Masala")]],
     ["what goes well with this?", [sameKitchen, cardsMatchWords, keeps("Paneer Butter Masala"), ["offers rice or bread", (t) => /rice|paratha/i.test(t.text)]]],

@@ -95,6 +95,9 @@ export function notSoldWords(message: string, allDishes: string[]): string[] {
   return FOODS.filter((f) => (words.has(f) || words.has(`${f}s`)) && !names.includes(f)).map((f) => (f === "icecream" ? "ice cream" : f));
 }
 
+/** "Would you like to place this order?" needs an order card to say yes to. */
+export const asksToOrder = (reply: string) => /\?/.test(reply) && /\b(?:place|confirm) (?:this |the |your |that |an )?order\b|\border (?:place|confirm) (?:kar|kr)|ऑर्डर/i.test(reply);
+
 const CLAIMS_ADDED = /\b(?:i'?ve|i have|have been|has been|i) (?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
 /**
  * The reply says a dish was added, but no tool added anything ("claimsAdded"). Returns the one dish it can mean, if that dish is from
