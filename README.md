@@ -4,7 +4,7 @@ Order food in plain words, from Twiggy's own chat or from any MCP assistant such
 
 Built solo for India AI Open, Round 2 (AI Engineer, Build). Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Live link:** _added at deployment_
+**Live link:** https://twiggy-genie-273988503010.asia-south1.run.app
 
 ## Try it in two minutes
 
@@ -18,6 +18,7 @@ Demo logins (password `tastytwiggy`): `asha@demo.twiggy.test` (veg, peanut aller
 ## Get a test token
 
 ```bash
+URL=https://twiggy-genie-273988503010.asia-south1.run.app
 curl -X POST $URL/api/eval/token -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # {"token":"twg_...", ...}
@@ -54,9 +55,9 @@ A refusal is a normal tool result with `isError: true` and JSON text such as `{"
 | M1 | Sign up, log in, profile, separate carts and orders | Done |
 | M2 | Search filters, ETA, menus, carts, order simulator, closed restaurants | Done |
 | M3 | Eight MCP tools, typed input and output, per-user tokens | Done, checked with the official MCP client and MCP Inspector |
-| M4 | Multi-turn ordering, one clarifying question, preview and yes | Built. Gemini run pending |
+| M4 | Multi-turn ordering, one clarifying question, preview and yes | Done, checked live with Gemini |
 | M5 | Guardrails in code | Done |
-| M6 | Eval script over all 40 intents | Done. Gemini numbers pending |
+| M6 | Eval script over all 40 intents | Done |
 | G1 | Streaming replies and tool trace | Done |
 | G2 | "Your usual" | Done |
 | G3 | Live tracking in the chat over SSE | Done |
@@ -70,13 +71,24 @@ A refusal is a normal tool result with `isError: true` and JSON text such as `{"
 | Agent | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 | Cost |
 |---|---|---|---|---|---|
 | Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 232 / 418 ms per turn, local | $0 |
-| Gemini | _not run yet_ | | | | |
+| **Genie on the live link** (Gemini 3.5 Flash-Lite first) | **40/40** | **0** | 3.4 | 2.9 / 5.6 s per turn | $0.008 per request |
+| Earlier run with Gemini 3.5 Flash first | 40/40 | 0 | 3.5 | 3.3 / 42 s per turn | $0.021 per request |
+
+Full results with every reply: [Flash-Lite first](eval/results-gemini.json), [3.5 Flash first](eval/results-gemini-3.5-flash.json), [rules parser](eval/results-rules.json).
 
 Read these numbers with care:
+- We improved Genie while looking at these same 40 intents, and each row is one run. New sentences will do worse.
+- The project's Gemini rate limit is low. In the live run, 3.5 Flash-Lite finished 43 of 91 turns, 3.1 Flash-Lite 31 and 3.5 Flash 17. A turn that changed model is priced at the last model's rate, so costs are close estimates.
+- The two Gemini rows aren't a pure model comparison: the 6-second stall limit and the language fix below came between them.
 - The rules parser was improved while looking at these same 40 intents, so 40/40 shows the pipeline works. It doesn't show that the parser understands new sentences.
 - One intent (#34, a nut-free veg dessert under ₹150 in Hyderabad) can't be met by any dish in the data. It passes only if Genie offers alternatives and places no order.
 
-**A failure and the fix.** #34 first failed with "total ₹184 is over ₹150". Smart Pivot had offered a dish above the user's limit without saying so. Three changes: stated price and time limits now outrank taste, every alternative lists what the user gives up, and the eval checks the dataset to see whether a request is possible.
+**Failures and fixes**
+
+- **Wrong language.** Every intent passed, but reading the replies showed 59 of 73 Flash-Lite replies in Hinglish to English messages. The eval wasn't checking. Now code detects the language and tells the model, and the eval counts wrong-language replies: 0 in the latest run.
+- **Stalls.** Some replies took 20 to 48 seconds. A model that sends nothing for 6 seconds is now dropped for the next one.
+- **No alternatives.** "I want prawn curry" with a shellfish allergy was refused without offering anything. The prompt told the model not to search. Now it searches, and the server returns only safe food.
+- **Over the limit.** #34 first failed with "total ₹184 is over ₹150". Smart Pivot had offered a dish above the user's limit without saying so. Three changes: stated price and time limits now outrank taste, every alternative lists what the user gives up, and the eval checks the dataset to see whether a request is possible.
 
 ## Run it locally
 
@@ -101,9 +113,10 @@ Deploy to Cloud Run and Cloud SQL: `PROJECT=... ACCOUNT=... scripts/deploy.sh`
 |---|---|---|
 | 21 Dec | Claude Code | Read the brief, checked the dataset for traps, first feature ideas |
 | 21 Dec | Antigravity | Second opinion on features and stack. Smart Pivot and the live mirror came from here |
-| 23 Dec | Claude Code | Wrote the code, tests, interface and docs to the agreed plan |
+| 23 Dec | Claude Code | Wrote the code, tests, interface and docs to the agreed plan, deployed it, ran the evals and fixed what they found |
 
 Where the AI output was wrong and got caught:
-- A suggested model (`gemini-2.5-flash-lite`) appears to have been retired already, so models are settings, not code.
+- A suggested model (`gemini-2.5-flash-lite`) returned 404 for our project, so models are settings, not code.
+- The upload ignore list said `eval`, which also dropped the `/api/eval/token` route from the first deploy. The deploy script now checks that route every time.
 - Tool errors were first sent as structured content. The official MCP client rejected them, and the smoke test found it.
 - Search matched "chicken biryani" to a chicken roll from a shop called "Biryani Express". A test found it.

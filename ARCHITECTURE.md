@@ -5,7 +5,7 @@ One idea shapes everything: **a language model may suggest, but only code may de
 ```mermaid
 flowchart TD
   B[Browser: chat, live bill] -->|message| C["/api/chat (Genie)"]
-  C <-->|history, tools| L[Gemini, then a second model, then a rules parser]
+  C <-->|history, tools| L[Three Gemini models in turn, then a rules parser]
   C -->|MCP over HTTP, user's token| M["/mcp (8 tools)"]
   X[Claude, Cursor, graders] -->|MCP over HTTP, bearer token| M
   T[Trust Lab] -->|raw attacks| M
@@ -64,6 +64,12 @@ For injections we chose not to filter. A filter must recognise every attack, whi
 ## Ask or act
 
 Genie acts if there is any food signal: a dish, cuisine, taste, diet, price or time. It asks one question if there is none ("something nice"), or if the words point at nothing ("make it two" with an empty cart). Acting is cheap because the preview is always a safe place to stop.
+
+## Which model answers
+
+Gemini 3.5 Flash-Lite goes first, then 3.1 Flash-Lite, then 3.5 Flash. Each has its own rate limit, so a busy model, or one that sends nothing for 6 seconds, hands over at once. If all three fail, Genie waits a moment, tries the first again, and then uses the rules parser. A small model is enough because the tools do the checking: in our evals it matched 3.5 Flash on all 40 intents at about a third of the cost.
+
+Code also picks the reply language. Left alone, the models often answered English messages in Hinglish.
 
 ## Smart Pivot
 
