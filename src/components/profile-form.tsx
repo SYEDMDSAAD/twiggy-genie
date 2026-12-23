@@ -42,8 +42,7 @@ const chip =
   "flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-paper px-3.5 has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-marigold-2";
 
 /** Reads the form fields below into the shape the API expects. */
-export function readProfile(form: HTMLFormElement) {
-  const data = new FormData(form);
+export function readProfile(data: FormData) {
   const text = (key: string) => String(data.get(key) ?? "").trim();
   const allergens = [...data.getAll("allergens").map(String), ...text("other_allergens").split(",")].filter((a) => a.trim());
   return {

@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api, rupees } from "@/lib/client";
+import { api, handledBy, rupees } from "@/lib/client";
 import { VegMark } from "./food";
 import { dietName, ProfileFields, readProfile } from "./profile-form";
 
@@ -80,15 +80,13 @@ export function Table({
         </p>
         <form
           className="mt-6 grid gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
+          {...handledBy((form) =>
             act(async () => {
               await api("/api/auth/guest", { body: readProfile(form) });
               setNeedsProfile(false);
               await join();
-            });
-          }}
+            }),
+          )}
         >
           <label>
             <span className="label">Your name</span>

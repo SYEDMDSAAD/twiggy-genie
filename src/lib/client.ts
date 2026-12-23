@@ -1,4 +1,6 @@
 // Small helpers for the browser.
+import type { FormEvent } from "react";
+
 const OFFLINE = "Couldn't reach Twiggy. Check your connection and try again.";
 
 /** fetch, but without a connection the error is one a person can read. */
@@ -16,6 +18,16 @@ export async function api<T = any>(path: string, options: { method?: string; bod
   if (!response.ok) throw new Error(data?.error?.message ?? OFFLINE);
   return data;
 }
+
+/**
+ * `<form {...handledBy(send)}>`: this page sends the form, not the browser. On a slow phone the button is there seconds before
+ * the page's code. React keeps such an early tap for `action`. Without it the browser would reload the page with the person's
+ * allergies in its address. React also empties a form after an `action`. We say no to that, or a failed try would forget them.
+ */
+export const handledBy = (send: (data: FormData) => unknown) => ({
+  action: (data: FormData) => void send(data),
+  onReset: (e: FormEvent) => e.preventDefault(),
+});
 
 /** Reads a server-sent event stream from a POST request, which EventSource can't do. */
 export async function streamEvents(path: string, body: unknown, onEvent: (event: any) => void) {

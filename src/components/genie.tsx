@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TimelineItem } from "@/lib/agent/conversation";
 import type { TurnEvent } from "@/lib/agent/types";
-import { api, rupees, streamEvents } from "@/lib/client";
+import { api, handledBy, rupees, streamEvents } from "@/lib/client";
 import type { CartView } from "@/lib/domain/cart";
 import type { Preview } from "@/lib/domain/orders";
 import { type LiveReply, PLACE_ORDER, Reply } from "./chat";
@@ -165,11 +165,10 @@ export function Genie({
     setOrdered(undefined);
     checkBill(await api<CartView>("/api/cart"));
   }
-  async function saveRules(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function saveRules(form: FormData) {
     setRulesProblem("");
     try {
-      setUser((await api("/api/me", { method: "PUT", body: { ...readProfile(e.currentTarget), name: user.name } })).user);
+      setUser((await api("/api/me", { method: "PUT", body: { ...readProfile(form), name: user.name } })).user);
       rules.current?.close();
       checkBill(await api<CartView>("/api/cart")); // stricter rules may rule out something in the cart
     } catch (error) {
@@ -333,7 +332,7 @@ export function Genie({
         <p className="mb-5 text-ink-2">
           Genie and every assistant you connect follow these. Only you can loosen them, and only here.
         </p>
-        <form onSubmit={saveRules} key={JSON.stringify(user)}>
+        <form {...handledBy(saveRules)} key={JSON.stringify(user)}>
           <ProfileFields cities={cities} profile={user} />
           {rulesProblem && (
             <p role="alert" className="mt-4 font-semibold text-chilli">

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { api } from "@/lib/client";
+import { api, handledBy } from "@/lib/client";
 import { Header } from "./header";
 import { type Cities, ProfileFields, readProfile } from "./profile-form";
 
@@ -17,13 +17,8 @@ export function Welcome({ cities }: { cities: Cities }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const login = {
-      email: String(new FormData(form).get("email") ?? ""),
-      password: String(new FormData(form).get("password") ?? ""),
-    };
+  async function enter(form: FormData) {
+    const login = { email: String(form.get("email") ?? ""), password: String(form.get("password") ?? "") };
     setBusy(true);
     setError("");
     try {
@@ -67,7 +62,7 @@ export function Welcome({ cities }: { cities: Cities }) {
               </button>
             ))}
           </div>
-          <form onSubmit={submit} className="mt-5 grid gap-4">
+          <form {...handledBy(enter)} className="mt-5 grid gap-4">
             {mode !== "guest" && (
               <>
                 {mode === "signup" && (
