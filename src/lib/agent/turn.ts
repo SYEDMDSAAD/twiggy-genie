@@ -23,9 +23,9 @@ import {
   statedLimit,
   unkeptClaim,
 } from "./obvious";
-import { askToOrder, missingPrice, orderPlaced } from "./phrases";
+import { askForAWish, askToOrder, missingPrice, orderPlaced } from "./phrases";
 import { CUISINES, refusedCuisines } from "./refused";
-import { clearSearch, platesOfOneDish } from "./request";
+import { clearSearch, isVague, platesOfOneDish } from "./request";
 import { statedRules } from "./stated";
 import { forModel, summarise } from "./summary";
 import type { Context, GenieReply, Message, Pending, Reply, ToolCall, ToolSpec, TurnEvent } from "./types";
@@ -180,6 +180,9 @@ class Turn {
       await this.printBill(); // only if the old bill can't be ordered any more
       return this.sayWhatHappened(); // any other yes, such as "yes, add the rice", is for the model to read
     }
+    // Only for a first message: someone who then says "anything" wants Genie to choose, not to ask again.
+    if (!conversation.timeline.length && !context.cart.items.length && isVague(message))
+      return this.reply(askForAWish(context.language));
     const wanted = context.cart.items.length ? undefined : plainOrder(message, this.dishes.here);
     if (wanted) {
       const { limit } = this.known; // it covers the whole order
@@ -225,6 +228,11 @@ class Turn {
       : preview
         ? askToOrder(preview, language, { unchecked: profile.unverified_allergens, replaced, renewed })
         : "";
+    return this.reply(text);
+  }
+
+  /** A reply written by code. False if there is nothing to say, so the model has to. */
+  private reply(text: string): boolean {
     if (!text) return false;
     this.say(text);
     this.history.push({ role: "assistant", text, calls: [] });

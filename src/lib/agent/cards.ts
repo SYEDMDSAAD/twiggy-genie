@@ -94,8 +94,8 @@ export class CardDeck {
         (c.trade_offs.length ? 1 : 0);
       if (score >= (best.get(base)?.score ?? 0)) best.set(base, { card: c, score, at }); // on a tie, the newest result wins
     }
-    // "Masala Dosa" is inside "Mysore Masala Dosa", so keep the longer name.
-    const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys()], text));
+    // "Masala Dosa" is inside "Mysore Masala Dosa", so keep the longer name, even if that one is already in the cart.
+    const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys(), ...have], text));
     return names
       .map((n) => best.get(n)!)
       .sort((a, b) => a.at - b.at)

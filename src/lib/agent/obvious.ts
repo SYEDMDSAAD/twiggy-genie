@@ -209,7 +209,7 @@ export const asksToOrder = (reply: string) =>
   );
 
 const CLAIMS_ADDED =
-  /\b(?:i'?ve|i have|have been|has been|i) (?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
+  /\b(?:i'?ve|i have|have been|has been|i) (?:[^.!?]{1,60} and )?(?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
 /**
  * The reply says a dish was added, but no tool added anything ("claimsAdded"). Returns the one dish it can mean, if that dish is from
  * the kitchen already in the cart, so the claim can be made true. "unclear" means the user has to be told otherwise.

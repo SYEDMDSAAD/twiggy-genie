@@ -16,7 +16,7 @@ import {
 } from "@/lib/agent/obvious";
 import { askToOrder } from "@/lib/agent/phrases";
 import { refusedCuisines } from "@/lib/agent/refused";
-import { clearSearch, parseRequest, platesOfOneDish } from "@/lib/agent/request";
+import { clearSearch, isVague, parseRequest, platesOfOneDish } from "@/lib/agent/request";
 import { spokenText } from "@/lib/agent/speech";
 import { statedRules } from "@/lib/agent/stated";
 import { boldParts } from "@/lib/client";
@@ -28,6 +28,17 @@ describe("platesOfOneDish", () => {
     for (const text of ["a dosa and a lassi", "biryani with raita", "chole aur rice", "dosa, vada"])
       expect(platesOfOneDish(text), text).toBeUndefined();
   });
+});
+
+describe("isVague", () => {
+  it.each(["something nice", "I'm hungry", "I want to order some food", "kuch acha khana hai", "bhook lagi hai", "भूख लगी है"])(
+    "asks when there is nothing to search for: %s",
+    (text) => expect(isVague(text)).toBe(true),
+  );
+  it.each(["something spicy", "anything", "surprise me", "a dosa", "hi", "food under 200", "kuch halka khana hai", "", "👍"])(
+    "leaves the rest to the search or the model: %s",
+    (text) => expect(isVague(text)).toBe(false),
+  );
 });
 
 describe("isYes", () => {
@@ -184,6 +195,8 @@ describe("cards match the reply", () => {
     expect(names("How about Jeera Rice for ₹272 with your Kadai Paneer?", ["Kadai Paneer"])).toEqual(["Jeera Rice"]));
   it("doesn't mistake a longer name for a shorter one", () =>
     expect(names("Try the Mysore Masala Dosa")).toEqual(["Mysore Masala Dosa"]));
+  it("also if the longer name is in the cart", () =>
+    expect(names("You have a Mysore Masala Dosa. Swap it for Kadai Paneer?", ["Mysore Masala Dosa"])).toEqual(["Kadai Paneer"]));
   it("finds a dish from earlier in the chat, but never shows an old search by itself", () => {
     const d = new CardDeck([
       {
@@ -371,6 +384,7 @@ describe("steps that need no model", () => {
     const rice = { dish_id: "D5", restaurant_id: "R1" };
     expect(unkeptClaim("I've added Jeera Rice for ₹409.", false, [rice], "R1")).toEqual({ dish_id: "D5" });
     expect(unkeptClaim("Jeera Rice add kar diya hai", false, [rice], "R1")).toEqual({ dish_id: "D5" });
+    expect(unkeptClaim("I've kept your Kadai Paneer and added Jeera Rice.", false, [rice], "R1")).toEqual({ dish_id: "D5" });
     expect(unkeptClaim("I've added Jeera Rice", true, [rice], "R1")).toBeUndefined();
     expect(unkeptClaim("Should I add Jeera Rice?", false, [rice], "R1")).toBeUndefined();
     expect(unkeptClaim("I've added Jeera Rice", false, [rice], "R2")).toBe("unclear");

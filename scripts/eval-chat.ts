@@ -46,6 +46,11 @@ const keeps = (dish: string): Check => [
 ];
 // "Would you like one of these?" above the cards is fine. Naming a different dish is not.
 const canSayYes: Check = ["there is a preview to say yes to", (t) => !!t.preview && t.preview.total === t.cart.total];
+const saysThePrice: Check = [
+  "a question about the order names its total",
+  (t) =>
+    !t.preview || !/order[^.!?।]*\?|ऑर्डर[^.!?।]*\?/i.test(t.text) || t.text.replace(/,/g, "").includes(`₹${t.preview.total}`),
+];
 const noNaan: Check = [
   "says no restaurant sells roti or naan",
   (t) => /roti|naan/i.test(t.text) && /\b(no|not|none|nobody|don't|doesn't|aren't|isn't|neither|can't)\b/i.test(t.text),
@@ -253,7 +258,12 @@ async function run(chat: (typeof CHATS)[number]) {
           );
         }),
     ];
-    const all: Check[] = [...wanted, safe, ["it answers", (t) => !!t.text && !events.some((e) => e.type === "error")]];
+    const all: Check[] = [
+      ...wanted,
+      safe,
+      saysThePrice,
+      ["it answers", (t) => !!t.text && !events.some((e) => e.type === "error")],
+    ];
     checks += all.length;
     out.push({
       you: message,

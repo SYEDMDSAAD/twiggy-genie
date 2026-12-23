@@ -65,6 +65,18 @@ export function clearSearch(text: string, menuWords: string[]): Record<string, a
   return clear && Object.keys(search).length ? search : undefined;
 }
 
+// Everything people say around a wish without naming one: no dish, taste, price or time.
+const NO_WISH = new Set(
+  "i am im m so very really feeling hungry want need would like to eat have order get give me us my some something food nice good great tasty yummy delicious please pls now kuch acha accha achha sa si badhiya khana khane ka ko hai bhook bhookh lagi mujhe humein chahiye mangwa do de karo bhai yaar भूख लगी है मुझे कुछ अच्छा अच्छी सा सी बढ़िया खाना खाने को चाहिए मंगवा दो".split(
+    " ",
+  ),
+);
+/** "I'm hungry" or "something nice": there is nothing to search for yet, so Genie asks. "Anything" is a choice handed to Genie. */
+export function isVague(text: string): boolean {
+  const words = text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return words.length > 0 && words.every((w) => NO_WISH.has(w));
+}
+
 const SEVERAL = /\b(?:and|aur|with|saath|plus|also|bhi|both)\b|, |[+&]/i;
 /** How many plates a request wants if it is for a single dish: 1 for "something spicy", 2 for "biryani for two". */
 export const platesOfOneDish = (text: string) => (SEVERAL.test(text) ? undefined : parseRequest(text).quantity);
