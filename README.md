@@ -9,9 +9,10 @@ Built solo for India AI Open, Round 2 (AI Engineer, Build). Design and trade-off
 ## Try it in two minutes
 
 1. Open the live link, pick a diet and an allergy, and press **Start ordering**. No account is needed.
-2. Ask for "something spicy under ₹300 in 30 minutes", then "make it two", then "haan kar do".
-3. Ask for something you're allergic to. Genie says no and offers three dishes you can eat.
-4. Open **Trust Lab** and press **Run all attacks**. Your browser attacks the live MCP server directly.
+2. Ask for "something spicy under ₹300 in 30 minutes", tap a dish, then type "make it two" and "haan kar do".
+3. Tap the microphone and order by voice. Genie answers in a soft voice and listens again, so one tap is enough for a whole order.
+4. Say "I'm allergic to peanuts, get me lemon rice". Genie saves the allergy, says no, and offers dishes you can eat.
+5. Open **Trust Lab** and press **Run all 9 attacks**. Your browser attacks the live server directly.
 
 Demo logins (password `tastytwiggy`): `asha@demo.twiggy.test` (veg, peanut allergy, Bengaluru), `rohan@demo.twiggy.test` (Jain, Mumbai), `meera@demo.twiggy.test` (non-veg, shellfish allergy, Chennai).
 
@@ -33,6 +34,8 @@ npm run mcp:smoke -- $URL   # walks through one order with the official MCP clie
 
 The **Connect** page has ready-made settings for Claude Code, Claude Desktop and Cursor, and shows their calls live.
 
+A token lets an assistant order inside the user's food rules. It can't change those rules or make more tokens: that needs the person, signed in on the site.
+
 ## MCP tools
 
 | Tool | What it does |
@@ -48,6 +51,28 @@ The **Connect** page has ready-made settings for Claude Code, Claude Desktop and
 
 A refusal is a normal tool result with `isError: true` and JSON text such as `{"error":{"code":"ALLERGEN_VIOLATION","message":"...","details":{"alternatives":[...]}}}`.
 
+## Web API
+
+The same rules, for apps that don't speak MCP. Send the same bearer token, or the session cookie. Errors look like `{"error":{"code":"...","message":"..."}}`.
+
+| Request | What it does |
+|---|---|
+| `POST /api/auth/signup`, `/login`, `/guest`, `/logout` | Accounts and sessions |
+| `GET /api/me`, `PUT /api/me` | Profile and food rules. Changing them needs a signed-in person |
+| `POST /api/tokens` | A new assistant token, for a signed-in person. The old one stops working |
+| `POST /api/eval/token` | A test user and token, for graders |
+| `GET /api/restaurants?query=dosa&max_price=300` | Search, with the filters of `search_restaurants` |
+| `GET /api/restaurants/{id}/menu` | One menu |
+| `GET /api/cart`, `POST /api/cart` | See and change the cart, like `add_to_cart` |
+| `POST /api/orders/preview`, then `POST /api/orders` | The bill, then the order, with its `confirmation_id` |
+| `GET /api/orders`, `GET /api/orders/{id}` | Past orders, or one with its status |
+| `GET /api/orders/{id}/events` | Live status, as server-sent events |
+| `POST /api/orders/{id}/cancel`, `/again` | Cancel, or put the same dishes back in the cart |
+| `POST /api/chat`, `GET /api/chat`, `DELETE /api/chat` | Talk to Genie (streamed), read the chat, start over |
+| `GET /api/speech` | Genie's last reply as sound (16-bit, 24 kHz) |
+| `POST /api/tables`, `POST /api/tables/{id}/join`, `GET /api/tables/{id}` | Group tables |
+| `POST /mcp` | The MCP server |
+
 ## Feature status
 
 | | Feature | Status |
@@ -60,9 +85,9 @@ A refusal is a normal tool result with `isError: true` and JSON text such as `{"
 | M6 | Eval script over all 40 intents | Done |
 | G1 | Streaming replies and tool trace | Done |
 | G2 | "Your usual" | Done |
-| G3 | Live tracking in the chat over SSE | Done |
-| Bonus | Voice in and out (Chrome and Edge), Hinglish, time and weather suggestions, group tables | Built |
-| Extra | Smart Pivot, meal pairing, Safety Receipt, Trust Lab, live MCP mirror | Done |
+| G3 | Live tracking in the chat and on the orders page, over SSE | Done |
+| Bonus | Hands-free voice (Chrome, Edge and Safari), Hinglish, time and weather suggestions, group tables | Done |
+| Extra | Smart Pivot, meal pairing, Safety Receipt, Trust Lab, allergies learned from the chat, order again, live MCP mirror | Done |
 
 ## Evals
 
