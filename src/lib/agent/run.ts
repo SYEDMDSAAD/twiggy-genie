@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { pool, row } from "../db";
+import { baseName } from "../domain/pivot";
 import type { User } from "../domain/types";
 import { callTool } from "./call";
 import { CardDeck } from "./cards";
@@ -49,15 +50,15 @@ export async function runTurn({ user, token, message, emit, signal }: {
 
   try {
     const read = async (uri: string) => JSON.parse((await mcp.readResource({ uri })).contents.map((c) => ("text" in c ? c.text : "")).join(""));
-    const [{ tools }, profile, { usual }, cart, moment] = await Promise.all([
-      mcp.listTools(), read("twiggy://me/profile"), read("twiggy://me/usual"), read("twiggy://me/cart"), getMoment(user.city),
+    const [{ tools }, profile, { usual }, cart, dishes, moment] = await Promise.all([
+      mcp.listTools(), read("twiggy://me/profile"), read("twiggy://me/usual"), read("twiggy://me/cart"), read("twiggy://dishes"), getMoment(user.city),
     ]);
     const history: Message[] = [...conversation.history, { role: "user", text: message }];
     const said = history.flatMap((m) => (m.role === "user" ? [m.text] : []));
     const language = languageOf(said);
     const refused = refusedCuisines(said);
     const cardsNow = conversation.timeline.findLast((t) => t.kind === "genie")?.options?.items ?? [];
-    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language, on_screen: onScreen(cardsNow), refused_cuisines: refused };
+    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language, on_screen: onScreen(cardsNow), refused_cuisines: refused, already_offered: offered(conversation.timeline), dishes };
 
     const answered = conversation.pending;       // the preview this message may be replying to
     let pending: Pending | null = answered;      // what will be waiting when the turn ends
@@ -142,6 +143,20 @@ export async function runTurn({ user, token, message, emit, signal }: {
       }
     }
     if (!text) send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
+    // "Shall I place the order?" only works if there is a preview to say yes to. If the model changed the cart and forgot, do it here.
+    const changedCart = shown.tools.some((t: any) => t.name === "add_to_cart" && t.ok);
+    if (changedCart && !pending && inCart.length) {
+      const began = performance.now();
+      const id = `auto_${Date.now()}`;
+      send({ type: "tool", id, name: "preview_order", args: {} });
+      const { ok, data } = await callTool(mcp, names, "preview_order", {});
+      if (ok) {
+        pending = { confirmation_id: data.confirmation_id, total: data.total, stage: "first" };
+        send({ type: "cart", cart: data });
+        send({ type: "preview", preview: data });
+      }
+      send({ type: "tool_done", id, ok, code: data.code, ms: Math.round(performance.now() - began), summary: summarise("preview_order", ok, data) });
+    }
     // With a preview on screen, more cards only help if the user asked what goes with it.
     const pairing = shown.tools.some((t: any) => t.name === "search_restaurants" && t.args.meal === "for_cart" && t.ok);
     if (!shown.order && (!shown.preview || pairing)) {
@@ -161,6 +176,8 @@ export async function runTurn({ user, token, message, emit, signal }: {
 }
 
 const onScreen = (cards: any[]): Context["on_screen"] => cards.map((c) => ({ dish_id: c.dish_id, name: c.dish_name, restaurant: c.restaurant_name, price: c.price, spice_level: c.spice_level }));
+
+const offered = (timeline: any[]) => [...new Set(timeline.flatMap((t) => [...(t.options?.items ?? []).map((c: any) => c.dish_name), ...(t.preview?.items ?? []).map((i: any) => i.name)]).map(baseName))];
 
 /** Keep recent history, and always start at a user message so no tool result loses its call. */
 function trimStart(history: Message[]): number {

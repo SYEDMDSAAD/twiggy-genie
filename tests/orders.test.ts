@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
-import { getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
+import { dishesOnSale, getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
 import { fullMeals, pairWithCart, roleOf } from "@/lib/domain/meal";
 import { cancelOrder, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
 import { violations } from "@/lib/domain/policy";
@@ -196,6 +196,11 @@ describe("completing a meal", () => {
       for (const d of r.matching_dishes) { expect(catalog.dishes.get(d.id)!.restaurant_id).toBe(r.id); expect(d.veg_type).toBe("veg"); expect(d.allergens).not.toContain("peanut"); }
     }
     expect(note).toContain("No dish on Twiggy is called roti");
+  });
+  it("lists what is on sale, so nobody has to guess about naan", async () => {
+    const { in_your_city, only_in_other_cities } = await dishesOnSale(await newUser("veg"));
+    expect(in_your_city).toContain("Kadai Paneer"); expect(only_in_other_cities).toContain("Mutton Biryani");
+    expect([...in_your_city, ...only_in_other_cities].join()).not.toMatch(/roti|naan|\((Combo|Large|Regular|Special)\)/i);
   });
   it("has nothing to match when the cart is empty", async () => {
     const nothing = await pairWithCart(await newUser("veg"), {});

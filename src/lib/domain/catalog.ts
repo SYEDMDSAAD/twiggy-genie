@@ -1,7 +1,7 @@
 import { pool, rows } from "../db";
 import { distanceKm, etaMinutes, withinHours } from "./geo";
 import { isSafe, parseAllergens, violations, type Eater } from "./policy";
-import { excluded, notSold, pivot, type Alternative } from "./pivot";
+import { baseName, excluded, notSold, pivot, type Alternative } from "./pivot";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
 export interface Catalog { restaurants: Map<string, Restaurant>; dishes: Map<string, Dish>; menus: Map<string, Dish[]> }
@@ -166,6 +166,18 @@ function blockedByProfile(catalog: Catalog, user: User, eater: Eater, tokens: st
   if (!named.length || named.some((d) => isSafe(d, eater))) return undefined;
   const nearby = named.some((d) => { const r = catalog.restaurants.get(d.restaurant_id)!; return r.city === user.city && r.is_open; });
   return `The user's profile rules this out: ${violations(named[0], eater)[0].message} ${nearby ? `It is on sale in ${user.city} for others.` : `No open restaurant in ${user.city} has it either.`}`;
+}
+
+/** Every kind of dish Twiggy sells, so an assistant can say "nobody sells naan" instead of guessing. */
+export async function dishesOnSale(user: User) {
+  const catalog = await getCatalog();
+  const here = new Set<string>();
+  const all = new Set<string>();
+  for (const [id, menu] of catalog.menus) {
+    const r = catalog.restaurants.get(id)!;
+    for (const d of menu) { all.add(baseName(d.name)); if (r.is_open && r.city === user.city) here.add(baseName(d.name)); }
+  }
+  return { city: user.city, in_your_city: [...here].sort(), only_in_other_cities: [...all].filter((n) => !here.has(n)).sort() };
 }
 
 export async function getMenu(user: User, restaurantId: string, onlySafe = false) {

@@ -39,7 +39,7 @@ export class CardDeck {
   }
   private remember(c: Card) { if (!c.trade_offs.length && this.seen.get(c.dish_id)?.trade_offs.length) return; this.seen.delete(c.dish_id); this.seen.set(c.dish_id, c); }
 
-  /** Up to three cards for dishes the reply names, in its order. If it names none, the last search. */
+  /** Up to five cards for dishes the reply names, in its order. If it names none, the last search. */
   pick(reply: string, inCart: string[]): Options | undefined {
     if (!this.last && !this.seen.size) return undefined;
     const text = spell(reply);
@@ -54,7 +54,7 @@ export class CardDeck {
     }
     // "Masala Dosa" is inside "Mysore Masala Dosa", so keep the longer name.
     const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys()], text));
-    const items = names.map((n) => best.get(n)!).sort((a, b) => a.at - b.at).slice(0, 3).map((x) => x.card);
+    const items = names.map((n) => best.get(n)!).sort((a, b) => a.at - b.at).slice(0, 5).map((x) => x.card);
     if (items.length) return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items };
     return this.last && { ...this.last, items: this.last.items.filter((i) => !have.has(spell(baseName(i.dish_name)))) };
   }

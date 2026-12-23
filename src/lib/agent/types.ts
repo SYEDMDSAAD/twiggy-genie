@@ -20,6 +20,9 @@ export interface Context {
   /** The option cards under Genie's last reply. "The second one" and "Kadai Paneer is good" point at these. */
   on_screen: { dish_id: string; name: string; restaurant: string; price: number; spice_level: number }[];
   refused_cuisines: string[];
+  /** Dishes Genie has already put forward in this chat, so "something else" means something else. */
+  already_offered: string[];
+  dishes: { city: string; in_your_city: string[]; only_in_other_cities: string[] };
 }
 
 /** A preview the user has seen and not yet answered. */
