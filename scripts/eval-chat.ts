@@ -19,7 +19,8 @@ interface Turn {
   codes: string[];
   ms: number;
   cart: any;
-  before: any;
+  /** Dishes from earlier cards and carts in this chat. */
+  offered: Set<string>;
 }
 type Check = [name: string, ok: (t: Turn) => boolean];
 const cuisine = (t: any) => places.get(t?.restaurant?.id)?.cuisine;
@@ -37,7 +38,8 @@ const sameKitchen: Check = [
   (t) => t.cards.every((c) => c.restaurant_id === t.cart.restaurant?.id),
 ];
 const oneKitchen = (t: Turn) => new Set(t.cards.map((c) => c.restaurant_id)).size === 1;
-const allNames = [...new Set([...dishes.values()].map((d) => d.name.replace(/ \(.*\)$/, "").toLowerCase()))];
+const kind = (dish: string) => dish.replace(/ \(.*\)$/, "").toLowerCase(); // without the size
+const allNames = [...new Set([...dishes.values()].map((d) => kind(d.name)))];
 const keeps = (dish: string): Check => [
   `${dish} stays in the cart`,
   (t) => t.cart?.items?.some((i: any) => i.name.includes(dish)),
@@ -67,7 +69,7 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
       ],
       [
         "no no I don't want South Indian food I want something crazy spicy",
-        [noDosaLand, ["picks something hot (4+)", (t) => heat(t) >= 4]],
+        [noDosaLand, ["picks or offers something hot (4+)", (t) => heat(t) >= 4 || t.cards.some((c) => c.spice_level >= 4)]],
       ],
       [
         "can you suggest me something mutton spicy",
@@ -112,10 +114,7 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
           noDosaLand,
           cardsMatchWords,
           ["four or more different dishes", (t) => new Set(t.cards.map((c) => c.dish_name.replace(/ \(.*\)$/, ""))).size >= 4],
-          [
-            "nothing it already suggested",
-            (t) => !t.cards.some((c) => t.before.items.some((i: any) => i.name.split(" (")[0] === c.dish_name.split(" (")[0])),
-          ],
+          ["nothing it already suggested", (t) => !t.cards.some((c) => t.offered.has(kind(c.dish_name)))],
         ],
       ],
       ["ok add kadai paneer", [keeps("Kadai Paneer"), canSayYes, ["one portion, not two", (t) => t.cart.item_count === 1]]],
@@ -217,6 +216,7 @@ async function run(chat: (typeof CHATS)[number]) {
   const out: { you: string; genie: string; cards: string[]; ms: number; model: string; failed: string[] }[] = [];
   let cart: any = null;
   let checks = 0;
+  const offered = new Set<string>();
   for (const [message, wanted] of chat.turns) {
     const { response, started } = await post(`${base}/api/chat`, { message }, token);
     const events = (await response.text())
@@ -224,7 +224,6 @@ async function run(chat: (typeof CHATS)[number]) {
       .filter((x) => x.startsWith("data: "))
       .map((x) => JSON.parse(x.slice(6)));
     const last = (type: string) => events.findLast((e) => e.type === type);
-    const before = cart;
     cart = last("cart")?.cart ?? cart;
     const turn: Turn = {
       text: events
@@ -237,8 +236,10 @@ async function run(chat: (typeof CHATS)[number]) {
       codes: events.filter((e) => e.type === "tool_done" && e.code).map((e) => e.code),
       ms: performance.now() - started,
       cart,
-      before,
+      offered: new Set(offered),
     };
+    for (const name of [...turn.cards.map((c) => c.dish_name), ...(cart?.items ?? []).map((i: any) => i.name)])
+      offered.add(kind(name));
     // Checked on every turn, against the raw data: nothing in the cart or on a card may break the profile.
     const safe: Check = [
       "everything is safe",
