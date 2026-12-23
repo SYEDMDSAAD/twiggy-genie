@@ -7,6 +7,7 @@ import { withinDailyLimit } from "@/lib/agent/limits";
 import {
   acceptedDish,
   asksToOrder,
+  chosenCard,
   newQuantity,
   notSoldWords,
   obviousCalls,
@@ -33,6 +34,29 @@ describe("platesOfOneDish", () => {
     for (const text of ["a dosa and a lassi", "biryani with raita", "chole aur rice", "dosa, vada", "dosa bhi"])
       expect(platesOfOneDish(text), text).toBeUndefined();
   });
+});
+
+describe("chosenCard", () => {
+  const onScreen = ["A", "B", "C"].map((id) => ({ dish_id: id, name: `Dish ${id}` }));
+  it.each([
+    ["The first option please", "A", 1],
+    ["ok, the second one", "B", 1],
+    ["I'll take the 3rd", "C", 1],
+    ["option 2", "B", 1],
+    ["number three please", "C", 1],
+    ["The first option please, 10 of them", "A", 10],
+    ["doosra wala, do plate", "B", 2],
+    ["pehla wala do", "A", 1], // "do" is "give" here
+    ["पहला वाला दे दो", "A", 1],
+  ])("%s", (message, dish_id, quantity) => expect(chosenCard(message, onScreen)).toEqual({ dish_id, quantity }));
+  it.each([
+    "is the first one spicy?",
+    "the first and the third",
+    "the first one with extra rice",
+    "doosra chahiye",
+    "the fourth one",
+  ])("leaves the rest to the model: %s", (message) => expect(chosenCard(message, onScreen)).toBeUndefined());
+  it("needs cards on the screen", () => expect(chosenCard("the first one", [])).toBeUndefined());
 });
 
 describe("isVague", () => {
@@ -325,6 +349,11 @@ describe("cards match the reply", () => {
       "chole",
     ]);
     expect(ids("Dosa Co 25 has Kadai Paneer and Chole Bhature.")).toEqual(["paneer-dosa", "chole"]);
+    expect(ids("Schezwan Fried Rice (Combo) for ₹272, or Schezwan Fried Rice (Special) for ₹228?")).toEqual([
+      "rice-272",
+      "rice-228",
+    ]);
+    expect(ids("Kadai Paneer from Tadka Cafe 73 is ₹272. Shall I add the Kadai Paneer?")).toEqual(["paneer-tadka"]);
   });
 });
 

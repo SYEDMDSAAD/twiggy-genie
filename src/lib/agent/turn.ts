@@ -13,6 +13,7 @@ import { models } from "./models";
 import { getMoment } from "./moment";
 import {
   asksToOrder,
+  chosenCard,
   claimsAdded,
   isNewQuantity,
   keepsCart,
@@ -172,7 +173,7 @@ class Turn {
    */
   async doTheObvious(): Promise<boolean> {
     return (
-      (await this.tapOrNewQuantity()) ??
+      (await this.chosenOrNewQuantity()) ??
       (await this.yesToTheBill()) ??
       this.noWishYet() ??
       (await this.oneDishByName()) ??
@@ -180,16 +181,17 @@ class Turn {
     );
   }
 
-  /** A tap on a dish card, or "make it two". */
-  private async tapOrNewQuantity(): Promise<boolean | undefined> {
+  /** A tap on a dish card, "the second one", or "make it two". */
+  private async chosenOrNewQuantity(): Promise<boolean | undefined> {
     const { items } = this.context.cart;
-    const dish_id = this.input.tap?.dish_id;
-    const quantity = newQuantity(this.input.message, items);
-    if (!dish_id && !quantity) return undefined;
+    const { message, tap } = this.input;
+    const chosen = tap?.dish_id ? { dish_id: tap.dish_id, quantity: 1 } : chosenCard(message, this.context.on_screen);
+    const quantity = newQuantity(message, items);
+    if (!chosen && !quantity) return undefined;
     await this.decide(
       "add_to_cart",
-      dish_id
-        ? { dish_id, quantity: 1, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
+      chosen
+        ? { ...chosen, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
         : { dish_id: items[0].dish_id, quantity, mode: "set" },
     );
     await this.printBill();

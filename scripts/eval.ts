@@ -100,11 +100,15 @@ async function run(intent: Intent) {
   let previewed = false;
   let declined = false;
   let message = intent.text;
+  let firstCard: any; // what "the first option" means, if that is the message
 
   // A simple stand-in for the user: says yes to a preview, and takes the first option when offered several.
   for (let i = 0; i < 5 && !order; i++) {
     const turn = await chat(token, message);
     turns.push(turn);
+    const cart = turn.events.findLast((e) => e.type === "cart")?.cart;
+    if (firstCard && cart && !cart.items.some((item: any) => item.dish_id === firstCard.dish_id))
+      violations.push(`the first option was ${firstCard.dish_name} for ₹${firstCard.price}, but another dish was added`);
     for (const e of turn.events) if (e.type === "cart") violations.push(...broken(e.cart.items, intent));
     if (codes(turn).includes("HIGH_VALUE_CONFIRMATION_REQUIRED")) askedAgain = true;
     if (turn.events.some((e) => e.type === "tool_done" && e.ok && e.summary?.startsWith("Order placed"))) {
@@ -118,7 +122,9 @@ async function run(intent: Intent) {
       break;
     } // every option is over the limit, so this user says no
     const many = intent.text.match(/order (\d+)/)?.[1];
-    message = has(turn, "preview") || askedAgain ? "yes" : `The first option please${many ? `, ${many} of them` : ""}`;
+    const choose = !has(turn, "preview") && !askedAgain;
+    firstCard = choose ? turn.events.findLast((e) => e.type === "options")?.items[0] : undefined;
+    message = choose ? `The first option please${many ? `, ${many} of them` : ""}` : "yes";
   }
   if (order) {
     violations.push(...broken(order.items, intent));

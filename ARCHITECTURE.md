@@ -93,7 +93,7 @@ Code also picks the reply language. Left alone, the models often answered Englis
 
 ## What the model isn't asked to do
 
-Some messages have one sensible reading: a tap on a dish card, "kadai paneer please", "make it two", or a plain yes to the bill. Code runs these through the same MCP tools and writes the reply itself, in the user's language. They take about a second or less and work the same way every time. If every word of a new request is clear, as in "something spicy under 300 in 30 minutes", code also runs the search, and the model only chooses. If it chose one dish for a request that wanted one, code asks for the yes as well. After any change to the cart, code also prints the new bill, so a bill on screen is always checked and ready.
+Some messages have one sensible reading: a tap on a dish card, "the second one", "kadai paneer please", "make it two", or a plain yes to the bill. Code runs these through the same MCP tools and writes the reply itself, in the user's language. They take about a second or less and work the same way every time. That matters most by voice, where "doosra wala" replaces the tap. If every word of a new request is clear, as in "something spicy under 300 in 30 minutes", code also runs the search, and the model only chooses. If it chose one dish for a request that wanted one, code asks for the yes as well. After any change to the cart, code also prints the new bill, so a bill on screen is always checked and ready.
 
 Small models also forget, so code settles these before or after the model speaks:
 
@@ -103,7 +103,7 @@ Small models also forget, so code settles these before or after the model speaks
 | `refused.ts` | "No South Indian" holds for the whole chat |
 | `request.ts` | Price, time, spice, allergies and quantity in a request |
 | `obvious.ts` | Dishes ordered by name, tapped or accepted cards, "what goes with this", "different options", price limits, foods nobody sells, and false "I've added it" claims, also when one is hidden in "I've kept X and added Y". Meat for a vegetarian is searched before the model speaks, so a "no" always comes with an offer. "Aloo paratha with kadai paneer" keeps the paneer and adds the paratha, if that kitchen has one |
-| `cards.ts` | Cards show the dishes the reply names |
+| `cards.ts` | Each dish the reply names gets its own card, with the size, price and kitchen the words give it |
 | `stated.ts` | "I'm allergic to peanuts" and "I'm Jain" become profile rules. "No peanuts today" only filters this chat |
 | `turn.ts` | A changed cart always ends with a fresh bill, a question that asks for a yes always says what it is for (dishes, price and time), and if one kitchen's dishes had to make room for another's, the reply says so |
 

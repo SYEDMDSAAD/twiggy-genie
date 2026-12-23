@@ -112,6 +112,15 @@ describe("ordering", () => {
     expect(reply.options!.items.length).toBeGreaterThan(0);
     expect(JSON.stringify(seen)).toContain("Masala Dosa"); // the model sees what was found
   });
+  it("orders the card whose place they name, without the model", async () => {
+    const user = await person();
+    const { options } = await user.say("a dosa under 400", "Which of these would you like?");
+    const reply = await user.say("the second one please, 2 of them", "never said");
+    expect(reply.steps).toEqual(["add_to_cart", "preview_order"]);
+    expect(reply.preview!.items).toMatchObject([{ dish_id: options!.items[1].dish_id, quantity: 2 }]);
+    expect(reply.text).toMatch(/Shall I place the order\?$/);
+    expect(reply.linesLeft).toBe(1);
+  });
   it("asks one question if the first message says nothing about food, and then lets the model choose", async () => {
     const user = await person();
     const reply = await user.say("something nice", [["add_to_cart", DOSA]], "never said");

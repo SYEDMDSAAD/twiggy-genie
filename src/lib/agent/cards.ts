@@ -33,6 +33,8 @@ const card = (d: any, r: any): Card => ({
 
 /** Models write both "chili" and "chilli". */
 export const spell = (s: string) => s.toLowerCase().replace(/chill?[iy]/g, "chilli");
+/** A dish without its size: "Kadai Paneer (Combo)" is a kadai paneer. */
+const dishOf = (name: string) => spell(baseName(name));
 
 export class CardDeck {
   private seen = new Map<string, Card>();
@@ -76,11 +78,11 @@ export class CardDeck {
   pick(reply: string, inCart: string[]): Options | undefined {
     const items = this.named(reply, inCart);
     const text = spell(reply);
-    const have = [...new Set(inCart.map((n) => spell(baseName(n))))];
-    const last = this.last?.items.filter((i) => !have.includes(spell(baseName(i.dish_name)))) ?? [];
+    const have = [...new Set(inCart.map(dishOf))];
+    const last = this.last?.items.filter((i) => !have.includes(dishOf(i.dish_name))) ?? [];
     if (items.length) {
       // A reply that names one substitute shows the others too: they are just as safe, and the choice is the user's.
-      const isNamed = (c: Card) => items.some((i) => baseName(i.dish_name) === baseName(c.dish_name));
+      const isNamed = (c: Card) => items.some((i) => i.dish_id === c.dish_id);
       if (this.last?.kind === "alternatives" && last.some(isNamed)) items.push(...last.filter((c) => !isNamed(c)));
       return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items: items.slice(0, 5) };
     }
@@ -90,49 +92,40 @@ export class CardDeck {
 
   /** The dishes a reply names that aren't in the cart, in its order. */
   named(reply: string, inCart: string[]): Card[] {
-    if (!this.seen.size) return [];
     const text = spell(reply);
-    const have = new Set(inCart.map((n) => spell(baseName(n))));
-    const about = wordsAbout(text, [...have, ...[...this.seen.values()].map((c) => spell(baseName(c.dish_name)))]);
-    const best = new Map<string, { card: Card; score: number; at: number }>();
-    for (const c of this.seen.values()) {
-      const base = spell(baseName(c.dish_name));
-      const at = text.indexOf(base);
-      if (at < 0 || have.has(base)) continue;
-      // In "Fried Rice for ₹228 or Kadai Paneer for ₹272", each price belongs to the dish it stands next to.
-      const says = (words: string, points: number) => (about.get(base)?.includes(words) ? points : text.includes(words) ? 1 : 0);
-      const score =
-        (spell(c.dish_name) !== base && text.includes(spell(c.dish_name)) ? 4 : 0) +
-        says(`₹${c.price}`, 4) +
-        says(c.restaurant_name.toLowerCase(), 3) +
-        (c.trade_offs.length ? 1 : 0);
-      if (score >= (best.get(base)?.score ?? 0)) best.set(base, { card: c, score, at }); // on a tie, the newest result wins
+    const have = inCart.map(dishOf);
+    const known = [...this.seen.values()].map((c) => dishOf(c.dish_name));
+    const found = mentionsOf([...have, ...known], text)
+      .filter((m) => !have.includes(m.dish))
+      .map((m) => ({ ...m, ...this.cardFor(m.dish, m.words, text) }));
+    // Two sizes of one dish are two cards. But "Shall I add the Kadai Paneer?" after "Kadai Paneer for ₹272" is still that one.
+    const sure = found.filter((m) => m.fit || !found.some((other) => other.dish === m.dish && other.fit));
+    return [...new Map(sure.map(({ card }) => [card.dish_id, card])).values()].slice(0, 5);
+  }
+
+  /**
+   * The card that fits best to the size, price and kitchen next to a dish. In "Fried Rice for ₹228 or Kadai Paneer for ₹272" the ₹272
+   * says nothing about the rice, so words elsewhere hardly count.
+   */
+  private cardFor(dish: string, words: string, text: string) {
+    let best: { card: Card; fit: number; score: number } | undefined;
+    for (const card of this.seen.values()) {
+      if (dishOf(card.dish_name) !== dish) continue;
+      const name = spell(card.dish_name);
+      const kitchen = card.restaurant_name.toLowerCase();
+      const size = name !== dish && words.includes(name);
+      const fit = (size ? 4 : 0) + (words.includes(`₹${card.price}`) ? 4 : 0) + (words.includes(kitchen) ? 3 : 0);
+      const score = fit + (text.includes(kitchen) ? 1 : 0) + (card.trade_offs.length ? 1 : 0);
+      if (!best || score >= best.score) best = { card, fit, score }; // on a tie, the newest result wins
     }
-    // "Masala Dosa" is inside "Mysore Masala Dosa", so keep the longer name, even if that one is already in the cart.
-    const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys(), ...have], text));
-    return names
-      .map((n) => best.get(n)!)
-      .sort((a, b) => a.at - b.at)
-      .slice(0, 5)
-      .map((x) => x.card);
+    return best!;
   }
 }
 
-/** What a reply says about each dish: the words from its name to the next dish, or to the end of the sentence. */
-function wordsAbout(text: string, dishes: string[]): Map<string, string> {
-  const longestFirst = [...new Set(dishes)].sort((a, b) => b.length - a.length);
-  const mentions = [...text.matchAll(new RegExp(longestFirst.join("|"), "g"))];
-  const about = new Map<string, string>();
-  mentions.forEach(([dish], i) => {
-    const [words] = text.slice(mentions[i].index, mentions[i + 1]?.index).split(/[.!?]\s|\n/);
-    about.set(dish, `${about.get(dish) ?? ""} ${words}`);
-  });
-  return about;
-}
-
-/** True if `name` only ever appears in the text as part of a longer dish name. */
-function onlyInsideLonger(name: string, all: string[], text: string): boolean {
-  let rest = text;
-  for (const longer of all) if (longer !== name && longer.includes(name)) rest = rest.replaceAll(longer, "");
-  return !rest.includes(name);
+/** Every place where a text names one of the dishes, with the words up to the next dish or the end of the sentence. */
+function mentionsOf(dishes: string[], text: string): { dish: string; words: string }[] {
+  if (!dishes.length) return [];
+  const longestFirst = [...new Set(dishes)].sort((a, b) => b.length - a.length); // "Mysore Masala Dosa" isn't also "Masala Dosa"
+  const found = [...text.matchAll(new RegExp(longestFirst.join("|"), "g"))];
+  return found.map((m, i) => ({ dish: m[0], words: text.slice(m.index, found[i + 1]?.index).split(/[.!?]\s|\n/)[0] }));
 }

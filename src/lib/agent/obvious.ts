@@ -115,6 +115,31 @@ export function plainOrder(message: string, dishNames: string[]): { name: string
   return rest.every((word) => POLITE.has(word)) ? { name, quantity: num(count?.[1]) ?? 1 } : undefined;
 }
 
+// A card by its place on the screen. "Doosra" alone can also mean "another", so in Hindi it takes "wala".
+const PLACES = [
+  /\b(?:first|1st|(?:option|number) (?:1|one))\b|\bp[ea]hl[aei] wal[aei]\b|पहल[ाी] वाल[ाी]/i,
+  /\b(?:second|2nd|(?:option|number) (?:2|two))\b|\bd(?:oo|u)sr[aei] wal[aei]\b|दूसर[ाी] वाल[ाी]/i,
+  /\b(?:third|3rd|(?:option|number) (?:3|three))\b|\bt(?:ee|i)sr[aei] wal[aei]\b|तीसर[ाी] वाल[ाी]/i,
+  /\b(?:fourth|4th|(?:option|number) (?:4|four))\b|\bchauth[aei] wal[aei]\b|चौथ[ाी] वाल[ाी]/i,
+  /\b(?:fifth|5th|(?:option|number) (?:5|five))\b/i,
+];
+const CHOOSING = new Set("ok okay yes haan add take go with let s ll one option dish of them दो दे दीजिए चाहिए".split(" "));
+/** "The second one please" or "pehla wala, do plate": which card, and how many. Undefined if the message says anything more. */
+export function chosenCard(message: string, onScreen: Item[]): { dish_id: string; quantity: number } | undefined {
+  const place = PLACES.findIndex((p) => p.test(message));
+  const card = onScreen[place];
+  if (!card || message.includes("?")) return undefined;
+  const count = message.match(new RegExp(`\\b${N} (?:of (?:them|those)|plates?|portions?)\\b`, "i"));
+  const rest = message
+    .replace(PLACES[place], " ")
+    .replace(count?.[0] ?? "", " ")
+    .toLowerCase();
+  const words = rest.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return words.every((w) => POLITE.has(w) || CHOOSING.has(w))
+    ? { dish_id: card.dish_id, quantity: num(count?.[1]) ?? 1 }
+    : undefined;
+}
+
 const ASKS = /\?|\b(kya|milega|milegi|milta|is there|are there|do you|does|can i|could i|which|what|how|if)\b|क्या|मिलेग/i;
 /**
  * The dishes a message adds by name, as in "and one jeera rice", out of those just found in the kitchen of the cart.
