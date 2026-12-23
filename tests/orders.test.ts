@@ -9,7 +9,7 @@ import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
 import { dishesOnSale, getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
 import { fullMeals, pairWithCart, roleOf } from "@/lib/domain/meal";
-import { cancelOrder, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
+import { cancelOrder, orderAgain, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
 import { violations } from "@/lib/domain/policy";
 import { createTable, joinTable, planTable, viewTable } from "@/lib/domain/tables";
 import type { Dish, Restaurant, User } from "@/lib/domain/types";
@@ -170,6 +170,20 @@ describe("orders belong to one user", () => {
     expect(await code(cancelOrder(await newUser(), order_id))).toBe("ORDER_NOT_FOUND");
     expect(await code(cancelOrder(user, order_id, new Date(Date.now() + 60_000)))).toBe("CANNOT_CANCEL");
     expect((await cancelOrder(user, order_id)).status).toBe("CANCELLED");
+  });
+  it("orders again: the same dishes on a new bill, or no change at all", async () => {
+    const user = await newUser();
+    await addToCart(user, { dish_id: "D0001" });
+    await addToCart(user, { dish_id: "D0002", quantity: 2 }); // Chettinad Chicken
+    const { order_id } = await placeOrder(user, { confirmation_id: (await previewOrder(user)).confirmation_id });
+    await addToCart(user, { dish_id: "D0010" }); // a new cart, which the old order replaces
+    const again = await orderAgain(user, order_id);
+    expect(again.items.map((i) => [i.dish_id, i.quantity])).toEqual([["D0001", 1], ["D0002", 2]]);
+    // Vegetarian since then: the chicken is refused, so nothing changes, not even the dosa.
+    await addToCart(user, { dish_id: "D0010" });
+    expect(await code(orderAgain({ ...user, diet: "veg" }, order_id))).toBe("DIET_VIOLATION");
+    expect((await viewCart(user)).item_count).toBe(4);
+    expect(await code(orderAgain(await newUser(), order_id))).toBe("ORDER_NOT_FOUND");
   });
   it("rejects unknown tokens", async () => {
     const user = await newUser();

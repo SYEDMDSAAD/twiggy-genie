@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { pool, row, rows, tx, type Db } from "../db";
-import { cartView, loadCart, lockCart, type Cart } from "./cart";
+import { cartView, fillCart, loadCart, lockCart, type Cart } from "./cart";
 import { hasUnexpectedText } from "./catalog";
 import { distanceKm, withinHours } from "./geo";
 import { HIGH_VALUE_LIMIT, violations } from "./policy";
@@ -160,6 +160,11 @@ export async function trackOrder(user: User, orderId?: string, now = new Date())
 export async function listOrders(user: User, now = new Date()) {
   const list = await rows<OrderRow>(pool, `${ORDER_SQL} WHERE o.user_id = $1 ORDER BY o.placed_at DESC LIMIT 20`, [user.id]);
   return Promise.all(list.map((o) => orderView(pool, o, now)));
+}
+
+/** Puts an old order back in the cart, at today's prices and under today's food rules. */
+export async function orderAgain(user: User, orderId: string) {
+  return fillCart(user, (await trackOrder(user, orderId)).items);
 }
 
 const canCancel = (status: OrderStatus) => status === "PLACED" || status === "ACCEPTED";
