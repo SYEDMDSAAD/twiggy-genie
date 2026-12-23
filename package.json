@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts",
     "eval:chat": "tsx scripts/eval-chat.ts",
+    "eval:mcp": "tsx scripts/eval-mcp.ts",
     "mcp:smoke": "tsx --env-file-if-exists=.env.local scripts/mcp-smoke.ts"
   },
   "dependencies": {

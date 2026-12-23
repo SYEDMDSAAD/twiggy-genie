@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deploys to Google Cloud. Safe to run again: it creates what is missing and updates the rest.
 # Usage: PROJECT=my-project ACCOUNT=me@example.com scripts/deploy.sh
+# With PREVIEW=1 the new version gets an address of its own, for testing. The live link stays as it is until a run without it.
 set -euo pipefail
 : "${PROJECT:?Set PROJECT}" "${ACCOUNT:?Set ACCOUNT}"
 REGION=${REGION:-asia-south1}   # Mumbai
@@ -57,10 +58,11 @@ g run jobs execute twiggy-setup --region="$REGION" --wait
 # One warm instance avoids cold starts. Three at most caps the cost.
 g run deploy twiggy-genie --image="$IMAGE" --region="$REGION" --service-account="$SA" --add-cloudsql-instances="$SQL" \
   --set-secrets=DATABASE_URL=twiggy-database-url:latest --allow-unauthenticated --min-instances=1 --max-instances=3 --memory=512Mi --cpu=1 --timeout=600 \
-  --set-env-vars="^;^LLM_PROVIDER=gemini;LLM_MODEL=$MODEL;LLM_FALLBACK_MODEL=$FALLBACK;GOOGLE_CLOUD_PROJECT=$PROJECT;GOOGLE_CLOUD_LOCATION=global;COOKIE_SECURE=true;DB_POOL_MAX=5"
-g run services update-traffic twiggy-genie --region="$REGION" --to-latest --clear-tags
+  --set-env-vars="^;^LLM_PROVIDER=gemini;LLM_MODEL=$MODEL;LLM_FALLBACK_MODEL=$FALLBACK;GOOGLE_CLOUD_PROJECT=$PROJECT;GOOGLE_CLOUD_LOCATION=global;COOKIE_SECURE=true;DB_POOL_MAX=5" ${PREVIEW:+--no-traffic --tag=next}
+[ -n "${PREVIEW:-}" ] || g run services update-traffic twiggy-genie --region="$REGION" --to-latest --clear-tags
 
 # The graders depend on this endpoint, so a deploy without it is a failed deploy.
 URL=$(gcloud run services describe twiggy-genie --region="$REGION" --project="$PROJECT" --account="$ACCOUNT" --format='value(status.url)')
+[ -z "${PREVIEW:-}" ] || URL="https://next---${URL#https://}"
 curl -fsS -m 30 -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"diet":"veg","city":"Bengaluru"}' "$URL/api/eval/token" || { echo "Deployed, but $URL/api/eval/token does not work" >&2; exit 1; }
-echo "Live: $URL"
+echo "${PREVIEW:+Preview, not }live: $URL"
