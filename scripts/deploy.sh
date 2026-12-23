@@ -58,3 +58,8 @@ g run jobs execute twiggy-setup --region="$REGION" --wait
 g run deploy twiggy-genie --image="$IMAGE" --region="$REGION" --service-account="$SA" --add-cloudsql-instances="$SQL" \
   --set-secrets=DATABASE_URL=twiggy-database-url:latest --allow-unauthenticated --min-instances=1 --max-instances=3 --memory=512Mi --cpu=1 --timeout=600 \
   --set-env-vars="LLM_PROVIDER=gemini,LLM_MODEL=$MODEL,LLM_FALLBACK_MODEL=$FALLBACK,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global,COOKIE_SECURE=true,DB_POOL_MAX=5"
+
+# The graders depend on this endpoint, so a deploy without it is a failed deploy.
+URL=$(gcloud run services describe twiggy-genie --region="$REGION" --project="$PROJECT" --account="$ACCOUNT" --format='value(status.url)')
+curl -fsS -m 30 -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"diet":"veg","city":"Bengaluru"}' "$URL/api/eval/token" || { echo "Deployed, but $URL/api/eval/token does not work" >&2; exit 1; }
+echo "Live: $URL"
