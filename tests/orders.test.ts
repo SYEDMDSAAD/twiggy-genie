@@ -403,6 +403,16 @@ describe("completing a meal", () => {
     const gone = await searchRestaurants(await newUser("nonveg"), { query: "sushi" });
     expect(gone.note).toContain("No dish on Twiggy is called sushi");
   });
+  it("puts meals before snacks when nobody names a dish", async () => {
+    const kinds = async (city: string, input: object) => {
+      const { restaurants } = await searchRestaurants(await newUser("veg", ["dairy"], city), { max_price: 350, ...input });
+      return restaurants.map((r) => r.matching_dishes[0].name);
+    };
+    const snacks = /^(Pani Puri|Bhel Puri|Vada Pav|Dabeli|Jeera Rice|Medu Vada|Sprouts Chaat)/;
+    for (const city of ["Delhi", "Pune"]) for (const dish of await kinds(city, {})) expect(dish).not.toMatch(snacks);
+    for (const dish of await kinds("Delhi", { query: "pani puri" })) expect(dish).toMatch(/^Pani Puri/); // asked for by name
+    expect((await kinds("Delhi", { cuisine: "Street Food" })).length).toBeGreaterThan(0);
+  });
   it("respects a cuisine the user turned down, in matches and in alternatives", async () => {
     const user = await newUser("veg");
     const hot = await searchRestaurants(user, { min_spice: 4, sort_by: "spice", exclude_cuisines: ["South Indian"], limit: 20 });

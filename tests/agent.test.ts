@@ -146,6 +146,9 @@ describe("asAnswer", () => {
 });
 
 describe("what a yes is for", () => {
+  it("reads 'just order what I have' as a yes", () => {
+    for (const said of ["ok fine, just order what I have", "ok order what's in my cart"]) expect(isYes(said), said).toBe(true);
+  });
   const asked = { text: "₹272. Shall I place the order?" };
   const offer = { text: "Jeera Rice with it?", options: { items: [] } };
   const other = { text: "Shall I add a Medu Vada too?" };
@@ -158,6 +161,7 @@ describe("what a yes is for", () => {
     ["yes", offer, false],
     ["haan order kar do", offer, false], // the rice or the bill?
     ["Yes, place the order", offer, true], // the button on the bill
+    ["ok fine, just order what I have", offer, true],
     ["yes", undefined, false],
   ])("%s, after %j: %s", (message, last, expected) => expect(yesIsForTheBill(message, last)).toBe(expected));
 });

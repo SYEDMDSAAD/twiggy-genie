@@ -151,6 +151,13 @@ function withoutRestaurantName(tokens: string[], r: Restaurant): string[] {
   return shared.length >= 2 && !numberDiffers ? tokens.filter((t) => !name.includes(t)) : tokens;
 }
 
+/** Good next to a meal or between two, but not what anyone means by "dinner". */
+const NOT_A_MEAL = new Set(
+  "Jeera Rice, Medu Vada, Fish Fry, Sprouts Chaat, Pani Puri, Bhel Puri, Dabeli, Vada Pav, Gulab Jamun, Rasmalai, Fruit Custard, Chocolate Brownie, Peanut Chikki".split(
+    ", ",
+  ),
+);
+
 export async function searchRestaurants(user: User, input: SearchInput) {
   const catalog = await getCatalog();
   const wanted = { ...input };
@@ -163,6 +170,9 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   const { eater, untracked } = eaterFor(user, input.exclude_allergens);
   const cuisine = input.cuisine?.toLowerCase().trim();
   const seen = new Set((input.exclude_dishes ?? []).map((n) => baseName(n.trim()).toLowerCase()));
+
+  // If they name no dish and no cuisine, they want a meal. Everything else still comes, but after the meals.
+  const later = ({ name }: { name: string }) => Number(!tokens.length && !cuisine && NOT_A_MEAL.has(baseName(name)));
 
   type Match = ReturnType<typeof restaurantView> & { eta_minutes: number; matching_dishes: ReturnType<typeof dishView>[] };
   const found: Match[] = [];
@@ -194,7 +204,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
       eta: (d: Dish) => d.prep_minutes,
       spice: (d: Dish) => -d.spice_level,
     }[input.sort_by ?? "relevance"];
-    dishes.sort((a, b) => value(a) - value(b) || a.price - b.price);
+    dishes.sort((a, b) => later(a) - later(b) || value(a) - value(b) || a.price - b.price);
     const shown = dishes.slice(0, 4).map((d) => dishView(d, r, user));
     found.push({ ...restaurantView(r, user), eta_minutes: Math.min(...shown.map((d) => d.eta_minutes)), matching_dishes: shown });
   }
@@ -207,7 +217,8 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     eta: (x: Match) => x.eta_minutes,
     spice: (x: Match) => -x.matching_dishes[0].spice_level * 10 - x.rating,
   }[input.sort_by ?? "relevance"];
-  found.sort((a, b) => Number(b.is_open) - Number(a.is_open) || order(a) - order(b));
+  const best = (x: Match) => x.matching_dishes[0];
+  found.sort((a, b) => Number(b.is_open) - Number(a.is_open) || later(best(a)) - later(best(b)) || order(a) - order(b));
 
   // Asked for something different: list each kind of dish once, not one dish from five shops.
   if (seen.size) {

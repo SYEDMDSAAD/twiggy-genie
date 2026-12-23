@@ -52,7 +52,8 @@ export function namesOtherDish(message: string, waiting: string[], allDishes: st
 }
 
 type LastReply = Partial<Pick<GenieReply, "text" | "options" | "ask_again" | "second">>;
-const THE_BILL = /\b(?:place|confirm) (?:the|my|this) order\b/i; // also what the button on the bill says
+// The first is also what the button on the bill says.
+const THE_BILL = /\b(?:place|confirm) (?:the|my|this) order\b|\border what(?: i have|'s in (?:my|the) cart)\b/i;
 const ORDERS_IT = /\b(?:place|confirm) (?:it|order)\b|\border (?:it|this|that|what|now|please|kar|kr|place|de)\b|[ऑआ]र्डर/i;
 
 /**
