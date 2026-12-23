@@ -229,7 +229,9 @@ class Turn {
    */
   private async offerSecondOrder(wish: Record<string, unknown>, quantity = 1): Promise<boolean> {
     const found = await this.decide("search_restaurants", wish);
-    const dishes = kindsIn(found?.restaurants ?? []).slice(0, 2);
+    const kinds = kindsIn(found?.restaurants ?? []);
+    const exact = kinds.filter((c) => baseName(c.dish_name) === wish.query); // "masala dosa" also finds the Mysore one
+    const dishes = exact.length ? exact : kinds.slice(0, 2);
     if (!dishes.length) return false;
     this.needsBill = true;
     await this.printBill();
@@ -307,7 +309,7 @@ class Turn {
     const [missing, ...others] = namedDishes(message, this.dishes.here, [...this.inCart, ...inKitchen.map((d) => d.name)]);
     if (kitchen && calls[0].args.query && missing && !others.length) {
       const [wanted] = orderedByName(message, [{ id: "", name: missing }], []);
-      return this.offerSecondOrder({ query: missing }, wanted?.quantity);
+      return this.offerSecondOrder({ query: missing }, Math.max(wanted?.quantity ?? 1, parseRequest(message).quantity));
     }
     await this.printBill();
     if (extras.length && onlyOrders(message, this.inCart)) return this.sayWhatHappened();

@@ -175,6 +175,9 @@ describe("backup parser", () => {
   });
   it("skips Hindi filler words", () =>
     expect(parseRequest("kuch thanda meetha bhi milega?").search).toEqual({ query: "dessert" }));
+  it("doesn't take a stray yes or no for a dish", () => {
+    for (const text of ["yes", "haan", "no", "yes please"]) expect(parseRequest(text).search, text).toEqual({});
+  });
   it("knows when every word of a request is clear", () => {
     const clear = (text: string) => clearSearch(text, ["Paneer Biryani", "Kadai Paneer", "Desserts", "Chinese"]);
     expect(clear("something spicy under ₹300 in 30 minutes")).toEqual({ min_spice: 3, max_price: 300, max_eta_minutes: 30 });
@@ -715,7 +718,7 @@ describe("sentences that code writes", () => {
       ] as Card[];
       const text = offerSecond(sweets, bill, language);
       expect(asksToOrder(text)).toBe(true);
-      for (const part of ["Rasmalai (Large)", "₹124", "Gulab Jamun", "₹187", "2 × Masala Dosa, ₹686"])
+      for (const part of ["Rasmalai (Large)", "₹124", "Gulab Jamun", "₹187", "2 × Masala Dosa, ₹686", "₹186"])
         expect(text).toContain(part);
       for (const part of ["Rasmalai (Large)", "₹124", "Gulab Jamun", "₹187", "?"])
         expect(nowTheSecond(language, sweets)).toContain(part);

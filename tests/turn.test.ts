@@ -170,6 +170,14 @@ describe("ordering", () => {
     await user.say("haan", "never said");
     expect(await user.orders()).toHaveLength(2);
   });
+  it("offers only the dish they named, as many as they want, and says if the first order is over budget", async () => {
+    const user = await person("veg", [], 200);
+    await user.say("kadai paneer please", "never said");
+    const offer = await user.say("and a masala dosa for two as well", "never said");
+    expect(offer.second).toMatchObject({ dishes: [{ dish_name: expect.stringMatching(/^Masala Dosa/) }], quantity: 2 });
+    expect(offer.text).toMatch(/, which is ₹\d+ over your usual budget\?$/);
+    expect((await user.say("yes", "never said")).preview!.items).toMatchObject([{ quantity: 2 }]);
+  });
   it("keeps the second order in mind while the first changes, or needs another yes", async () => {
     const user = await person();
     await user.say("kadai paneer please", "never said");

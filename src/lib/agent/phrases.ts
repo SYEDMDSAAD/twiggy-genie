@@ -55,12 +55,13 @@ export function missingPrice(reply: string, bill: Preview, language: Language): 
 
 /** They also want something from another kitchen. So: what there is, why it takes a second order, and the question for the first. */
 export function offerSecond(dishes: Card[], bill: Preview, language: Language): string {
-  const first = `${list(bill.items)}, ₹${bill.total}`;
+  const { total, over_budget_by: over } = bill;
+  const first = `${list(bill.items)}, ₹${total}`;
   if (language.startsWith("Hindi"))
-    return `${offers(dishes, "या")} मिल जाएगा, लेकिन दूसरे ऑर्डर में, क्योंकि एक ऑर्डर एक ही किचन से आता है। क्या मैं पहला ऑर्डर कर दूँ: ${first}?`;
+    return `${offers(dishes, "या")} मिल जाएगा, लेकिन दूसरे ऑर्डर में, क्योंकि एक ऑर्डर एक ही किचन से आता है। क्या मैं पहला ऑर्डर कर दूँ: ${first}${over ? `, बजट से ₹${over} ज़्यादा` : ""}?`;
   if (language.startsWith("Hinglish"))
-    return `${offers(dishes, "ya")} mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: ${first}?`;
-  return `You can have ${offers(dishes, "or", " for ₹")}, but as a second order, because one order comes from one kitchen. Shall I place the first order now: ${first}?`;
+    return `${offers(dishes, "ya")} mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: ${first}${over ? `, budget se ₹${over} zyada` : ""}?`;
+  return `You can have ${offers(dishes, "or", " for ₹")}, but as a second order, because one order comes from one kitchen. Shall I place the first order now: ${first}${over ? `, which is ₹${over} over your usual budget` : ""}?`;
 }
 
 /** The first order is placed. This leads over to the second, which is one dish on a new bill or a choice between `dishes`. */
