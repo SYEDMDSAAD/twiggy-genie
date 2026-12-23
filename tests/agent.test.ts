@@ -9,6 +9,8 @@ import {
   newQuantity,
   notSoldWords,
   obviousCalls,
+  offDiet,
+  plainOrder,
   statedLimit,
   unkeptClaim,
 } from "@/lib/agent/obvious";
@@ -17,6 +19,7 @@ import { refusedCuisines } from "@/lib/agent/refused";
 import { parseRequest } from "@/lib/agent/rules";
 import { spokenText } from "@/lib/agent/speech";
 import { statedRules } from "@/lib/agent/stated";
+import { boldParts } from "@/lib/client";
 
 describe("isYes", () => {
   it.each([
@@ -225,10 +228,12 @@ describe("steps that need no model", () => {
   const plan = (message: string, more: Partial<Parameters<typeof obviousCalls>[0]> = {}) =>
     obviousCalls({
       message,
+      diet: "veg",
       onScreen: [],
       inCart: [],
       alreadyOffered: [],
       dishNames: ["Kadai Paneer", "Schezwan Fried Rice", "Jeera Rice"],
+      allDishes: ["Kadai Paneer", "Schezwan Fried Rice", "Jeera Rice", "Mutton Biryani"],
       earlier: [],
       ...more,
     }).map((c) => c.args);
@@ -261,7 +266,7 @@ describe("steps that need no model", () => {
     expect(plan("then remove it because I want something spicy along with roti and the rice", { inCart: [paneer] })).toEqual([
       { meal: "full", query: "roti rice", min_spice: 3 },
     ]);
-    expect(plan("chicken biryani and raita rice")).toEqual([]);
+    expect(plan("chicken biryani and raita rice", { diet: "nonveg" })).toEqual([]);
   });
   it("repeats the last search without what was already offered", () => {
     const lastSearch = { min_spice: 3, query: "kadai paneer" };
@@ -274,6 +279,39 @@ describe("steps that need no model", () => {
         { min_spice: 3, exclude_dishes: ["Kadai Paneer"], limit: 6 },
       ]);
     expect(plan("one more please", { lastSearch })).toEqual([]);
+  });
+  it.each([
+    ["kadai paneer please", 1],
+    ["Kadai Paneer", 1],
+    ["I want one kadai paneer", 1],
+    ["mujhe kadai paneer chahiye", 1],
+    ["two kadai paneers please", 2],
+    ["do plate kadai paneer de do bhai", 2],
+    ["order 3 kadai paneer", 3],
+    ["kadai paneer for two", 2],
+    ["kadai paneer for 4 people", 4],
+    ["kadai paneer without onion", undefined],
+    ["is the kadai paneer spicy", undefined],
+    ["kadai paneer?", undefined],
+    ["no kadai paneer", undefined],
+    ["kadai paneer under 300", undefined],
+    ["kadai paneer and jeera rice", undefined],
+    ["not kadai paneer but kadai paneer", undefined],
+    ["paneer please", undefined],
+  ])("reads a plain order: %s", (message, quantity) =>
+    expect(plainOrder(message, ["Kadai Paneer", "Jeera Rice"])?.quantity).toBe(quantity),
+  );
+  it("looks for the closest allowed dish when the diet rules a food out", () => {
+    const menu = ["Mutton Biryani", "Egg Fried Rice", "Veg Dum Biryani"];
+    expect(offDiet("can you suggest me something mutton spicy", "veg", menu)).toBe("mutton");
+    expect(offDiet("Chicken biryani for two", "jain", menu)).toBe("chicken biryani");
+    expect(offDiet("egg fried rice please", "veg", menu)).toBe("egg fried rice");
+    expect(offDiet("egg fried rice please", "eggetarian", menu)).toBeUndefined();
+    expect(offDiet("mutton biryani", "nonveg", menu)).toBeUndefined();
+    expect(offDiet("I don't eat chicken", "veg", menu)).toBeUndefined();
+    expect(offDiet("something without egg", "veg", menu)).toBeUndefined();
+    expect(offDiet("an eggless cake", "veg", menu)).toBeUndefined();
+    expect(plan("can you suggest me something mutton spicy")).toEqual([{ query: "mutton", min_spice: 3 }]);
   });
   it("knows when a reply asks to place the order", () => {
     for (const t of ["Would you like to place this order?", "Shall I place the order?", "Kya main order place kar doon?"])
@@ -390,5 +428,17 @@ describe("spoken text", () => {
     );
     expect(spokenText("2 × Dabeli (Large) ₹184 mein")).toBe("2 Dabeli large 184 rupees mein");
     expect(spokenText("मसाला डोसा ₹272 का है")).toBe("मसाला डोसा 272 रुपये का है");
+  });
+});
+
+describe("replies on screen", () => {
+  it("draws bold and lists instead of raw asterisks", () => {
+    expect(boldParts("Try these:\n\n*   **Kadai Paneer (Regular)** for ₹272\n- Dabeli\n\nWhich one?")).toEqual([
+      "Try these:\n\n• ",
+      "Kadai Paneer (Regular)",
+      " for ₹272\n• Dabeli\n\nWhich one?",
+    ]);
+    expect(boldParts("How about **Kadai Pan").join("")).toBe("How about Kadai Pan"); // still arriving
+    expect(boldParts("Shall I place the order?")).toEqual(["Shall I place the order?"]);
   });
 });

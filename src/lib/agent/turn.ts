@@ -16,6 +16,7 @@ import {
   namedDishes,
   newQuantity,
   notSoldWords,
+  plainOrder,
   obviousCalls,
   statedLimit,
   unkeptClaim,
@@ -27,6 +28,7 @@ import { forModel, summarise } from "./summary";
 import type { Context, GenieReply, Message, Pending, Reply, ToolCall, ToolSpec, TurnEvent } from "./types";
 
 const MAX_STEPS = 8;
+const OLD_BILL = ["CONFIRMATION_EXPIRED", "CART_CHANGED"]; // refusals that only need a new bill and a new yes
 
 interface Input {
   user: User;
@@ -171,14 +173,28 @@ class Turn {
     }
     if (answered && isYes(message) && !namesOtherDish(message, this.waiting, this.dishes.all)) {
       if (this.askedToOrder()) await this.decide("place_order");
+      await this.printBill(); // only if the old bill can't be ordered any more
       return this.sayWhatHappened(); // any other yes, such as "yes, add the rice", is for the model to read
+    }
+    const wanted = context.cart.items.length ? undefined : plainOrder(message, this.dishes.here);
+    if (wanted) {
+      const { limit } = this.known; // it covers the whole order
+      const max_price = limit && Math.floor(limit / wanted.quantity);
+      const found = await this.decide("search_restaurants", { query: wanted.name, max_price });
+      const best = found?.restaurants[0]?.matching_dishes[0];
+      if (!best) return false; // the search came back with alternatives, and the model explains them
+      await this.decide("add_to_cart", { dish_id: best.id, quantity: wanted.quantity, mode: "set" });
+      await this.printBill();
+      return this.sayWhatHappened();
     }
     const calls = obviousCalls({
       message,
+      diet: context.profile.diet,
       onScreen: context.on_screen,
       inCart: context.cart.items,
       alreadyOffered: context.already_offered,
       dishNames: this.dishes.here,
+      allDishes: this.dishes.all,
       earlier: dishesFound(conversation),
       lastSearch: pastSearches(conversation).findLast((args) => !args.meal),
     });
@@ -195,10 +211,11 @@ class Turn {
       context: { language, profile, cart: before },
     } = this;
     const replaced = before.restaurant && before.restaurant.id !== this.cart.restaurant?.id ? before.restaurant.name : undefined;
+    const renewed = this.shown.tools.some((t) => OLD_BILL.includes(t.code ?? ""));
     const text = order
       ? orderPlaced(order, language)
       : preview
-        ? askToOrder(preview, language, { unchecked: profile.unverified_allergens, replaced })
+        ? askToOrder(preview, language, { unchecked: profile.unverified_allergens, replaced, renewed })
         : "";
     if (!text) return false;
     this.used = "code";
@@ -315,7 +332,7 @@ class Turn {
   private async decide(name: string, args: Record<string, unknown> = {}) {
     const call = byCode(name, args);
     this.history.push({ role: "assistant", text: "", calls: [call] });
-    await this.run(call);
+    return this.run(call);
   }
 
   /** Every change to the cart is followed by a new bill. That is always the next step, so it doesn't cost a model call. */
@@ -326,8 +343,8 @@ class Turn {
     else await this.run(byCode("preview_order"), { remember });
   }
 
-  /** Runs one tool through MCP, shows it on screen, and gives the result to the model. */
-  private async run(call: ToolCall, { remember = true } = {}) {
+  /** Runs one tool through MCP, shows it on screen, and gives the result to the model. Returns the result if it worked. */
+  private async run(call: ToolCall, { remember = true } = {}): Promise<any> {
     const slip = this.slip(call);
     if (slip) return void this.history.push({ role: "tool", id: call.id, name: call.name, ok: false, data: slip });
 
@@ -346,6 +363,9 @@ class Turn {
     else if (data.code === "HIGH_VALUE_CONFIRMATION_REQUIRED" && this.pending) {
       this.pending = { ...this.pending, stage: "second" };
       this.send({ type: "ask_again", total: data.details.total });
+    } else if (OLD_BILL.includes(data.code)) {
+      this.pending = null;
+      this.needsBill = true;
     }
     this.deck.add(call.name, ok, data);
     this.send({
@@ -357,6 +377,7 @@ class Turn {
       summary: summarise(call.name, ok, data),
     });
     if (remember) this.history.push({ role: "tool", id: call.id, name: call.name, ok, data: forModel(call.name, ok, data) });
+    return ok ? data : undefined;
   }
 
   /** The model's own mistakes, which it can correct. The user doesn't need to see them. */

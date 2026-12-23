@@ -95,7 +95,7 @@ async function person(diet = "veg", allergens: string[] = [], budget = 500) {
   };
 }
 const ASK = "Shall I place the order?";
-const DOSA = { dish_id: "D0001" }; // Masala Dosa, vegetarian, ₹343
+const DOSA = { dish_id: "D0001" }; // Mysore Masala Dosa, vegetarian, ₹343
 
 describe("ordering", () => {
   it("prints the bill after every change to the cart, without the model asking for it", async () => {
@@ -114,6 +114,28 @@ describe("ordering", () => {
     expect(reply.text).toMatch(/^Ho gaya! .+ minute mein pahunch jayega\.$/);
     expect(reply.linesLeft).toBe(1);
     expect(await user.orders()).toEqual([{ total: 343 }]);
+  });
+  it("answers a yes to an old bill with a new bill, not with an order", async () => {
+    const user = await person();
+    await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
+    await pool.query("UPDATE confirmations SET expires_at = now() - interval '1 minute' WHERE user_id = $1", [user.id]);
+    const reply = await user.say("yes", "never said");
+    expect(reply.steps).toEqual(["place_order CONFIRMATION_EXPIRED", "preview_order"]);
+    expect(reply.text).toMatch(
+      /^Your last bill was out of date, so here is a new one\. 1 × Mysore Masala Dosa.* Shall I place the order\?$/,
+    );
+    expect(reply.linesLeft).toBe(1);
+    expect(await user.orders()).toEqual([]);
+    expect((await user.say("yes")).steps).toEqual(["place_order"]);
+    expect(await user.orders()).toHaveLength(1);
+  });
+  it("shows the warning about an allergy we can't check before it orders, even if it came with the yes", async () => {
+    const user = await person();
+    await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
+    const reply = await user.say("yes, I'm allergic to mustard", "never said");
+    expect(reply.steps).toEqual(["place_order CART_CHANGED", "preview_order"]);
+    expect(reply.text).toContain("The menu doesn't say if there is mustard in it");
+    expect(await user.orders()).toEqual([]);
   });
   it("makes one order from one yes, whatever is said next", async () => {
     const user = await person();
@@ -146,6 +168,31 @@ describe("ordering", () => {
     const reply = await user.press("Add it", { dish_id: other.id });
     expect(reply.text).toContain("your Chaat Hub 1 dishes are out of the cart");
     expect(reply.preview!.items).toHaveLength(1);
+  });
+  it("needs no model when the message only names a dish", async () => {
+    const user = await person();
+    const reply = await user.say("two kadai paneers please", "never said");
+    expect(reply.steps).toEqual(["search_restaurants", "add_to_cart", "preview_order"]);
+    expect(reply.preview!.items).toMatchObject([{ name: expect.stringMatching(/^Kadai Paneer/), quantity: 2 }]);
+    expect(reply.text).toMatch(/^2 × Kadai Paneer.+ Shall I place the order\?$/);
+    expect(reply.linesLeft).toBe(1);
+  });
+  it("leaves a dish the user can't have to the model, with safe dishes on cards", async () => {
+    const user = await person("veg", ["peanut"]);
+    const reply = await user.say("lemon rice please", "That has peanuts. How about one of these?");
+    expect(reply).toMatchObject({ steps: ["search_restaurants"], text: "That has peanuts. How about one of these?" });
+    expect(reply.options).toMatchObject({ kind: "alternatives" });
+    expect(reply.options!.items.length).toBeGreaterThan(0);
+  });
+  it("never says no to meat without offering something else, even if the model forgets to look", async () => {
+    const reply = await (await person()).say("can you suggest me something mutton spicy", "You're vegetarian, so no mutton.");
+    expect(reply.steps).toEqual(["search_restaurants"]);
+    expect(reply.options!.items.length).toBeGreaterThan(0);
+  });
+  it("leaves a second dish to the model, because it may need another kitchen", async () => {
+    const user = await person();
+    await user.say("kadai paneer please");
+    expect((await user.say("masala dosa please", "That's from another kitchen. Start again?")).steps).toEqual([]);
   });
   it("lets the model explain when a tapped dish is refused", async () => {
     const user = await person("veg", ["peanut"]);

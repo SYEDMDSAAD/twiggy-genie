@@ -53,6 +53,7 @@ const MORE =
   /\b((?:any |some |show |tell |give )?(?:me )?(?:more|other|different|another|new)\b.{0,30}\b(?:options?|choices?|dish(?:es)?|items?|suggestions?)|options? different|something (?:else|different)|anything else|what else|kuch aur|aur (?:dikhao|batao))\b/i;
 const MAIN_WITH_STAPLE =
   /\b(?:something|anything|food|dish|main|curry|sabzi)\b.{0,40}\b(?:with|and|saath)\b.{0,30}\b(?:roti|rotis|naan|naans|rice|chawal|paratha|chapati)\b/i;
+const SPICY = /spicy|teekha|hot\b/i;
 const add = (dish_id: string, quantity = 1): ToolCall => ({
   id: `code_add_${Date.now()}`,
   name: "add_to_cart",
@@ -74,12 +75,51 @@ export function namedDishes(text: string, dishNames: string[], inCart: string[])
   return out;
 }
 
+// Words that can stand around a dish name without changing the request, in English and Hinglish.
+const POLITE = new Set(
+  "i we want need would like to eat have order get give bring me us a an the some for please pls plz now today tonight lunch dinner breakfast mujhe mereko humein chahiye chaiye khana khani hai mangwa manga mangwao mangao lao de do dedo kar karo kardo bhai yaar".split(
+    " ",
+  ),
+);
+/** "Kadai paneer please" or "do masala dosa de do": one dish on sale, how many, and nothing left to interpret. */
+export function plainOrder(message: string, dishNames: string[]): { name: string; quantity: number } | undefined {
+  const [name, ...others] = namedDishes(message, dishNames, []);
+  if (!name || others.length || message.includes("?")) return undefined;
+  const [before, after, again] = spell(message).split(base(name));
+  if (again !== undefined) return undefined;
+  const ending = after.replace(/^s\b/, ""); // "dosas"
+  const count =
+    before.match(new RegExp(`\\b${N}(?: (?:plates?|portions?)(?: of)?)? $`)) ??
+    ending.match(new RegExp(`^ for ${N}\\b(?: (?:people|persons)\\b)?`));
+  const rest = `${before} ${ending}`.replace(count?.[0] ?? "", " ").match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return rest.every((word) => POLITE.has(word)) ? { name, quantity: num(count?.[1]) ?? 1 } : undefined;
+}
+
+const MEAT = /^(?:chicken|mutton|lamb|keema|meat|beef|pork|fish|prawns?|shrimps?|crab|seafood|nonveg)$/;
+const EGG = /^(?:eggs?|anda)$/;
+/** The food words of a message that asks for something this diet rules out, such as "mutton biryani" for a vegetarian. */
+export function offDiet(message: string, diet: string, dishNames: string[]): string | undefined {
+  if (diet === "nonveg" || REFUSE.test(message)) return undefined;
+  const ruledOut = (w: string) => MEAT.test(w) || (diet !== "eggetarian" && EGG.test(w));
+  const words =
+    message
+      .toLowerCase()
+      .replace(/non[- ]veg/g, "nonveg")
+      .match(/[a-z]+/g) ?? [];
+  if (!words.some(ruledOut)) return undefined;
+  const menu = new Set(dishNames.join(" ").toLowerCase().split(" "));
+  return words.filter((w) => ruledOut(w) || menu.has(w)).join(" ");
+}
+
 export interface Situation {
   message: string;
+  diet: string;
   onScreen: Item[];
   inCart: Item[];
   alreadyOffered: string[];
   dishNames: string[];
+  /** Dishes on sale in every city, not only this one. */
+  allDishes: string[];
   /** Dishes found earlier in the chat, newest last. */
   earlier: Item[];
   /** Filters of the last ordinary search, reused when the user wants other results. */
@@ -94,7 +134,7 @@ export function obviousCalls(s: Situation): ToolCall[] {
       search({
         meal: "full",
         query: [...new Set(staples)].join(" ").replace("chawal", "rice"),
-        ...(/spicy|teekha|hot\b/i.test(message) && { min_spice: 3 }),
+        ...(SPICY.test(message) && { min_spice: 3 }),
       }),
     ];
   }
@@ -102,6 +142,9 @@ export function obviousCalls(s: Situation): ToolCall[] {
     const { exclude_dishes, meal, limit, query, ...filters } = s.lastSearch;
     return [search({ ...filters, exclude_dishes: [...new Set([...s.alreadyOffered, ...inCart.map((i) => i.name)])], limit: 6 })];
   }
+  // The server would refuse it, so look straight away for the closest dish they do eat. A "no" then always comes with an offer.
+  const wrong = offDiet(message, s.diet, s.allDishes);
+  if (wrong) return [search({ query: wrong, ...(SPICY.test(message) && { min_spice: 3 }) })];
   const dish = acceptedDish(message, s.onScreen, inCart) ?? acceptedDish(message, [], s.earlier.toReversed());
   const calls = dish ? [add(dish.dish_id, inCart.find((i) => i.dish_id === dish.dish_id)?.quantity)] : [];
   const text = spell(message);

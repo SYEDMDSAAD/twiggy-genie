@@ -15,6 +15,10 @@ import { useVoice } from "./voice";
 
 type Item = Extract<TimelineItem, { kind: "user" }> | LiveReply;
 
+const sameFood = (a: CartView, b: CartView) => foodIn(a) === foodIn(b);
+const foodIn = (cart: CartView) => JSON.stringify(cart.items.map((i) => [i.dish_id, i.quantity, i.price]));
+const BILL_IS_OLD_MS = 9 * 60_000; // the server refuses a yes to a bill older than ten minutes
+
 export function Genie({
   user: initialUser,
   cities,
@@ -30,6 +34,7 @@ export function Genie({
   const [items, setItems] = useState<Item[]>(timeline);
   const [bill, setBill] = useState<CartView & Partial<Preview>>(cart); // with a confirmation id it is checked and ready to order
   const [problem, setProblem] = useState(""); // why the cart can't be ordered as it is
+  const [rulesProblem, setRulesProblem] = useState(""); // why the food rules couldn't be saved
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [billOpen, setBillOpen] = useState(() => {
@@ -52,21 +57,39 @@ export function Genie({
   /** After a change made outside the chat, the bill is checked and printed again, so it is always ready to order. */
   const checkBill = useCallback(async (next: CartView) => {
     setProblem("");
-    setBill(next);
+    setBill((old) => (sameFood(old, next) ? old : next)); // the same food keeps its order button while the bill prints
     if (!next.items.length) return;
     try {
       const preview = await api<Preview>("/api/bill", { method: "POST" });
       setBill(preview);
       // The bill in the chat gets the new id too, unless the food has changed. Then it stays as a record of what was said.
-      const food = (b: CartView) => JSON.stringify(b.items.map((i) => [i.dish_id, i.quantity, i.price]));
-      patch((last) => (last.preview && !last.order && food(last.preview) === food(preview) ? { preview } : {}));
+      patch((last) => (last.preview && !last.order && sameFood(last.preview, preview) ? { preview } : {}));
     } catch (e) {
+      setBill(next);
       setProblem((e as Error).message);
     }
   }, []);
   useEffect(() => {
     checkBill(cart);
   }, [cart, checkBill]);
+
+  // On a page left open, the bill is printed again before it runs out. "Place order" then works on the first tap.
+  const printed = useRef({ bill: "", at: 0 });
+  useEffect(() => {
+    if (!bill.confirmation_id || busy) return;
+    if (printed.current.bill !== bill.confirmation_id) printed.current = { bill: bill.confirmation_id, at: Date.now() };
+    const renew = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - printed.current.at < BILL_IS_OLD_MS) return;
+      const now = await api<CartView>("/api/cart").catch(() => null); // no connection: try again in a moment
+      if (now) checkBill(now); // another assistant may have changed it meanwhile
+    };
+    const timer = setInterval(renew, 20_000);
+    document.addEventListener("visibilitychange", renew);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", renew);
+    };
+  }, [bill, busy, checkBill]);
 
   useEffect(() => {
     if (matchMedia("(pointer: fine)").matches) input.current?.focus();
@@ -144,9 +167,14 @@ export function Genie({
   }
   async function saveRules(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setUser((await api("/api/me", { method: "PUT", body: { ...readProfile(e.currentTarget), name: user.name } })).user);
-    rules.current?.close();
-    checkBill(await api<CartView>("/api/cart")); // stricter rules may rule out something in the cart
+    setRulesProblem("");
+    try {
+      setUser((await api("/api/me", { method: "PUT", body: { ...readProfile(e.currentTarget), name: user.name } })).user);
+      rules.current?.close();
+      checkBill(await api<CartView>("/api/cart")); // stricter rules may rule out something in the cart
+    } catch (error) {
+      setRulesProblem((error as Error).message);
+    }
   }
 
   const last = items.at(-1);
@@ -307,6 +335,11 @@ export function Genie({
         </p>
         <form onSubmit={saveRules} key={JSON.stringify(user)}>
           <ProfileFields cities={cities} profile={user} />
+          {rulesProblem && (
+            <p role="alert" className="mt-4 font-semibold text-chilli">
+              {rulesProblem}
+            </p>
+          )}
           <div className="mt-6 flex flex-wrap gap-2">
             <button className="btn-main">Save</button>
             <button type="button" className="btn-quiet" onClick={() => rules.current?.close()}>

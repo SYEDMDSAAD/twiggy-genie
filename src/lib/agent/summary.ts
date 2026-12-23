@@ -1,8 +1,14 @@
 // Two short versions of a tool result: a line for the screen, and only the useful fields for the model.
 
+// Our tools explain these refusals to an assistant. A person only needs to know what happened.
+const IN_SHORT: Record<string, string> = {
+  EMPTY_CART: "Cart is empty",
+  CONFIRMATION_EXPIRED: "That bill was over 10 minutes old",
+  CART_CHANGED: "Something changed after that bill",
+};
+
 export function summarise(name: string, ok: boolean, d: any): string {
-  if (d.code === "EMPTY_CART") return "Cart is empty";
-  if (!ok) return d.message;
+  if (!ok) return IN_SHORT[d.code] ?? d.message;
   switch (name) {
     case "search_restaurants":
       if (!d.restaurants.length)

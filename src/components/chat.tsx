@@ -1,7 +1,7 @@
 "use client";
 // One Genie reply: what it did, what it said, and the bill, dishes or order that goes with it.
 import type { GenieReply, Step } from "@/lib/agent/types";
-import { rupees } from "@/lib/client";
+import { boldParts, rupees } from "@/lib/client";
 import type { Preview } from "@/lib/domain/orders";
 import { CheckLine, DishCards, itemList, type Send, Tracker } from "./food";
 
@@ -97,7 +97,11 @@ export function Reply({
       )}
       {reply.tools.length > 0 && <Trace steps={reply.tools} />}
       {waiting && !reply.order && !reply.preview && <p className="working text-ink-2">Thinking…</p>}
-      {reply.text && <p className="whitespace-pre-wrap text-lg">{reply.text}</p>}
+      {reply.text && (
+        <p className="whitespace-pre-wrap text-lg">
+          {boldParts(reply.text).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
+        </p>
+      )}
       {reply.error && (
         <div role="alert">
           <p className="font-semibold text-chilli">{reply.error}</p>
