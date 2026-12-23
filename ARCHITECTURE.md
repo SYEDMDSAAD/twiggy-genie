@@ -71,6 +71,20 @@ Gemini 3.5 Flash-Lite goes first, then 3.1 Flash-Lite, then 3.5 Flash. Each has 
 
 Code also picks the reply language. Left alone, the models often answered English messages in Hinglish.
 
+## What the model isn't asked to remember
+
+Small models forget. Anything with one sensible reading is done in code, before or after the model speaks:
+
+| Code | What it settles |
+|---|---|
+| `gate.ts` | Is this a yes, and is it for the dish that is waiting? |
+| `refused.ts` | "No South Indian" holds for the whole chat |
+| `obvious.ts` | Tapped or accepted cards, "what goes with this", "different options", price limits, foods nobody sells, and false "I've added it" claims |
+| `cards.ts` | Cards show the dishes the reply names |
+| `run.ts` | A changed cart always ends with a fresh preview |
+
+These rules read English, Hindi in Latin letters and a little Devanagari. A phrasing they miss goes to the model as before, so a gap costs convenience, not safety.
+
 ## Smart Pivot
 
 When a request can't be met, code scores every open, safe dish in the city against it: shared words, cuisine, spice and price. It returns the closest, the cheapest and the fastest, each with what the user gives up. Diet, allergies and city are never relaxed. A stated price or time is relaxed only if nothing fits it.

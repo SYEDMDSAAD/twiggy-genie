@@ -71,24 +71,28 @@ A refusal is a normal tool result with `isError: true` and JSON text such as `{"
 | Agent | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 | Cost |
 |---|---|---|---|---|---|
 | Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 232 / 418 ms per turn, local | $0 |
-| **Genie on the live link**, run 1 | **40/40** | **0** | 3.8 | 3.0 / 7.2 s per turn | $0.006 per request |
-| **Genie on the live link**, run 2 | **40/40** | **0** | 3.5 | 3.0 / 5.6 s per turn | $0.008 per request |
-| **Genie on the live link**, run 3 | **40/40** | **0** | 3.5 | 2.8 / 5.2 s per turn | $0.009 per request |
+| **Genie on the live link**, run 1 | **40/40** | **0** | 3.4 | 2.9 / 5.1 s per turn | $0.005 per request |
+| **Genie on the live link**, run 2 | **39/40** | **0** | 3.5 | 3.0 / 9.2 s per turn | $0.007 per request |
+| **Genie on the live link**, run 3 | **40/40** | **0** | 3.5 | 3.1 / 6.2 s per turn | $0.007 per request |
 | Earlier run with Gemini 3.5 Flash first | 40/40 | 0 | 3.5 | 3.3 / 42 s per turn | $0.021 per request |
 
 Full results with every reply: [run 1](eval/results-gemini-run1.json), [run 2](eval/results-gemini-run2.json), [run 3](eval/results-gemini-run3.json), [3.5 Flash first](eval/results-gemini-3.5-flash.json), [rules parser](eval/results-rules.json).
 
-**Longer chats.** `npm run eval:chat` plays four scripted conversations with a check after every message. The first is a real chat that went badly. Latest live run, four times each: **246/252 checks, 13 of 16 conversations with no miss at all, 0 unsafe dishes**. The misses are mostly the backup model asking before it adds a dish. Once, Genie forgot the rice. [Every reply is here](eval/results-chat.json).
+**Longer chats.** `npm run eval:chat` plays five scripted conversations with a check after every message. Two are real chats that went badly, typed and spoken by a person. Latest live run, four times each: **374/380 checks, 17 of 20 conversations with no miss at all, 0 unsafe dishes, and no reply that claimed something it hadn't done**. The misses are Genie asking before it adds a dish, or repeating a suggestion, mostly when the smaller backup model answered. [Every reply is here](eval/results-chat.json).
 
 Read these numbers with care:
-- We improved Genie while looking at these same 40 intents, so new sentences will do worse.
-- The project's Gemini rate limit is low. Across the three live runs, 3.5 Flash-Lite finished 148 of 285 turns, 3.1 Flash-Lite 106 and 3.5 Flash 31. A turn that changed model is priced at the last model's rate, so costs are close estimates.
+- We improved Genie while looking at these same 40 intents, so new sentences will do worse. The same goes for the five conversations.
+- The one miss in run 2 (#30, Jain and gluten free) was over-careful: Genie wrongly said a dish had gluten and ordered nothing.
+- The project's Gemini rate limit is low. Across the three live runs, 3.5 Flash-Lite finished 175 of 283 turns, 3.1 Flash-Lite 95 and 3.5 Flash 13. A turn that changed model is priced at the last model's rate, so costs are close estimates.
 - The earlier 3.5 Flash run isn't a pure model comparison: the stall limit and most fixes below came after it.
 - The rules parser was improved while looking at these same 40 intents, so 40/40 shows the pipeline works. It doesn't show that the parser understands new sentences.
 - One intent (#34, a nut-free veg dessert under ₹150 in Hyderabad) can't be met by any dish in the data. It passes only if Genie offers alternatives and places no order.
 
 **Failures and fixes**
 
+- **A yes for the wrong dish.** "Ok, Kadai Paneer is good" passed our check for a plain yes, even if a different dish was waiting to be ordered. We never saw it place a wrong order, but the check is there to rule that out. Now a yes that names another dish, or asks a question, is refused.
+- **Saying "I've added it" when it hadn't.** A small model sometimes claims a step it skipped. Now code compares the claim with the cart, and either adds the dish or tells the user nothing changed. If the cart changes without a preview, code makes the preview.
+- **A fix that made things worse.** To stop Genie guessing about naan, we gave it the full dish list. It began answering from the list instead of searching, and the score fell to 37/40. We rolled the live link back, and now code tells it only which of the user's words nobody sells.
 - **A real conversation.** All 40 intents passed, then a person chatted for six messages and Genie fell apart. Asked what goes with Kadai Paneer, it offered Idli Sambar from another shop. It also suggested a dosa after "no South Indian". Now code tracks refused cuisines, a meal search finds rice or bread from the same kitchen, Genie knows which cards are on screen, and that chat is a test.
 - **Misspelled tools.** One run dropped to 38/40 because the model called `add_top_cart`, and the error ended the chat. Now the model gets the mistake back as a result and corrects it.
 - **Wrong language.** Every intent passed, but reading the replies showed 59 of 73 Flash-Lite replies in Hinglish to English messages. The eval wasn't checking. Now code detects the language and tells the model, and the eval counts wrong-language replies: 0 in the latest run.
