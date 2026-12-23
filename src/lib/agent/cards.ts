@@ -13,6 +13,9 @@ export class CardDeck {
   private seen = new Map<string, Card>();
   private last?: Options;
 
+  /** Cards already on screen count too: the reply may still be talking about one of them. */
+  constructor(onScreen: Card[] = []) { onScreen.forEach((c) => this.remember(c)); }
+
   /** Remember every orderable dish a tool returned in this turn. */
   add(tool: string, ok: boolean, data: any) {
     const alternatives: Card[] = (ok ? data.alternatives : data.details?.alternatives) ?? [];

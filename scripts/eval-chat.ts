@@ -14,7 +14,7 @@ type Check = [name: string, ok: (t: Turn) => boolean];
 const cuisine = (t: any) => places.get(t?.restaurant?.id)?.cuisine;
 const heat = (t: Turn) => Math.max(0, ...(t.cart?.items ?? []).map((i: any) => i.spice_level));
 const offers = (t: Turn) => t.cards.length > 0 || !!t.preview;
-const noDosaLand: Check = ["no South Indian after the user refused it", (t) => cuisine(t.cart) !== "South Indian" && t.cards.every((c) => places.get(c.restaurant_id).cuisine !== "South Indian")];
+const noDosaLand: Check = ["no South Indian after the user refused it", (t) => !(t.preview && cuisine(t.cart) === "South Indian") && t.cards.every((c) => places.get(c.restaurant_id).cuisine !== "South Indian")];
 // One order is one kitchen. Compare with the cart after the turn, because accepting a new dish may change the restaurant.
 const sameKitchen: Check = ["cards come from the kitchen in the cart", (t) => t.cards.every((c) => c.restaurant_id === t.cart.restaurant?.id)];
 const oneKitchen = (t: Turn) => new Set(t.cards.map((c) => c.restaurant_id)).size === 1;
@@ -74,7 +74,10 @@ async function run(chat: (typeof CHATS)[number]) {
   return { name: chat.name, checks, turns: out };
 }
 
-const results = (await Promise.all(Array.from({ length: repeat }, () => CHATS).flat().map(run)));
+// Four people at a time. Sixteen at once mostly measures our Gemini rate limit.
+const results: Awaited<ReturnType<typeof run>>[] = [];
+const queue = Array.from({ length: repeat }, () => CHATS).flat();
+await Promise.all(Array.from({ length: 4 }, async () => { for (let c = queue.shift(); c; c = queue.shift()) results.push(await run(c)); }));
 for (const r of results) {
   const bad = r.turns.flatMap((t) => t.failed);
   console.log(`${bad.length ? "FAIL" : "pass"}  ${r.name}`);

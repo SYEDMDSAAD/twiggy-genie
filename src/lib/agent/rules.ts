@@ -90,7 +90,7 @@ function decide(c: Context, text: string, steps: Message[], earlier: Message[]):
     return call("search_restaurants", { ...wanted.search, min_spice: undefined, ...(/(less spicy|milder|kam teekha)/.test(t) && { max_spice: Math.max(0, old.spice_level - 1) }), limit: 20 }); // wide enough to include the restaurant already in the cart
   }
 
-  if (line && PAIR.test(t)) return call("search_restaurants", { goes_with_cart: true });
+  if (line && PAIR.test(t)) return call("search_restaurants", { meal: "for_cart" });
   const parsed = parseRequest(text);
   if (!parsed.hasSignal) return say(`What are you in the mood for? Tell me a dish, a cuisine or a budget, and I'll find something ${c.profile.diet === "nonveg" ? "good" : c.profile.diet} in ${c.profile.city}.`);
   return call("search_restaurants", parsed.search);

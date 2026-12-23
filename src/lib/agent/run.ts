@@ -7,6 +7,7 @@ import { gatePlaceOrder } from "./gate";
 import { geminiModel } from "./gemini";
 import { languageOf } from "./language";
 import { getMoment } from "./moment";
+import { refusedCuisines } from "./refused";
 import { rulesModel } from "./rules";
 import type { Context, Message, Model, Pending, Reply, TurnEvent } from "./types";
 
@@ -51,14 +52,17 @@ export async function runTurn({ user, token, message, emit, signal }: {
       mcp.listTools(), read("twiggy://me/profile"), read("twiggy://me/usual"), read("twiggy://me/cart"), getMoment(user.city),
     ]);
     const history: Message[] = [...conversation.history, { role: "user", text: message }];
-    const language = languageOf(history.flatMap((m) => (m.role === "user" ? [m.text] : [])));
-    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language, on_screen: onScreen(conversation.timeline) };
+    const said = history.flatMap((m) => (m.role === "user" ? [m.text] : []));
+    const language = languageOf(said);
+    const refused = refusedCuisines(said);
+    const cardsNow = conversation.timeline.findLast((t) => t.kind === "genie")?.options?.items ?? [];
+    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language, on_screen: onScreen(cardsNow), refused_cuisines: refused };
 
     const answered = conversation.pending;       // the preview this message may be replying to
     let pending: Pending | null = answered;      // what will be waiting when the turn ends
     const usage = { input: 0, output: 0 };
     const shown: any = { kind: "genie", text: "", tools: [] };
-    const deck = new CardDeck();
+    const deck = new CardDeck(cardsNow);
     let inCart = cart.items.map((i: any) => i.name as string);
     let queue = models();
     let text = "";
@@ -98,6 +102,9 @@ export async function runTurn({ user, token, message, emit, signal }: {
       for (const call of reply.calls) {
         const began = performance.now();
         let args = Object.fromEntries(Object.entries(call.args).filter(([, v]) => v !== undefined));
+        // Two things the user already told us, so they don't depend on the model's memory.
+        if (call.name === "search_restaurants" && refused.length) args.exclude_cuisines = [...new Set([...(Array.isArray(args.exclude_cuisines) ? args.exclude_cuisines : []), ...refused])];
+        if (call.name === "add_to_cart" && cardsNow.some((c: any) => c.dish_id === args.dish_id)) args.replace_cart = true; // they chose a card, so a cart from another kitchen can go
         send({ type: "tool", id: call.id, name: call.name, args });
         let ok = false;
         let data: any;
@@ -132,7 +139,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
     }
     if (!text) send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
     // With a preview on screen, more cards only help if the user asked what goes with it.
-    const pairing = shown.tools.some((t: any) => t.name === "search_restaurants" && t.args.goes_with_cart && t.ok);
+    const pairing = shown.tools.some((t: any) => t.name === "search_restaurants" && t.args.meal === "for_cart" && t.ok);
     if (!shown.order && (!shown.preview || pairing)) {
       const options = deck.pick(shown.text, inCart);
       if (options?.items.length) send({ type: "options", ...options });
@@ -149,10 +156,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
   }
 }
 
-const onScreen = (timeline: any[]): Context["on_screen"] => {
-  const last = timeline.findLast((t) => t.kind === "genie");
-  return (last?.options?.items ?? []).map((c: any) => ({ dish_id: c.dish_id, name: c.dish_name, restaurant: c.restaurant_name, price: c.price, spice_level: c.spice_level }));
-};
+const onScreen = (cards: any[]): Context["on_screen"] => cards.map((c) => ({ dish_id: c.dish_id, name: c.dish_name, restaurant: c.restaurant_name, price: c.price, spice_level: c.spice_level }));
 
 /** Keep recent history, and always start at a user message so no tool result loses its call. */
 function trimStart(history: Message[]): number {

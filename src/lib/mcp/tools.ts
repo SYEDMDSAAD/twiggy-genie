@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getMenu, searchRestaurants } from "../domain/catalog";
 import { addToCart, viewCart } from "../domain/cart";
 import { cancelOrder, placeOrder, previewOrder, trackOrder } from "../domain/orders";
-import { pairWithCart } from "../domain/meal";
+import { fullMeals, pairWithCart } from "../domain/meal";
 import type { User } from "../domain/types";
 
 const dish = z.object({
@@ -60,7 +60,7 @@ const id = (what: string, example: string) => z.string().min(1).max(80).describe
 export const TOOLS: Tool[] = [
   tool({
     name: "search_restaurants", title: "Search restaurants",
-    description: "Find restaurants and matching dishes in the user's city. The user's diet and allergies are always applied. If nothing matches, `alternatives` lists up to three safe substitutes with their trade-offs. For 'what goes with this?', set goes_with_cart: it finds sides, rice or a main from the same kitchen as the cart.",
+    description: "Find restaurants and matching dishes in the user's city. The user's diet and allergies are always applied. If nothing matches, `alternatives` lists up to three safe substitutes with their trade-offs. For 'what goes with this?' set meal to for_cart. For a main together with rice or roti set meal to full.",
     input: z.object({
       query: z.string().max(200).optional().describe("Dish, cuisine or restaurant name, for example 'chicken biryani'. Leave out words like 'dinner' or 'under 300'."),
       cuisine: z.string().max(40).optional().describe("South Indian, North Indian, Chinese, Street Food, Healthy, Seafood, Biryani or Desserts"),
@@ -72,7 +72,7 @@ export const TOOLS: Tool[] = [
       max_spice: z.number().min(0).max(5).optional().describe("1 or less is mild"),
       exclude_allergens: z.array(z.string().max(40)).max(20).optional().describe("Extra ingredients to avoid, on top of the profile"),
       exclude_cuisines: z.array(z.string().max(40)).max(8).optional().describe("Cuisines the user said no to"),
-      goes_with_cart: z.boolean().optional().describe("Only dishes that complete the meal in the cart, from the same restaurant"),
+      meal: z.enum(["for_cart", "full"]).optional().describe("'for_cart': only dishes that complete the meal in the cart, from the same restaurant. 'full': a new main plus rice or bread, from one restaurant; max_price is then for both."),
       include_closed: z.boolean().optional().describe("Also list closed restaurants"),
       sort_by: z.enum(["relevance", "price", "rating", "eta", "spice"]).optional(),
       limit: z.number().int().min(1).max(20).optional().describe("Default 5"),
@@ -83,7 +83,7 @@ export const TOOLS: Tool[] = [
       profile_applied: z.object({ diet: z.string(), allergens: z.array(z.string()), default_budget: z.number() }),
       alternatives: z.array(alternative), note: z.string().optional(),
     }),
-    run: (user, input) => (input.goes_with_cart ? pairWithCart(user, input) : searchRestaurants(user, input)),
+    run: (user, input) => (input.meal === "for_cart" ? pairWithCart(user, input) : input.meal === "full" ? fullMeals(user, input) : searchRestaurants(user, input)),
   }),
   tool({
     name: "get_menu", title: "Get menu",

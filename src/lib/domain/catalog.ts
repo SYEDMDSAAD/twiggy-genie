@@ -64,7 +64,7 @@ export interface SearchInput {
   query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number;
   max_eta_minutes?: number; min_spice?: number; max_spice?: number; exclude_allergens?: string[];
   include_closed?: boolean; sort_by?: "relevance" | "price" | "rating" | "eta" | "spice"; limit?: number;
-  exclude_cuisines?: string[]; goes_with_cart?: boolean;
+  exclude_cuisines?: string[]; meal?: "for_cart" | "full";
 }
 
 // Words that describe the request, not the dish.

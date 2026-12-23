@@ -4,7 +4,7 @@ import { createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
 import { getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
-import { pairWithCart, roleOf } from "@/lib/domain/meal";
+import { fullMeals, pairWithCart, roleOf } from "@/lib/domain/meal";
 import { cancelOrder, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
 import { violations } from "@/lib/domain/policy";
 import { createTable, joinTable, planTable, viewTable } from "@/lib/domain/tables";
@@ -187,9 +187,17 @@ describe("completing a meal", () => {
     for (const d of place.matching_dishes) { expect(d.veg_type).toBe("veg"); expect(d.allergens).not.toContain("peanut"); expect(d.name).not.toContain("Kadai Paneer"); }
     expect(note).toContain("No dish on Twiggy is called roti or naan");
   });
-  it("is a normal search when the cart is empty", async () => {
-    const result = await pairWithCart(await newUser("veg"), { query: "dosa" });
-    expect(result.restaurants.length).toBeGreaterThan(0);
+  it("builds a spicy main with rice or paratha from one kitchen", async () => {
+    const { restaurants, note } = await fullMeals(await newUser("veg", ["peanut"]), { query: "spicy roti rice", exclude_cuisines: ["South Indian"] });
+    expect(restaurants).toHaveLength(3);
+    for (const r of restaurants) {
+      const [main, ...sides] = r.matching_dishes;
+      expect(main.spice_level).toBeGreaterThanOrEqual(3); expect(roleOf(main.name)).toBe("curry"); expect(sides.map((s) => roleOf(s.name))).toContain("staple");
+      for (const d of r.matching_dishes) { expect(catalog.dishes.get(d.id)!.restaurant_id).toBe(r.id); expect(d.veg_type).toBe("veg"); expect(d.allergens).not.toContain("peanut"); }
+    }
+    expect(note).toContain("No dish on Twiggy is called roti");
+  });
+  it("has nothing to match when the cart is empty", async () => {
     const nothing = await pairWithCart(await newUser("veg"), {});
     expect(nothing.restaurants).toEqual([]); expect(nothing.note).toContain("cart is empty");
   });

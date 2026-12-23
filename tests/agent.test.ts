@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
+import { refusedCuisines } from "@/lib/agent/refused";
 import { parseRequest } from "@/lib/agent/rules";
 
 describe("isYes", () => {
@@ -54,4 +55,12 @@ describe("cards match the reply", () => {
   it("shows the dish in the words, not the last search", () => expect(names("How about Jeera Rice for ₹272 with your Kadai Paneer?", ["Kadai Paneer"])).toEqual(["Jeera Rice"]));
   it("doesn't mistake a longer name for a shorter one", () => expect(names("Try the Mysore Masala Dosa")).toEqual(["Mysore Masala Dosa"]));
   it("falls back to the last options", () => expect(names("Which one would you like?")).toEqual(["Idli Sambar (Combo)", "Dabeli (Large)"]));
+});
+
+describe("refused cuisines", () => {
+  it.each([
+    [["no no I don't want South Indian food I want something crazy spicy", "something with mutton"], ["South Indian"]],
+    [["something mild for dinner, but no Chinese"], ["Chinese"]], [["chinese nahi chahiye"], ["Chinese"]],
+    [["no Chinese", "ok, Chinese is fine"], []], [["get me some biryani"], []], [["don't you have Chinese?"], []],
+  ])("%j", (messages, expected) => expect(refusedCuisines(messages)).toEqual(expected));
 });
