@@ -119,6 +119,10 @@ describe("ordering", () => {
     expect(reply.text).toMatch(/^What are you in the mood for\?/);
     expect((await user.say("something nice", [["add_to_cart", DOSA]], ASK)).steps).toEqual(["add_to_cart", "preview_order"]);
   });
+  it("says that the cart is empty if there is nothing to make two of", async () => {
+    const reply = await (await person()).say("make it two", "never said");
+    expect(reply.text).toMatch(/^Your cart is still empty\. What are you in the mood for\?/);
+  });
   it("asks for the yes itself once a clear request has its dish, so the price is always named", async () => {
     const reply = await (await person()).say("a dosa under 400", [["add_to_cart", DOSA]], "never said");
     expect(reply.steps).toEqual(["search_restaurants", "add_to_cart", "preview_order"]);
@@ -273,6 +277,25 @@ describe("ordering", () => {
     const reply = await user.say("yes", "Adding it.");
     expect(reply.steps).toEqual([]);
     expect(await user.orders()).toEqual([]);
+  });
+  it("takes a yes only for what was asked, even if the model wants to order", async () => {
+    const user = await person();
+    await user.say("surprise me", [["add_to_cart", DOSA]], "Shall I add a Medu Vada too?");
+    const yes = await user.say("yes", [["place_order", { confirmation_id: "cnf_x" }]], "Which size of Medu Vada?");
+    expect(yes.steps).toEqual(["place_order NO_CLEAR_YES"]);
+    expect(await user.orders()).toEqual([]);
+    // "Order it" could mean the card that is on offer now, so the bill has to be asked about again.
+    const offer = await user.say(
+      "something else?",
+      [["search_restaurants", { query: "kadai paneer" }]],
+      "How about Kadai Paneer?",
+    );
+    expect(offer.options!.items.length).toBeGreaterThan(0);
+    const order = await user.say("haan order kar do", [["place_order", {}]], "Shall I place the order for the dosa?");
+    expect(order.steps).toEqual(["place_order NO_CLEAR_YES", "preview_order"]);
+    expect(await user.orders()).toEqual([]);
+    expect((await user.say("yes")).steps).toEqual(["place_order"]);
+    expect(await user.orders()).toHaveLength(1);
   });
   it("never orders in the same turn as the bill, whatever the model does", async () => {
     const user = await person();

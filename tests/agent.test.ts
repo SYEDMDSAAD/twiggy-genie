@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { callTool, misspelled } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
-import { gatePlaceOrder, isYes, namesOtherDish } from "@/lib/agent/gate";
+import { gatePlaceOrder, isYes, namesOtherDish, yesIsForTheBill } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
 import {
   acceptedDish,
@@ -80,19 +80,36 @@ describe("isYes", () => {
 });
 
 describe("gate", () => {
-  const call = { id: "1", name: "place_order", args: { confirmation_id: "cnf_invented", confirm_high_value: true } };
+  const asked = { text: "Shall I place the order?" };
   const pending = { confirmation_id: "cnf_real", total: 300, stage: "first" as const };
   it("blocks without an earlier preview", () =>
-    expect(gatePlaceOrder(call, null, "yes")).toMatchObject({ allow: false, code: "PREVIEW_NOT_SEEN" }));
+    expect(gatePlaceOrder(null, "yes", asked)).toMatchObject({ allow: false, code: "PREVIEW_NOT_SEEN" }));
   it("blocks without a clear yes", () =>
-    expect(gatePlaceOrder(call, pending, "looks nice, is it hot?")).toMatchObject({ allow: false }));
-  it("ignores the model's arguments", () =>
-    expect(gatePlaceOrder(call, pending, "yes")).toEqual({ allow: true, args: { confirmation_id: "cnf_real" } }));
+    expect(gatePlaceOrder(pending, "looks nice, is it hot?", asked)).toMatchObject({ allow: false }));
+  it("uses the id from our own record", () =>
+    expect(gatePlaceOrder(pending, "yes", asked)).toEqual({ allow: true, args: { confirmation_id: "cnf_real" } }));
   it("sends the second yes only after the second question", () =>
-    expect(gatePlaceOrder(call, { ...pending, stage: "second" }, "yes")).toEqual({
+    expect(gatePlaceOrder({ ...pending, stage: "second" }, "yes", { text: "", ask_again: 2400 })).toEqual({
       allow: true,
       args: { confirmation_id: "cnf_real", confirm_high_value: true },
     }));
+});
+
+describe("what a yes is for", () => {
+  const asked = { text: "₹272. Shall I place the order?" };
+  const offer = { text: "Jeera Rice with it?", options: { items: [] } };
+  const other = { text: "Shall I add a Medu Vada too?" };
+  it.each([
+    ["yes", asked, true],
+    ["order it", other, true], // nothing else is on screen that "it" could mean
+    ["yes", { ...asked, ...offer, text: "Rice with it, or shall I place the order?" }, false],
+    ["yes, order it", { ...offer, text: "Rice with it, or shall I place the order?" }, true],
+    ["yes", other, false],
+    ["yes", offer, false],
+    ["haan order kar do", offer, false], // the rice or the bill?
+    ["Yes, place the order", offer, true], // the button on the bill
+    ["yes", undefined, false],
+  ])("%s, after %j: %s", (message, last, expected) => expect(yesIsForTheBill(message, last)).toBe(expected));
 });
 
 describe("backup parser", () => {
@@ -213,6 +230,15 @@ describe("cards match the reply", () => {
     ]);
     expect(d.pick("How about Chili Paneer for ₹343?", [])!.items.map((i) => i.dish_id)).toEqual(["D7"]);
     expect(d.pick("What would you like?", [])).toBeUndefined();
+  });
+  it("shows no other dishes if a search for one dish found nothing to name", () => {
+    const d = new CardDeck();
+    const sides = {
+      restaurants: [{ id: "R1", name: "Tadka Cafe 73", is_open: true, matching_dishes: [dish("D3", "Jeera Rice", 341)] }],
+    };
+    d.add("search_restaurants", true, sides, { onlyIfNamed: true }); // "a sweet too", but the kitchen has none
+    expect(d.pick("They have no desserts. Shall I look elsewhere?", ["Kadai Paneer"])).toBeUndefined();
+    expect(d.pick("No desserts, but there is Jeera Rice.", ["Kadai Paneer"])!.items).toHaveLength(1);
   });
   it("falls back to the last options", () =>
     expect(names("Which one would you like?")).toEqual(["Idli Sambar (Combo)", "Dabeli (Large)"]));
@@ -396,6 +422,8 @@ describe("steps that need no model", () => {
       "Shall I order it for you?",
       "Kya main order place kar doon?",
       "Kya main yeh order kar doon?",
+      "Kya order place karein?",
+      "Kya is order ko place kar dein?",
       "क्या मैं इसे आर्डर करूँ?",
     ])
       expect(asksToOrder(t), t).toBe(true);
@@ -434,17 +462,17 @@ describe("steps that need no model", () => {
 describe("a yes is only for the order that is waiting", () => {
   const dishes = ["Kadai Paneer", "Schezwan Fried Rice", "Masala Dosa", "Mysore Masala Dosa"];
   const pending = { confirmation_id: "cnf_real", total: 228, stage: "first" as const };
-  const call = { id: "1", name: "place_order", args: {} };
+  const asked = { text: "Shall I place the order?" };
   it("refuses when the user names a different dish", () => {
     for (const m of ["ok Kadai Paneer is good", "yes the kadai paneer", "haan masala dosa"])
-      expect(gatePlaceOrder(call, pending, m, ["Schezwan Fried Rice (Large)"], dishes)).toMatchObject({
+      expect(gatePlaceOrder(pending, m, asked, ["Schezwan Fried Rice (Large)"], dishes)).toMatchObject({
         allow: false,
         code: "NO_CLEAR_YES",
       });
   });
   it("accepts when the user names the waiting dish, or none", () => {
     for (const m of ["ok Schezwan Fried Rice is good", "yes", "haan kar do", "ok fine, just order what I have"])
-      expect(gatePlaceOrder(call, pending, m, ["Schezwan Fried Rice (Large)"], dishes).allow).toBe(true);
+      expect(gatePlaceOrder(pending, m, asked, ["Schezwan Fried Rice (Large)"], dishes).allow).toBe(true);
   });
   it("tells Masala Dosa from Mysore Masala Dosa", () => {
     expect(namesOtherDish("yes mysore masala dosa", ["Mysore Masala Dosa"], dishes)).toBe(false);
@@ -503,6 +531,9 @@ describe("sentences that code writes", () => {
       ["Make it 3 please", 3],
       ["do kar do", 2],
       ["change it to four", 4],
+      ["do plate", 2],
+      ["two plates please", 2],
+      ["make it 3 plates", 3],
     ] as const)
       expect(newQuantity(said, one)).toBe(n);
     for (const said of ["kar do", "make it two and add rice", "make it spicy", "two"])

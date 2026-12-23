@@ -42,11 +42,15 @@ export function acceptedDish(message: string, onScreen: Item[], inCart: Item[]):
   );
 }
 
-const QUANTITY = new RegExp(`^(?:please )?(?:(?:make|change) (?:it|that)(?: to)? ${N}|${N} kar ?do)(?: please)?[.!]?$`, "i");
+const QUANTITY = new RegExp(
+  `^(?:please )?(?:(?:make|change) (?:it|that)(?: to)? ${N}(?: plates?)?|${N} plates?|${N} kar ?do)(?: please)?[.!]?$`,
+  "i",
+);
+export const isNewQuantity = (message: string) => QUANTITY.test(message.trim());
 /** "Make it two" or "do kar do": the new quantity, when the cart holds a single dish. */
 export function newQuantity(message: string, inCart: Item[]): number | undefined {
   const m = message.trim().match(QUANTITY);
-  return m && inCart.length === 1 ? num(m[1] ?? m[2]) : undefined;
+  return m && inCart.length === 1 ? num(m[1] ?? m[2] ?? m[3]) : undefined;
 }
 
 const MORE =
@@ -227,7 +231,7 @@ export function notSoldWords(message: string, allDishes: string[]): string[] {
 /** "Would you like to place this order?" needs an order card to say yes to. */
 export const asksToOrder = (reply: string) =>
   /\?/.test(reply) &&
-  /\b(?:place|confirm) (?:this |the |your |that |an )?order\b|\b(?:shall|should) i order\b|\border (?:(?:place|confirm) )?(?:kar|kr)\b|[ऑआ]र्डर/i.test(
+  /\b(?:place|confirm) (?:this |the |your |that |an )?order\b|\b(?:shall|should) i order\b|\border (?:ko )?(?:(?:place|confirm) )?(?:kar|kr)(?=\s|ein\b|oo?n\b|un\b)|[ऑआ]र्डर/i.test(
     reply,
   );
 

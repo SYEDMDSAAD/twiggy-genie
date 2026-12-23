@@ -1,5 +1,6 @@
 // The confirmation gate. The model can ask to place an order, but this code decides whether the user said yes.
-import type { Pending, ToolCall } from "./types";
+import { asksToOrder } from "./obvious";
+import type { GenieReply, Pending } from "./types";
 
 const YES =
   /^(y|yes+|yep|yeah|yup|ya|ok|okay|sure|confirm(ed)?|proceed|done|absolutely|please do|go ahead|go for it|do it|place it|place (the )?order|order it|order (kar|kr) ?do|sounds good|looks good|perfect|haa*n*|ha+|han ?ji|haa?n ?ji|ji|ji haa?n|bilkul|sahi hai|theek hai|thik hai|kar ?do|kardo|mangwa ?do|manga ?do|हाँ|हां|जी|जी हाँ|ठीक है|कर दो|मंगा दो)\b/iu;
@@ -38,11 +39,29 @@ export function namesOtherDish(message: string, waiting: string[], allDishes: st
   return false;
 }
 
-/** `pending` is the preview from an earlier turn. A preview made in this turn hasn't been answered yet. */
+type LastReply = Partial<Pick<GenieReply, "text" | "options" | "ask_again">>;
+const THE_BILL = /\b(?:place|confirm) (?:the|my|this) order\b/i; // also what the button on the bill says
+const ORDERS_IT = /\b(?:place|confirm) (?:it|order)\b|\border (?:it|this|that|what|now|please|kar|kr|place|de)\b|[ऑआ]र्डर/i;
+
+/**
+ * Is a yes meant for the bill? Two of three signs settle it: Genie just asked for the order, the message itself says "order it",
+ * and nothing else is on offer. A bare "yes" to "Shall I add rice?" has only the last one.
+ */
+export function yesIsForTheBill(message: string, last?: LastReply): boolean {
+  if (THE_BILL.test(message)) return true;
+  if (!last) return false;
+  const signs = [asksToOrder(last.text ?? "") || !!last.ask_again, ORDERS_IT.test(message), !last.options];
+  return signs.filter(Boolean).length >= 2;
+}
+
+/**
+ * `pending` is the preview from an earlier turn, because one made in this turn hasn't been answered yet. The model's own
+ * arguments are never used: the id and the second yes both come from what really happened.
+ */
 export function gatePlaceOrder(
-  call: ToolCall,
   pending: Pending | null,
   message: string,
+  last?: LastReply,
   waiting: string[] = [],
   allDishes: string[] = [],
 ): Gate {
@@ -52,9 +71,13 @@ export function gatePlaceOrder(
       code: "PREVIEW_NOT_SEEN",
       message: "The user hasn't answered a preview yet. Show the preview and wait for their reply.",
     };
-  if (!isYes(message) || namesOtherDish(message, waiting, allDishes))
-    return { allow: false, code: "NO_CLEAR_YES", message: "The user's last message isn't a clear yes. Ask them to confirm." };
-  // The model's own arguments are ignored: the id and the second yes both come from what really happened.
+  if (!isYes(message) || namesOtherDish(message, waiting, allDishes) || !yesIsForTheBill(message, last))
+    return {
+      allow: false,
+      code: "NO_CLEAR_YES",
+      message:
+        "That isn't a clear yes to this order. If they agreed to something else, do that. If not, ask whether to place it.",
+    };
   return {
     allow: true,
     args: { confirmation_id: pending.confirmation_id, ...(pending.stage === "second" && { confirm_high_value: true }) },

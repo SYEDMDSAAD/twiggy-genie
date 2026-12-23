@@ -24,11 +24,13 @@ export function askToOrder(
   return `${renewed ? "Your last bill was out of date, so here is a new one. " : ""}${dishes} from ${kitchen}: ₹${total}, about ${minutes} minutes.${replaced ? ` One order comes from one kitchen, so your ${replaced} dishes are out of the cart.` : ""}${over ? ` That's ₹${over} over your usual budget.` : ""}${missing ? ` The menu doesn't say if there is ${missing} in it, so please ask the restaurant.` : ""} Shall I place the order?`;
 }
 
-export function askForAWish(language: Language): string {
-  if (language.startsWith("Hindi")) return "क्या खाने का मन है? कोई डिश, स्वाद या दाम बताइए, जैसे ₹300 के अंदर कुछ तीखा।";
+/** `noCart` is for "make it two" when there is nothing to make two of. */
+export function askForAWish(language: Language, { noCart = false } = {}): string {
+  if (language.startsWith("Hindi"))
+    return `${noCart ? "आपका कार्ट अभी खाली है। " : ""}क्या खाने का मन है? कोई डिश, स्वाद या दाम बताइए, जैसे ₹300 के अंदर कुछ तीखा।`;
   if (language.startsWith("Hinglish"))
-    return "Kya khane ka mann hai? Koi dish, taste ya budget bataiye, jaise ₹300 ke andar kuch teekha.";
-  return "What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300.";
+    return `${noCart ? "Aapka cart abhi khaali hai. " : ""}Kya khane ka mann hai? Koi dish, taste ya budget bataiye, jaise ₹300 ke andar kuch teekha.`;
+  return `${noCart ? "Your cart is still empty. " : ""}What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300.`;
 }
 
 /** What a yes would order, for a reply that asks for one without naming the price. Undefined if the price is there. */

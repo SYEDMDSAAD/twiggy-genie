@@ -45,8 +45,11 @@ export class CardDeck {
     this.last = undefined; // but an old search is never shown unless the reply names it
   }
 
-  /** Remember every orderable dish a tool returned in this turn. */
-  add(tool: string, ok: boolean, data: any) {
+  /**
+   * Remember every orderable dish a tool returned in this turn. After a search for one dish they are shown only if the reply names
+   * them: "they have no desserts" needs no cards with rice.
+   */
+  add(tool: string, ok: boolean, data: any, { onlyIfNamed = false } = {}) {
     const alternatives: Card[] = (ok ? data.alternatives : data.details?.alternatives) ?? [];
     let matches: Card[] = [];
     if (ok && tool === "search_restaurants") {
@@ -59,6 +62,7 @@ export class CardDeck {
     }
     if (ok && tool === "get_menu") for (const d of data.dishes) if (d.can_order) this.remember(card(d, data.restaurant));
     alternatives.forEach((a) => this.remember(a));
+    if (onlyIfNamed) return;
     if (alternatives.length) this.last = { kind: "alternatives", items: alternatives };
     else if (matches.length) this.last = { kind: "matches", items: matches };
   }

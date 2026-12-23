@@ -5,6 +5,8 @@ const IN_SHORT: Record<string, string> = {
   EMPTY_CART: "Cart is empty",
   CONFIRMATION_EXPIRED: "That bill was over 10 minutes old",
   CART_CHANGED: "Something changed after that bill",
+  NO_CLEAR_YES: "Waiting for a clear yes",
+  PREVIEW_NOT_SEEN: "Waiting for your yes to the bill",
 };
 
 export function summarise(name: string, ok: boolean, d: any): string {

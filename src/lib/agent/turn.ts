@@ -7,13 +7,14 @@ import type { User } from "../domain/types";
 import { callTool, misspelled } from "./call";
 import { CardDeck, type Card } from "./cards";
 import { type Conversation, loadConversation, offeredBefore, saveConversation } from "./conversation";
-import { gatePlaceOrder, isYes, namesOtherDish } from "./gate";
+import { gatePlaceOrder, isYes, namesOtherDish, yesIsForTheBill } from "./gate";
 import { languageOf } from "./language";
 import { models } from "./models";
 import { getMoment } from "./moment";
 import {
   asksToOrder,
   claimsAdded,
+  isNewQuantity,
   keepsCart,
   namedDishes,
   newQuantity,
@@ -196,16 +197,17 @@ class Turn {
   private async yesToTheBill(): Promise<boolean | undefined> {
     const { message } = this.input;
     if (!this.answered || !isYes(message) || namesOtherDish(message, this.waiting, this.dishes.all)) return undefined;
-    if (this.askedToOrder()) await this.decide("place_order");
+    if (yesIsForTheBill(message, this.lastReply)) await this.decide("place_order");
     await this.printBill(); // only if the old bill can't be ordered any more
     return this.sayWhatHappened(); // any other yes, such as "yes, add the rice", is for the model to read
   }
 
   /** "I'm hungry" as a first message. Someone who then says "anything" wants Genie to choose, not to ask again. */
   private noWishYet(): boolean | undefined {
-    const { cart, language } = this.context;
-    const first = !this.conversation.timeline.length && !cart.items.length;
-    return first && isVague(this.input.message) ? this.reply(askForAWish(language)) : undefined;
+    const { message } = this.input;
+    if (this.conversation.timeline.length || this.context.cart.items.length) return undefined;
+    const noCart = isNewQuantity(message); // "make it two", but of what?
+    return noCart || isVague(message) ? this.reply(askForAWish(this.context.language, { noCart })) : undefined;
   }
 
   /** "Kadai paneer please", with nothing in the cart yet. */
@@ -351,10 +353,8 @@ class Turn {
     return this.cart.items.map((i) => i.name);
   }
 
-  /** A "yes" places the order only if that is what Genie last asked, or if the user tapped the button on the bill. */
-  private askedToOrder(): boolean {
-    const last = this.conversation.timeline.findLast((t): t is GenieReply => t.kind === "genie");
-    return /^yes,? place the order\b/i.test(this.input.message.trim()) || (asksToOrder(last?.text ?? "") && !last?.options);
+  private get lastReply() {
+    return this.conversation.timeline.findLast((t): t is GenieReply => t.kind === "genie");
   }
 
   /** Asks the first model that answers. A busy or broken one hands over to the next for the rest of the turn. */
@@ -415,7 +415,7 @@ class Turn {
     this.send({ type: "tool", id: call.id, name: call.name, args });
     const gate =
       call.name === "place_order"
-        ? gatePlaceOrder(call, this.answered, this.input.message, this.waiting, this.dishes.all)
+        ? gatePlaceOrder(this.answered, this.input.message, this.lastReply, this.waiting, this.dishes.all)
         : undefined;
     const { ok, data } =
       gate && !gate.allow
@@ -429,7 +429,7 @@ class Turn {
       this.pending = null;
       this.needsBill = true;
     }
-    this.deck.add(call.name, ok, data);
+    this.deck.add(call.name, ok, data, { onlyIfNamed: args.meal === "for_cart" && !!args.query });
     this.send({
       type: "tool_done",
       id: call.id,
