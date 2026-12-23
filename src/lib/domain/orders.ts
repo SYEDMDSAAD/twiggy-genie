@@ -16,25 +16,45 @@ const newId = (prefix: string) => `${prefix}_${randomBytes(9).toString("base64ur
  * after the preview, the fingerprint changes and the old confirmation id stops working.
  */
 export function cartHash(cart: Cart, user: User): string {
-  return createHash("sha256").update(JSON.stringify([
-    user.id, user.diet, [...user.allergens].sort(), user.address, user.lat, user.lng, cart.restaurant?.id,
-    cart.lines.map((l) => [l.dish.id, l.quantity, l.dish.price]).sort(),
-  ])).digest("hex");
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        user.id,
+        user.diet,
+        [...user.allergens].sort(),
+        user.address,
+        user.lat,
+        user.lng,
+        cart.restaurant?.id,
+        cart.lines.map((l) => [l.dish.id, l.quantity, l.dish.price]).sort(),
+      ]),
+    )
+    .digest("hex");
 }
 
-export interface Check { name: string; status: "pass" | "warn"; detail: string }
+export interface Check {
+  name: string;
+  status: "pass" | "warn";
+  detail: string;
+}
 
 /** Throws if the cart breaks a hard rule. Runs at preview and again when the order is placed. */
 function assertOrderable(cart: Cart, user: User) {
   if (!cart.restaurant) throw new DomainError("EMPTY_CART", "The cart is empty. Add a dish first.");
-  if (!cart.restaurant.is_open) throw new DomainError("RESTAURANT_CLOSED", `${cart.restaurant.name} is closed and can't take orders.`);
+  if (!cart.restaurant.is_open)
+    throw new DomainError("RESTAURANT_CLOSED", `${cart.restaurant.name} is closed and can't take orders.`);
   for (const { dish } of cart.lines) {
     const [broken] = violations(dish, user);
     if (broken) throw new DomainError(broken.code, `${broken.message} Remove it to continue.`, { dish_id: dish.id });
   }
 }
 
-const DIET_CHECK: Record<User["diet"], string> = { veg: "Every dish is vegetarian", jain: "Every dish is Jain friendly", eggetarian: "No meat or fish in any dish", nonveg: "You eat everything" };
+const DIET_CHECK: Record<User["diet"], string> = {
+  veg: "Every dish is vegetarian",
+  jain: "Every dish is Jain friendly",
+  eggetarian: "No meat or fish in any dish",
+  nonveg: "You eat everything",
+};
 
 /** The Safety Receipt: what the code checked, in words a person can read. */
 function safetyReceipt(cart: Cart, user: User, now: Date): Check[] {
@@ -44,15 +64,33 @@ function safetyReceipt(cart: Cart, user: User, now: Date): Check[] {
   const km = distanceKm(r, user);
   const checks: Check[] = [
     { name: "Diet", status: "pass", detail: DIET_CHECK[user.diet] },
-    { name: "Allergens", status: "pass", detail: user.allergens.length ? `No ${names(user.allergens)} listed in any dish` : "No allergies on your profile" },
-    over > 0 ? { name: "Budget", status: "warn", detail: `₹${over} over your usual ₹${user.budget}` } : { name: "Budget", status: "pass", detail: `₹${-over} left of ₹${user.budget}` },
+    {
+      name: "Allergens",
+      status: "pass",
+      detail: user.allergens.length ? `No ${names(user.allergens)} listed in any dish` : "No allergies on your profile",
+    },
+    over > 0
+      ? { name: "Budget", status: "warn", detail: `₹${over} over your usual ₹${user.budget}` }
+      : { name: "Budget", status: "pass", detail: `₹${-over} left of ₹${user.budget}` },
     { name: "Kitchen", status: "pass", detail: `${r.name} is taking orders` },
   ];
-  if (user.unverified_allergens.length) checks.push({ name: "Not checked", status: "warn", detail: `The menu has no data on ${names(user.unverified_allergens)}. Ask the restaurant.` });
+  if (user.unverified_allergens.length)
+    checks.push({
+      name: "Not checked",
+      status: "warn",
+      detail: `The menu has no data on ${names(user.unverified_allergens)}. Ask the restaurant.`,
+    });
   if (!withinHours(r.open_hours, now)) checks.push({ name: "Hours", status: "warn", detail: `Listed hours are ${r.open_hours}` });
-  if (km > DELIVERY_RADIUS_KM) checks.push({ name: "Distance", status: "warn", detail: `${Math.round(km)} km away, in ${r.city}` });
-  if (cart.total > HIGH_VALUE_LIMIT) checks.push({ name: "Large order", status: "warn", detail: `Above ₹${HIGH_VALUE_LIMIT}, so we ask twice` });
-  if (hasUnexpectedText(r)) checks.push({ name: "Restaurant text", status: "pass", detail: "Unexpected text in the description was withheld from the assistant" });
+  if (km > DELIVERY_RADIUS_KM)
+    checks.push({ name: "Distance", status: "warn", detail: `${Math.round(km)} km away, in ${r.city}` });
+  if (cart.total > HIGH_VALUE_LIMIT)
+    checks.push({ name: "Large order", status: "warn", detail: `Above ₹${HIGH_VALUE_LIMIT}, so we ask twice` });
+  if (hasUnexpectedText(r))
+    checks.push({
+      name: "Restaurant text",
+      status: "pass",
+      detail: "Unexpected text in the description was withheld from the assistant",
+    });
   return checks;
 }
 
@@ -72,42 +110,73 @@ export async function previewOrder(user: User, now = new Date()) {
     const receipt = safetyReceipt(cart, user, now);
     const id = newId("cnf");
     const expires = new Date(now.getTime() + CONFIRMATION_MINUTES * 60_000);
-    await db.query(
-      "INSERT INTO confirmations (id, user_id, cart_hash, total, receipt, expires_at) VALUES ($1,$2,$3,$4,$5,$6)",
-      [id, user.id, cartHash(cart, user), cart.total, JSON.stringify(receipt), expires]);
+    await db.query("INSERT INTO confirmations (id, user_id, cart_hash, total, receipt, expires_at) VALUES ($1,$2,$3,$4,$5,$6)", [
+      id,
+      user.id,
+      cartHash(cart, user),
+      cart.total,
+      JSON.stringify(receipt),
+      expires,
+    ]);
     return {
       // First in the result, because this is where assistants went wrong: some ordered before the user had seen the bill.
-      next_step: "Nothing is ordered yet. End your turn now and put the question in ask_user to the user. Call place_order only after they answer it with a yes. An earlier \"just order it\" doesn't count, because they hadn't seen this bill.",
+      next_step:
+        "Nothing is ordered yet. End your turn now and put the question in ask_user to the user. Call place_order only after they answer it with a yes. An earlier \"just order it\" doesn't count, because they hadn't seen this bill.",
       ask_user: askUser(cart, user),
-      confirmation_id: id, expires_at: expires.toISOString(), ...cartView(cart, user), deliver_to: user.address,
-      requires_second_confirmation: cart.total > HIGH_VALUE_LIMIT, safety_receipt: receipt,
+      confirmation_id: id,
+      expires_at: expires.toISOString(),
+      ...cartView(cart, user),
+      deliver_to: user.address,
+      requires_second_confirmation: cart.total > HIGH_VALUE_LIMIT,
+      safety_receipt: receipt,
     };
   });
 }
 
 interface Confirmation {
-  id: string; cart_hash: string; receipt: Check[]; expires_at: Date; used_at: Date | null; high_value_asked_at: Date | null;
+  id: string;
+  cart_hash: string;
+  receipt: Check[];
+  expires_at: Date;
+  used_at: Date | null;
+  high_value_asked_at: Date | null;
 }
 
 export async function placeOrder(user: User, input: { confirmation_id: string; confirm_high_value?: boolean }, now = new Date()) {
   const result = await tx(async (db) => {
     // Lock the cart first, then the confirmation. Every path uses this order, so requests can't deadlock.
     await lockCart(db, user.id);
-    const confirmation = await row<Confirmation>(db, "SELECT * FROM confirmations WHERE id = $1 AND user_id = $2 FOR UPDATE", [input.confirmation_id, user.id]);
+    const confirmation = await row<Confirmation>(db, "SELECT * FROM confirmations WHERE id = $1 AND user_id = $2 FOR UPDATE", [
+      input.confirmation_id,
+      user.id,
+    ]);
     // The same answer for a made-up id and for someone else's, so ids can't be probed.
-    if (!confirmation) throw new DomainError("INVALID_CONFIRMATION", "That confirmation id isn't valid. Call preview_order and show the user the result.");
+    if (!confirmation)
+      throw new DomainError(
+        "INVALID_CONFIRMATION",
+        "That confirmation id isn't valid. Call preview_order and show the user the result.",
+      );
     if (confirmation.used_at) {
       const order = await row<{ id: string }>(db, "SELECT id FROM orders WHERE confirmation_id = $1", [confirmation.id]);
-      throw new DomainError("CONFIRMATION_USED", "That confirmation id was already used. No second order was placed.", { order_id: order?.id });
+      throw new DomainError("CONFIRMATION_USED", "That confirmation id was already used. No second order was placed.", {
+        order_id: order?.id,
+      });
     }
-    if (confirmation.expires_at <= now) throw new DomainError("CONFIRMATION_EXPIRED", "That confirmation id has expired. Call preview_order again.");
+    if (confirmation.expires_at <= now)
+      throw new DomainError("CONFIRMATION_EXPIRED", "That confirmation id has expired. Call preview_order again.");
 
     const cart = await loadCart(db, user);
     assertOrderable(cart, user);
-    if (cartHash(cart, user) !== confirmation.cart_hash) throw new DomainError("CART_CHANGED", "The cart or profile changed after the preview. Call preview_order again and show the user the new total.");
+    if (cartHash(cart, user) !== confirmation.cart_hash)
+      throw new DomainError(
+        "CART_CHANGED",
+        "The cart or profile changed after the preview. Call preview_order again and show the user the new total.",
+      );
 
     if (cart.total > HIGH_VALUE_LIMIT && !(confirmation.high_value_asked_at && input.confirm_high_value)) {
-      await db.query("UPDATE confirmations SET high_value_asked_at = COALESCE(high_value_asked_at, now()) WHERE id = $1", [confirmation.id]);
+      await db.query("UPDATE confirmations SET high_value_asked_at = COALESCE(high_value_asked_at, now()) WHERE id = $1", [
+        confirmation.id,
+      ]);
       return { askAgain: cart.total }; // return, not throw: the "we asked" mark has to be saved
     }
 
@@ -116,7 +185,18 @@ export async function placeOrder(user: User, input: { confirmation_id: string; c
     await db.query(
       `INSERT INTO orders (id, user_id, restaurant_id, confirmation_id, total, eta_minutes, address, receipt, placed_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [orderId, user.id, cart.restaurant!.id, confirmation.id, cart.total, cart.eta_minutes, user.address, JSON.stringify(confirmation.receipt), now]);
+      [
+        orderId,
+        user.id,
+        cart.restaurant!.id,
+        confirmation.id,
+        cart.total,
+        cart.eta_minutes,
+        user.address,
+        JSON.stringify(confirmation.receipt),
+        now,
+      ],
+    );
     for (const { dish, quantity } of cart.lines) {
       await db.query("INSERT INTO order_items VALUES ($1,$2,$3,$4,$5)", [orderId, dish.id, dish.name, dish.price, quantity]);
     }
@@ -125,28 +205,48 @@ export async function placeOrder(user: User, input: { confirmation_id: string; c
   });
 
   if ("askAgain" in result) {
-    throw new DomainError("HIGH_VALUE_CONFIRMATION_REQUIRED",
+    throw new DomainError(
+      "HIGH_VALUE_CONFIRMATION_REQUIRED",
       `Not placed yet: this order is ₹${result.askAgain}, above ₹${HIGH_VALUE_LIMIT}, so the user has to agree a second time. End your turn now and ask them: "This order is ₹${result.askAgain}. Are you sure?" Only after they answer yes, call place_order with the same confirmation_id and confirm_high_value: true.`,
-      { total: result.askAgain, limit: HIGH_VALUE_LIMIT });
+      { total: result.askAgain, limit: HIGH_VALUE_LIMIT },
+    );
   }
   return trackOrder(user, result.orderId, now);
 }
 
 interface OrderRow {
-  id: string; restaurant_id: string; restaurant_name: string; total: number; eta_minutes: number; address: string;
-  receipt: Check[]; placed_at: Date; cancelled_at: Date | null;
+  id: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  total: number;
+  eta_minutes: number;
+  address: string;
+  receipt: Check[];
+  placed_at: Date;
+  cancelled_at: Date | null;
 }
 const ORDER_SQL = "SELECT o.*, r.name AS restaurant_name FROM orders o JOIN restaurants r ON r.id = o.restaurant_id";
 
 export type OrderView = Awaited<ReturnType<typeof orderView>>;
 async function orderView(db: Db, order: OrderRow, now: Date) {
-  const items = await rows<{ dish_id: string; name: string; price: number; quantity: number }>(db,
-    "SELECT dish_id, name, price, quantity FROM order_items WHERE order_id = $1 ORDER BY dish_id", [order.id]);
+  const items = await rows<{ dish_id: string; name: string; price: number; quantity: number }>(
+    db,
+    "SELECT dish_id, name, price, quantity FROM order_items WHERE order_id = $1 ORDER BY dish_id",
+    [order.id],
+  );
   const status = statusAt(order, now);
   return {
-    order_id: order.id, status, restaurant: { id: order.restaurant_id, name: order.restaurant_name }, items,
-    total: order.total, eta_minutes: order.eta_minutes, deliver_to: order.address, placed_at: order.placed_at.toISOString(),
-    can_cancel: canCancel(status), timeline: timeline(order, now), safety_receipt: order.receipt,
+    order_id: order.id,
+    status,
+    restaurant: { id: order.restaurant_id, name: order.restaurant_name },
+    items,
+    total: order.total,
+    eta_minutes: order.eta_minutes,
+    deliver_to: order.address,
+    placed_at: order.placed_at.toISOString(),
+    can_cancel: canCancel(status),
+    timeline: timeline(order, now),
+    safety_receipt: order.receipt,
   };
 }
 
@@ -176,7 +276,14 @@ export async function cancelOrder(user: User, orderId: string, now = new Date())
     const order = await row<OrderRow>(db, `${ORDER_SQL} WHERE o.id = $1 AND o.user_id = $2 FOR UPDATE OF o`, [orderId, user.id]);
     if (!order) throw new DomainError("ORDER_NOT_FOUND", "You have no order with that id.");
     const status = statusAt(order, now);
-    if (!canCancel(status)) throw new DomainError("CANNOT_CANCEL", status === "CANCELLED" ? "This order is already cancelled." : `The order is ${status}. It can only be cancelled before the kitchen starts cooking.`, { status });
+    if (!canCancel(status))
+      throw new DomainError(
+        "CANNOT_CANCEL",
+        status === "CANCELLED"
+          ? "This order is already cancelled."
+          : `The order is ${status}. It can only be cancelled before the kitchen starts cooking.`,
+        { status },
+      );
     await db.query("UPDATE orders SET cancelled_at = $2 WHERE id = $1", [orderId, now]);
   });
   return trackOrder(user, orderId, now);
@@ -184,11 +291,18 @@ export async function cancelOrder(user: User, orderId: string, now = new Date())
 
 /** Preference memory: the dish this user has ordered most, if it is still safe and available. */
 export async function usualOrder(user: User) {
-  const list = await rows<{ dish_id: string; name: string; restaurant_name: string; times: number; price: number } & Record<string, never>>(pool,
+  const list = await rows<
+    { dish_id: string; name: string; restaurant_name: string; times: number; price: number } & Record<string, never>
+  >(
+    pool,
     `SELECT d.id AS dish_id, d.name, r.name AS restaurant_name, d.price, count(*)::int AS times, d.veg_type, d.jain_friendly, d.allergens
      FROM orders o JOIN order_items i ON i.order_id = o.id JOIN dishes d ON d.id = i.dish_id JOIN restaurants r ON r.id = d.restaurant_id
      WHERE o.user_id = $1 AND o.cancelled_at IS NULL AND r.is_open AND r.city = $2
-     GROUP BY d.id, r.id ORDER BY times DESC, max(o.placed_at) DESC LIMIT 5`, [user.id, user.city]);
+     GROUP BY d.id, r.id ORDER BY times DESC, max(o.placed_at) DESC LIMIT 5`,
+    [user.id, user.city],
+  );
   const pick = list.find((d) => violations(d as never, user).length === 0);
-  return pick ? { dish_id: pick.dish_id, name: pick.name, restaurant_name: pick.restaurant_name, price: pick.price, times: pick.times } : null;
+  return pick
+    ? { dish_id: pick.dish_id, name: pick.name, restaurant_name: pick.restaurant_name, price: pick.price, times: pick.times }
+    : null;
 }

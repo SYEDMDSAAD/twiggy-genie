@@ -9,10 +9,15 @@ const plex = IBM_Plex_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "6
 
 export const metadata: Metadata = {
   title: "Twiggy Genie: order food by asking",
-  description: "Order food in plain words, from Twiggy or any MCP assistant. Every order is checked against your diet, allergies and budget.",
+  description:
+    "Order food in plain words, from Twiggy or any MCP assistant. Every order is checked against your diet, allergies and budget.",
 };
 export const viewport: Viewport = { themeColor: "#0f3029", width: "device-width", initialScale: 1 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`${baloo.variable} ${mukta.variable} ${plex.variable}`}><body>{children}</body></html>;
+  return (
+    <html lang="en" className={`${baloo.variable} ${mukta.variable} ${plex.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
 }

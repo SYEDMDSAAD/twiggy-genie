@@ -6,10 +6,16 @@ import type { Diet } from "../domain/types";
 
 const ALLERGY = /allerg|intoleran|coeliac|celiac|एलर्जी/i;
 const ABOUT_ME = /\b(?:i|i['’]?m|i['’]?ve|my|mujhe|mujhko|mereko|mera|meri|mere)\b|मुझे|मेरी/i;
-const NOT_ME_OR_NOT_TRUE = /\b(?:not|never|no longer|don['’]?t|isn['’]?t|nahi|nahin|friend|wife|husband|son|daughter|mom|mother|dad|father|brother|sister|guest)\b|नहीं/i;
-const DIET = /\b(?:i am|i['’]?m) (?:a |an |pure |strictly |strict )*(vegetarian|veg|jain|eggetarian)\b(?! (?:today|tonight))|\b(?:main|mai|hum) (?:pure |ek )*(vegetarian|veg|jain|eggetarian) (?:hoon|hun|hu|hain)\b/i;
+const NOT_ME_OR_NOT_TRUE =
+  /\b(?:not|never|no longer|don['’]?t|isn['’]?t|nahi|nahin|friend|wife|husband|son|daughter|mom|mother|dad|father|brother|sister|guest)\b|नहीं/i;
+const DIET =
+  /\b(?:i am|i['’]?m) (?:a |an |pure |strictly |strict )*(vegetarian|veg|jain|eggetarian)\b(?! (?:today|tonight))|\b(?:main|mai|hum) (?:pure |ek )*(vegetarian|veg|jain|eggetarian) (?:hoon|hun|hu|hain)\b/i;
 
-export interface StatedRules { diet?: Diet; allergens: string[]; unverified: string[] }
+export interface StatedRules {
+  diet?: Diet;
+  allergens: string[];
+  unverified: string[];
+}
 
 export function statedRules(message: string): StatedRules {
   const diet = message.match(DIET);

@@ -19,8 +19,12 @@ export const GET = route(async (request, { params }: { params: Promise<{ id: str
           await new Promise((resolve) => setTimeout(resolve, 2000));
         }
         controller.close();
-      } catch { /* the browser went away; EventSource reconnects by itself */ }
+      } catch {
+        /* the browser went away; EventSource reconnects by itself */
+      }
     },
   });
-  return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" } });
+  return new Response(stream, {
+    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" },
+  });
 });

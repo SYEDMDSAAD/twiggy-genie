@@ -7,7 +7,11 @@ function getClient() {
   // With a key we use the Gemini API. Without one, Vertex AI signs in as the Cloud Run service account.
   return (client ??= process.env.GEMINI_API_KEY
     ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
-    : new GoogleGenAI({ vertexai: true, project: process.env.GOOGLE_CLOUD_PROJECT, location: process.env.GOOGLE_CLOUD_LOCATION ?? "global" }));
+    : new GoogleGenAI({
+        vertexai: true,
+        project: process.env.GOOGLE_CLOUD_PROJECT,
+        location: process.env.GOOGLE_CLOUD_LOCATION ?? "global",
+      }));
 }
 
 const FIRST_CHUNK_MS = 6_000;
@@ -27,8 +31,18 @@ export function geminiModel(model: string, waitMs = 0): Model {
           contents: toContents(history, model),
           config: {
             systemInstruction: systemPrompt(context),
-            tools: [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.inputSchema })) }],
-            temperature: 0.2, maxOutputTokens: 2048, abortSignal: signal ? AbortSignal.any([signal, stall.signal]) : stall.signal,
+            tools: [
+              {
+                functionDeclarations: tools.map((t) => ({
+                  name: t.name,
+                  description: t.description,
+                  parametersJsonSchema: t.inputSchema,
+                })),
+              },
+            ],
+            temperature: 0.2,
+            maxOutputTokens: 2048,
+            abortSignal: signal ? AbortSignal.any([signal, stall.signal]) : stall.signal,
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }, // the tools do the hard checks, so speed matters more
             httpOptions: { timeout: 20_000 },
           },
@@ -44,9 +58,17 @@ export function geminiModel(model: string, waitMs = 0): Model {
           const u = chunk.usageMetadata;
           if (u) usage = { input: u.promptTokenCount ?? 0, output: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) };
         }
-        const calls: ToolCall[] = parts.filter((p) => p.functionCall)
-          .map((p, i) => ({ id: p.functionCall!.id ?? `call_${Date.now()}_${i}`, name: p.functionCall!.name!, args: p.functionCall!.args ?? {} }));
-        const text = parts.filter((p) => p.text && !p.thought).map((p) => p.text).join("");
+        const calls: ToolCall[] = parts
+          .filter((p) => p.functionCall)
+          .map((p, i) => ({
+            id: p.functionCall!.id ?? `call_${Date.now()}_${i}`,
+            name: p.functionCall!.name!,
+            args: p.functionCall!.args ?? {},
+          }));
+        const text = parts
+          .filter((p) => p.text && !p.thought)
+          .map((p) => p.text)
+          .join("");
         if (!text && !calls.length) throw new Error("Empty reply from the model");
         return { text, calls, usage, model, raw: { model, parts } };
       } finally {
@@ -60,17 +82,23 @@ function toContents(history: Message[], model: string): Content[] {
   const contents: Content[] = [];
   const push = (role: string, parts: Part[]) => {
     const last = contents.at(-1);
-    if (last?.role === role) last.parts!.push(...parts); else contents.push({ role, parts: [...parts] });
+    if (last?.role === role) last.parts!.push(...parts);
+    else contents.push({ role, parts: [...parts] });
   };
   for (const m of history) {
     if (m.role === "user") push("user", [{ text: m.text }]);
-    else if (m.role === "tool") push("user", [{ functionResponse: { id: m.id, name: m.name, response: m.ok ? { output: m.data } : { error: m.data } } }]);
+    else if (m.role === "tool")
+      push("user", [{ functionResponse: { id: m.id, name: m.name, response: m.ok ? { output: m.data } : { error: m.data } } }]);
     // Gemini signs its own parts and wants them back unchanged. For parts from another model, use its documented placeholder.
     else if (m.raw?.model === model) push("model", m.raw.parts as Part[]);
-    else push("model", [
-      ...(m.text ? [{ text: m.text }] : []),
-      ...m.calls.map((c) => ({ functionCall: { id: c.id, name: c.name, args: c.args }, thoughtSignature: "skip_thought_signature_validator" })),
-    ]);
+    else
+      push("model", [
+        ...(m.text ? [{ text: m.text }] : []),
+        ...m.calls.map((c) => ({
+          functionCall: { id: c.id, name: c.name, args: c.args },
+          thoughtSignature: "skip_thought_signature_validator",
+        })),
+      ]);
   }
   return contents;
 }

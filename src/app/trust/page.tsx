@@ -5,5 +5,10 @@ import { currentUser } from "@/lib/current-user";
 
 export const metadata: Metadata = { title: "Trust Lab: try to break Twiggy" };
 export default async function Page() {
-  return <><Header active="trust" signedIn={!!(await currentUser())} /><TrustLab /></>;
+  return (
+    <>
+      <Header active="trust" signedIn={!!(await currentUser())} />
+      <TrustLab />
+    </>
+  );
 }

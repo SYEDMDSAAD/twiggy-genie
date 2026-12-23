@@ -3,10 +3,17 @@ import { spell } from "./cards";
 import { N, num } from "./numbers";
 import type { ToolCall } from "./types";
 
-interface Item { dish_id: string; name: string; restaurant?: string; quantity?: number }
+interface Item {
+  dish_id: string;
+  name: string;
+  restaurant?: string;
+  quantity?: number;
+}
 
-export const PAIR = /\b(along with|goes? (?:well )?with|go well|complete (?:my|the) meal|meal is complete[d]?|side dish|ke saath|iske saath|saath mein)\b/i;
-const ACCEPT = /^(ok|okay|yes|haan|sure|fine|add|take|order|get me|give me|i'?ll (?:have|take)|let'?s (?:have|take|get))\b|\b(is|looks|sounds) (?:good|great|fine|nice)\b/i;
+export const PAIR =
+  /\b(along with|goes? (?:well )?with|go well|complete (?:my|the) meal|meal is complete[d]?|side dish|ke saath|iske saath|saath mein)\b/i;
+const ACCEPT =
+  /^(ok|okay|yes|haan|sure|fine|add|take|order|get me|give me|i'?ll (?:have|take)|let'?s (?:have|take|get))\b|\b(is|looks|sounds) (?:good|great|fine|nice)\b/i;
 const REFUSE = /\b(no|not|don'?t|nahi|nahin|instead|swap|replace|remove|without|except)\b/i;
 const NUMBER = /\b(\d+|two|three|four|five|six|ten|do|teen|char|paanch|double|another|more)\b/i;
 const base = (name: string) => spell(name.replace(/ \((Combo|Large|Regular|Special)\)$/, ""));
@@ -15,7 +22,10 @@ const base = (name: string) => spell(name.replace(/ \((Combo|Large|Regular|Speci
 export function acceptedDish(message: string, onScreen: Item[], inCart: Item[]): Item | undefined {
   const text = spell(message);
   // "Chaat Hub 1" is a shop, not a quantity.
-  const withoutShops = [...onScreen, ...inCart].reduce((t, i) => (i.restaurant ? t.replaceAll(spell(i.restaurant), " ") : t), text);
+  const withoutShops = [...onScreen, ...inCart].reduce(
+    (t, i) => (i.restaurant ? t.replaceAll(spell(i.restaurant), " ") : t),
+    text,
+  );
   if (!ACCEPT.test(message) || REFUSE.test(message) || NUMBER.test(withoutShops)) return undefined;
   const named = [...onScreen, ...inCart].filter((i) => text.includes(base(i.name)));
   if (!named.length) return undefined;
@@ -24,8 +34,12 @@ export function acceptedDish(message: string, onScreen: Item[], inCart: Item[]):
   if (new Set(best.map((i) => base(i.name))).size > 1) return undefined;
   const others = named.filter((i) => !base(best[0].name).includes(base(i.name)));
   if (others.length) return undefined; // two dishes in one message: let the model read it
-  return best.find((i) => text.includes(spell(i.name)) && i.restaurant && text.includes(spell(i.restaurant)))
-    ?? best.find((i) => i.restaurant && text.includes(spell(i.restaurant))) ?? best.find((i) => i.quantity) ?? best[0];
+  return (
+    best.find((i) => text.includes(spell(i.name)) && i.restaurant && text.includes(spell(i.restaurant))) ??
+    best.find((i) => i.restaurant && text.includes(spell(i.restaurant))) ??
+    best.find((i) => i.quantity) ??
+    best[0]
+  );
 }
 
 const QUANTITY = new RegExp(`^(?:please )?(?:(?:make|change) (?:it|that)(?: to)? ${N}|${N} kar ?do)(?: please)?[.!]?$`, "i");
@@ -35,9 +49,15 @@ export function newQuantity(message: string, inCart: Item[]): number | undefined
   return m && inCart.length === 1 ? num(m[1] ?? m[2]) : undefined;
 }
 
-const MORE = /\b((?:any |some |show |tell |give )?(?:me )?(?:more|other|different|another|new)\b.{0,30}\b(?:options?|choices?|dish(?:es)?|items?|suggestions?)|options? different|something (?:else|different)|anything else|what else|kuch aur|aur (?:dikhao|batao))\b/i;
-const MAIN_WITH_STAPLE = /\b(?:something|anything|food|dish|main|curry|sabzi)\b.{0,40}\b(?:with|and|saath)\b.{0,30}\b(?:roti|rotis|naan|naans|rice|chawal|paratha|chapati)\b/i;
-const add = (dish_id: string, quantity = 1): ToolCall => ({ id: `code_add_${Date.now()}`, name: "add_to_cart", args: { dish_id, quantity, mode: "set", replace_cart: true } }); // "set", so agreeing twice doesn't order two
+const MORE =
+  /\b((?:any |some |show |tell |give )?(?:me )?(?:more|other|different|another|new)\b.{0,30}\b(?:options?|choices?|dish(?:es)?|items?|suggestions?)|options? different|something (?:else|different)|anything else|what else|kuch aur|aur (?:dikhao|batao))\b/i;
+const MAIN_WITH_STAPLE =
+  /\b(?:something|anything|food|dish|main|curry|sabzi)\b.{0,40}\b(?:with|and|saath)\b.{0,30}\b(?:roti|rotis|naan|naans|rice|chawal|paratha|chapati)\b/i;
+const add = (dish_id: string, quantity = 1): ToolCall => ({
+  id: `code_add_${Date.now()}`,
+  name: "add_to_cart",
+  args: { dish_id, quantity, mode: "set", replace_cart: true },
+}); // "set", so agreeing twice doesn't order two
 const search = (args: Record<string, any>): ToolCall => ({ id: `code_search_${Date.now()}`, name: "search_restaurants", args });
 
 const ALSO = /\b(as well|also|too|bhi|add|extra|along with (?:it|this|that))\b/i;
@@ -55,7 +75,11 @@ export function namedDishes(text: string, dishNames: string[], inCart: string[])
 }
 
 export interface Situation {
-  message: string; onScreen: Item[]; inCart: Item[]; alreadyOffered: string[]; dishNames: string[];
+  message: string;
+  onScreen: Item[];
+  inCart: Item[];
+  alreadyOffered: string[];
+  dishNames: string[];
   /** Dishes found earlier in the chat, newest last. */
   earlier: Item[];
   /** Filters of the last ordinary search, reused when the user wants other results. */
@@ -66,7 +90,13 @@ export function obviousCalls(s: Situation): ToolCall[] {
   const { message, inCart } = s;
   if (MAIN_WITH_STAPLE.test(message)) {
     const staples = message.toLowerCase().match(/\b(roti|naan|rice|chawal|paratha|chapati)/g) ?? [];
-    return [search({ meal: "full", query: [...new Set(staples)].join(" ").replace("chawal", "rice"), ...(/spicy|teekha|hot\b/i.test(message) && { min_spice: 3 }) })];
+    return [
+      search({
+        meal: "full",
+        query: [...new Set(staples)].join(" ").replace("chawal", "rice"),
+        ...(/spicy|teekha|hot\b/i.test(message) && { min_spice: 3 }),
+      }),
+    ];
   }
   if (MORE.test(message) && s.lastSearch) {
     const { exclude_dishes, meal, limit, query, ...filters } = s.lastSearch;
@@ -77,7 +107,8 @@ export function obviousCalls(s: Situation): ToolCall[] {
   const text = spell(message);
   // "And one jeera rice as well": look for it in the kitchen they are ordering from, so its id is at hand.
   const extras = namedDishes(message, s.dishNames, [...inCart.map((i) => i.name), ...(dish ? [dish.name] : [])]);
-  if ((dish || inCart.length) && extras.length && ALSO.test(message)) return [...calls, search({ meal: "for_cart", query: extras.join(" ") })];
+  if ((dish || inCart.length) && extras.length && ALSO.test(message))
+    return [...calls, search({ meal: "for_cart", query: extras.join(" ") })];
   // "What goes with X?" is about the cart only if X is in it.
   const aboutAnother = !dish && s.dishNames.some((n) => text.includes(base(n)) && !inCart.some((i) => base(i.name) === base(n)));
   if (PAIR.test(message) && (dish || inCart.length) && !aboutAnother) calls.push(search({ meal: "for_cart" }));
@@ -88,31 +119,54 @@ export function obviousCalls(s: Situation): ToolCall[] {
 export function statedLimit(said: string[]): number | undefined {
   for (const text of said.slice(-3).reverse()) {
     if (/\b(any price|price doesn'?t matter|no budget|no limit)\b/i.test(text)) return undefined;
-    const m = text.toLowerCase().replace(/[₹,]/g, "").match(/(?:under|below|less than|max|upto|up to|within)\s*(?:rs\.?|inr|rupees)?\s*(\d{2,5})(?!\s*(?:min|hour|\d))/) ?? text.match(/(\d{2,5})\s*(?:se kam|ke andar|tak)/i);
+    const m =
+      text
+        .toLowerCase()
+        .replace(/[₹,]/g, "")
+        .match(/(?:under|below|less than|max|upto|up to|within)\s*(?:rs\.?|inr|rupees)?\s*(\d{2,5})(?!\s*(?:min|hour|\d))/) ??
+      text.match(/(\d{2,5})\s*(?:se kam|ke andar|tak)/i);
     if (m) return Number(m[1]);
   }
   return undefined;
 }
 
 // Foods people often ask for. Each is checked against the real list of dishes, so nothing here claims that a food is missing.
-const FOODS = "roti naan chapati phulka kulcha tandoori pizza burger pasta momo sushi sandwich samosa shawarma fries soup cake icecream kebab tikka rajma palak poha uttapam vada idli dosa thali raita lassi coffee tea chai coke juice mutton fish egg taco burrito ramen steak maggi pakora paratha".split(" ");
+const FOODS =
+  "roti naan chapati phulka kulcha tandoori pizza burger pasta momo sushi sandwich samosa shawarma fries soup cake icecream kebab tikka rajma palak poha uttapam vada idli dosa thali raita lassi coffee tea chai coke juice mutton fish egg taco burrito ramen steak maggi pakora paratha".split(
+    " ",
+  );
 /** Foods named in the message that no restaurant on Twiggy sells. */
 export function notSoldWords(message: string, allDishes: string[]): string[] {
-  const words = new Set(message.toLowerCase().replace(/ice cream/g, "icecream").match(/[a-z]+/g) ?? []);
+  const words = new Set(
+    message
+      .toLowerCase()
+      .replace(/ice cream/g, "icecream")
+      .match(/[a-z]+/g) ?? [],
+  );
   const names = allDishes.join(" ").toLowerCase();
-  return FOODS.filter((f) => (words.has(f) || words.has(`${f}s`)) && !names.includes(f)).map((f) => (f === "icecream" ? "ice cream" : f));
+  return FOODS.filter((f) => (words.has(f) || words.has(`${f}s`)) && !names.includes(f)).map((f) =>
+    f === "icecream" ? "ice cream" : f,
+  );
 }
 
 /** "Would you like to place this order?" needs an order card to say yes to. */
-export const asksToOrder = (reply: string) => /\?/.test(reply) && /\b(?:place|confirm) (?:this |the |your |that |an )?order\b|\border (?:place|confirm) (?:kar|kr)|ऑर्डर/i.test(reply);
+export const asksToOrder = (reply: string) =>
+  /\?/.test(reply) &&
+  /\b(?:place|confirm) (?:this |the |your |that |an )?order\b|\border (?:place|confirm) (?:kar|kr)|ऑर्डर/i.test(reply);
 
-const CLAIMS_ADDED = /\b(?:i'?ve|i have|have been|has been|i) (?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
+const CLAIMS_ADDED =
+  /\b(?:i'?ve|i have|have been|has been|i) (?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
 /**
  * The reply says a dish was added, but no tool added anything ("claimsAdded"). Returns the one dish it can mean, if that dish is from
  * the kitchen already in the cart, so the claim can be made true. "unclear" means the user has to be told otherwise.
  */
 export const claimsAdded = (reply: string) => CLAIMS_ADDED.test(reply);
-export function unkeptClaim(reply: string, addedThisTurn: boolean, named: { dish_id: string; restaurant_id: string }[], cartRestaurant: string | undefined): { dish_id: string } | "unclear" | undefined {
+export function unkeptClaim(
+  reply: string,
+  addedThisTurn: boolean,
+  named: { dish_id: string; restaurant_id: string }[],
+  cartRestaurant: string | undefined,
+): { dish_id: string } | "unclear" | undefined {
   if (addedThisTurn || !CLAIMS_ADDED.test(reply)) return undefined;
   return named.length === 1 && cartRestaurant === named[0].restaurant_id ? { dish_id: named[0].dish_id } : "unclear";
 }

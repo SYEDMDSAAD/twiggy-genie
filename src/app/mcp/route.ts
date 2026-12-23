@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 const CORS = {
   "Access-Control-Allow-Origin": "*", // safe: auth is a bearer header, never a cookie
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID, X-Twiggy-Client",
+  "Access-Control-Allow-Headers":
+    "Authorization, Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID, X-Twiggy-Client",
 };
 
 const rpcError = (status: number, code: number, message: string, headers: Record<string, string> = {}) =>
@@ -17,7 +18,9 @@ const rpcError = (status: number, code: number, message: string, headers: Record
 export async function POST(request: Request) {
   const user = await userForToken(bearer(request));
   if (!user) {
-    return rpcError(401, -32001, "Missing or invalid bearer token. Get a test token from POST /api/eval/token.", { "WWW-Authenticate": 'Bearer realm="twiggy"' });
+    return rpcError(401, -32001, "Missing or invalid bearer token. Get a test token from POST /api/eval/token.", {
+      "WWW-Authenticate": 'Bearer realm="twiggy"',
+    });
   }
   if (Number(request.headers.get("content-length") ?? 0) > 100_000) return rpcError(413, -32600, "Request too large.");
 
@@ -29,7 +32,9 @@ export async function POST(request: Request) {
   const server = createMcpServer(user, source);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
-  const response = await transport.handleRequest(new Request(request.url, { method: "POST", headers, body: await request.text() }));
+  const response = await transport.handleRequest(
+    new Request(request.url, { method: "POST", headers, body: await request.text() }),
+  );
   const out = new Headers(response.headers);
   for (const [key, value] of Object.entries(CORS)) out.set(key, value);
   return new Response(response.body, { status: response.status, headers: out });

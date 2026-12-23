@@ -1,6 +1,11 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
-  CallToolRequestSchema, ErrorCode, ListResourcesRequestSchema, ListToolsRequestSchema, McpError, ReadResourceRequestSchema,
+  CallToolRequestSchema,
+  ErrorCode,
+  ListResourcesRequestSchema,
+  ListToolsRequestSchema,
+  McpError,
+  ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { pool } from "../db";
@@ -30,8 +35,12 @@ export function createMcpServer(user: User, source: "genie" | "external") {
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: TOOLS.map((t) => ({
-      name: t.name, title: t.title, description: t.description, annotations: t.annotations,
-      inputSchema: jsonSchema(t.input, "input"), outputSchema: jsonSchema(t.output, "output"),
+      name: t.name,
+      title: t.title,
+      description: t.description,
+      annotations: t.annotations,
+      inputSchema: jsonSchema(t.input, "input"),
+      outputSchema: jsonSchema(t.output, "output"),
     })),
   }));
 
@@ -47,16 +56,24 @@ export function createMcpServer(user: User, source: "genie" | "external") {
       if (!parsed.success) throw new DomainError("INVALID_ARGUMENTS", z.prettifyError(parsed.error));
       result = tool.output.parse(await tool.run(user, parsed.data));
     } catch (e) {
-      if (e instanceof DomainError) error = { code: e.code, message: e.message, ...(Object.keys(e.details).length && { details: e.details }) };
+      if (e instanceof DomainError)
+        error = { code: e.code, message: e.message, ...(Object.keys(e.details).length && { details: e.details }) };
       else {
         console.error(`Tool ${tool.name} failed`, e);
         error = { code: "INTERNAL_ERROR", message: "Something went wrong on our side. Nothing was ordered by this call." };
       }
     }
-    await pool.query(
-      "INSERT INTO tool_calls (user_id, source, tool, args, ok, error_code, latency_ms) VALUES ($1,$2,$3,$4,$5,$6,$7)",
-      [user.id, source, tool.name, JSON.stringify(args), !error, error?.code ?? null, Math.round(performance.now() - started)],
-    ).catch((e) => console.error("Could not record tool call", e));
+    await pool
+      .query("INSERT INTO tool_calls (user_id, source, tool, args, ok, error_code, latency_ms) VALUES ($1,$2,$3,$4,$5,$6,$7)", [
+        user.id,
+        source,
+        tool.name,
+        JSON.stringify(args),
+        !error,
+        error?.code ?? null,
+        Math.round(performance.now() - started),
+      ])
+      .catch((e) => console.error("Could not record tool call", e));
 
     // Refusals go in the text only. The official client checks structuredContent against the success
     // schema even when isError is set, so a structured error would crash it.
@@ -67,18 +84,55 @@ export function createMcpServer(user: User, source: "genie" | "external") {
   // Read-only context. These are resources, so the tool list stays exactly as the brief defines it.
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
     resources: [
-      { uri: PROFILE_URI, name: "profile", title: "Food profile", mimeType: "application/json", description: "Diet, allergies, city and budget" },
-      { uri: USUAL_URI, name: "usual", title: "Usual order", mimeType: "application/json", description: "The dish this user orders most" },
-      { uri: CART_URI, name: "cart", title: "Current cart", mimeType: "application/json", description: "What is in the cart now" },
-      { uri: DISHES_URI, name: "dishes", title: "Dishes on sale", mimeType: "application/json", description: "Every kind of dish Twiggy sells, in the user's city and elsewhere. A dish not listed isn't sold by anyone." },
+      {
+        uri: PROFILE_URI,
+        name: "profile",
+        title: "Food profile",
+        mimeType: "application/json",
+        description: "Diet, allergies, city and budget",
+      },
+      {
+        uri: USUAL_URI,
+        name: "usual",
+        title: "Usual order",
+        mimeType: "application/json",
+        description: "The dish this user orders most",
+      },
+      {
+        uri: CART_URI,
+        name: "cart",
+        title: "Current cart",
+        mimeType: "application/json",
+        description: "What is in the cart now",
+      },
+      {
+        uri: DISHES_URI,
+        name: "dishes",
+        title: "Dishes on sale",
+        mimeType: "application/json",
+        description: "Every kind of dish Twiggy sells, in the user's city and elsewhere. A dish not listed isn't sold by anyone.",
+      },
     ],
   }));
   server.setRequestHandler(ReadResourceRequestSchema, async ({ params }) => {
-    const data = params.uri === PROFILE_URI
-      ? { name: user.name, diet: user.diet, allergens: user.allergens, unverified_allergens: user.unverified_allergens, city: user.city, address: user.address, default_budget: user.budget }
-      : params.uri === USUAL_URI ? { usual: await usualOrder(user) }
-      : params.uri === CART_URI ? await viewCart(user)
-      : params.uri === DISHES_URI ? await dishesOnSale(user) : undefined;
+    const data =
+      params.uri === PROFILE_URI
+        ? {
+            name: user.name,
+            diet: user.diet,
+            allergens: user.allergens,
+            unverified_allergens: user.unverified_allergens,
+            city: user.city,
+            address: user.address,
+            default_budget: user.budget,
+          }
+        : params.uri === USUAL_URI
+          ? { usual: await usualOrder(user) }
+          : params.uri === CART_URI
+            ? await viewCart(user)
+            : params.uri === DISHES_URI
+              ? await dishesOnSale(user)
+              : undefined;
     if (!data) throw new McpError(ErrorCode.InvalidParams, `Unknown resource: ${params.uri}`);
     return { contents: [{ uri: params.uri, mimeType: "application/json", text: JSON.stringify(data) }] };
   });

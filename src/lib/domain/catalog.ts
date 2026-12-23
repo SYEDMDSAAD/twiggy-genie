@@ -4,7 +4,11 @@ import { eaterFor, isSafe, mentions, violations, type Eater } from "./policy";
 import { baseName, excluded, notSold, pivot, type Alternative } from "./pivot";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
-export interface Catalog { restaurants: Map<string, Restaurant>; dishes: Map<string, Dish>; menus: Map<string, Dish[]> }
+export interface Catalog {
+  restaurants: Map<string, Restaurant>;
+  dishes: Map<string, Dish>;
+  menus: Map<string, Dish[]>;
+}
 
 // The menu is small and rarely changes, so it is kept in memory and searched there.
 // Ordering never trusts this copy: cart and order code reads the database again.
@@ -14,7 +18,14 @@ let loading: Promise<Catalog> | undefined;
 /** After a minute, one request fetches a new copy while everyone keeps using the old one, so nobody waits. */
 export async function getCatalog(): Promise<Catalog> {
   if (!menu || Date.now() - menu.at > 60_000) {
-    loading ??= loadCatalog().then((data) => { menu = { at: Date.now(), data }; return data; }).finally(() => { loading = undefined; });
+    loading ??= loadCatalog()
+      .then((data) => {
+        menu = { at: Date.now(), data };
+        return data;
+      })
+      .finally(() => {
+        loading = undefined;
+      });
     if (!menu) return loading;
     loading.catch((e) => console.error("Couldn't refresh the menu, so the old copy stays in use", e));
   }
@@ -29,7 +40,8 @@ async function loadCatalog(): Promise<Catalog> {
   const menus = new Map<string, Dish[]>();
   for (const dish of dishRows) {
     const menu = menus.get(dish.restaurant_id);
-    if (menu) menu.push(dish); else menus.set(dish.restaurant_id, [dish]);
+    if (menu) menu.push(dish);
+    else menus.set(dish.restaurant_id, [dish]);
   }
   return { restaurants: new Map(restaurantRows.map((r) => [r.id, r])), dishes: new Map(dishRows.map((d) => [d.id, d])), menus };
 }
@@ -46,36 +58,69 @@ export const hasUnexpectedText = (r: Restaurant) =>
 
 export function restaurantView(r: Restaurant, user: User, now = new Date()) {
   return {
-    id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, description: cleanDescription(r),
-    description_withheld: hasUnexpectedText(r), rating: round1(r.rating), price_band: r.price_band,
-    is_open: r.is_open, open_hours: r.open_hours, within_listed_hours: withinHours(r.open_hours, now),
+    id: r.id,
+    name: r.name,
+    city: r.city,
+    cuisine: r.cuisine,
+    description: cleanDescription(r),
+    description_withheld: hasUnexpectedText(r),
+    rating: round1(r.rating),
+    price_band: r.price_band,
+    is_open: r.is_open,
+    open_hours: r.open_hours,
+    within_listed_hours: withinHours(r.open_hours, now),
     distance_km: round1(distanceKm(r, user)),
   };
 }
 
 export function dishView(d: Dish, r: Restaurant, user: User) {
   return {
-    id: d.id, name: d.name, price: d.price, veg_type: d.veg_type, jain_friendly: d.jain_friendly,
-    spice_level: d.spice_level, allergens: d.allergens, prep_minutes: d.prep_minutes, rating: round1(d.rating),
+    id: d.id,
+    name: d.name,
+    price: d.price,
+    veg_type: d.veg_type,
+    jain_friendly: d.jain_friendly,
+    spice_level: d.spice_level,
+    allergens: d.allergens,
+    prep_minutes: d.prep_minutes,
+    rating: round1(d.rating),
     eta_minutes: etaMinutes(d.prep_minutes, r, user),
   };
 }
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export interface SearchInput {
-  query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number;
-  max_eta_minutes?: number; min_spice?: number; max_spice?: number; exclude_allergens?: string[];
-  include_closed?: boolean; sort_by?: "relevance" | "price" | "rating" | "eta" | "spice"; limit?: number;
-  exclude_cuisines?: string[]; exclude_dishes?: string[]; meal?: "for_cart" | "full";
+  query?: string;
+  cuisine?: string;
+  veg_only?: boolean;
+  max_price?: number;
+  min_rating?: number;
+  max_eta_minutes?: number;
+  min_spice?: number;
+  max_spice?: number;
+  exclude_allergens?: string[];
+  include_closed?: boolean;
+  sort_by?: "relevance" | "price" | "rating" | "eta" | "spice";
+  limit?: number;
+  exclude_cuisines?: string[];
+  exclude_dishes?: string[];
+  meal?: "for_cart" | "full";
 }
 
 // Words that describe the request, not the dish.
-const FILLER = new Set("a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg vegetarian nonveg jain nice good best tasty light restaurant from free no not without under cold chilled thanda kuch".split(" "));
+const FILLER = new Set(
+  "a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg vegetarian nonveg jain nice good best tasty light restaurant from free no not without under cold chilled thanda kuch".split(
+    " ",
+  ),
+);
 // Everyday words for the "Desserts" cuisine. Without these, "something sweet" finds nothing.
 const SWEET = new Set("sweet sweets meetha mithai".split(" "));
 
 export function queryTokens(text: string): string[] {
-  return text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ")
+    .split(/\s+/)
     .filter((word) => word && !FILLER.has(word))
     .map((word) => (SWEET.has(word) ? "dessert" : word.length > 3 ? word.replace(/(?<!s)s$/, "") : word));
 }
@@ -123,9 +168,16 @@ export async function searchRestaurants(user: User, input: SearchInput) {
       return dishTokens.every((t) => mentions(`${d.name} ${r.cuisine}`, t));
     });
     if (!dishes.length) continue;
-    if (!r.is_open && !input.include_closed) { closedMatch ??= r; continue; }
+    if (!r.is_open && !input.include_closed) {
+      closedMatch ??= r;
+      continue;
+    }
     const value = {
-      relevance: (d: Dish) => -d.rating, rating: (d: Dish) => -d.rating, price: (d: Dish) => d.price, eta: (d: Dish) => d.prep_minutes, spice: (d: Dish) => -d.spice_level,
+      relevance: (d: Dish) => -d.rating,
+      rating: (d: Dish) => -d.rating,
+      price: (d: Dish) => d.price,
+      eta: (d: Dish) => d.prep_minutes,
+      spice: (d: Dish) => -d.spice_level,
     }[input.sort_by ?? "relevance"];
     dishes.sort((a, b) => value(a) - value(b) || a.price - b.price);
     const shown = dishes.slice(0, 4).map((d) => dishView(d, r, user));
@@ -144,7 +196,11 @@ export async function searchRestaurants(user: User, input: SearchInput) {
 
   // Asked for something different: list each kind of dish once, not one dish from five shops.
   if (seen.size) {
-    for (const r of found) r.matching_dishes = r.matching_dishes.filter((d) => { const n = baseName(d.name).toLowerCase(); return !seen.has(n) && seen.add(n); });
+    for (const r of found)
+      r.matching_dishes = r.matching_dishes.filter((d) => {
+        const n = baseName(d.name).toLowerCase();
+        return !seen.has(n) && seen.add(n);
+      });
     found.splice(0, found.length, ...found.filter((r) => r.matching_dishes.length));
   }
 
@@ -154,7 +210,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     alternatives = pivot(catalog, user, eater, { ...wanted, tokens, cuisine });
     note = closedMatch
       ? `${closedMatch.name} matches but is closed, so it can't take orders.`
-      : blockedByProfile(catalog, user, eater, tokens) ?? `Nothing in ${user.city} matches every filter and your profile.`;
+      : (blockedByProfile(catalog, user, eater, tokens) ?? `Nothing in ${user.city} matches every filter and your profile.`);
     const gap = notSold(catalog, tokens);
     if (gap) note += ` ${gap}`;
     if (alternatives.length) note += " These alternatives are safe for you, but tell the user what differs before adding one.";
@@ -162,9 +218,12 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   if (untracked.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${untracked.join(", ")}.`;
 
   return {
-    city: user.city, total_matches: found.length, restaurants: found.slice(0, input.limit ?? 5),
+    city: user.city,
+    total_matches: found.length,
+    restaurants: found.slice(0, input.limit ?? 5),
     profile_applied: { diet: user.diet, allergens: eater.allergens, default_budget: user.budget },
-    alternatives, ...(note && { note }),
+    alternatives,
+    ...(note && { note }),
   };
 }
 
@@ -173,7 +232,10 @@ function blockedByProfile(catalog: Catalog, user: User, eater: Eater, tokens: st
   if (!tokens.length) return undefined;
   const named = [...catalog.dishes.values()].filter((d) => tokens.every((t) => mentions(d.name, t)));
   if (!named.length || named.some((d) => isSafe(d, eater))) return undefined;
-  const nearby = named.some((d) => { const r = catalog.restaurants.get(d.restaurant_id)!; return r.city === user.city && r.is_open; });
+  const nearby = named.some((d) => {
+    const r = catalog.restaurants.get(d.restaurant_id)!;
+    return r.city === user.city && r.is_open;
+  });
   return `The user's profile rules this out: ${violations(named[0], eater)[0].message} ${nearby ? `It is on sale in ${user.city} for others.` : `No open restaurant in ${user.city} has it either.`}`;
 }
 
@@ -184,7 +246,10 @@ export async function dishesOnSale(user: User) {
   const all = new Set<string>();
   for (const [id, menu] of catalog.menus) {
     const r = catalog.restaurants.get(id)!;
-    for (const d of menu) { all.add(baseName(d.name)); if (r.is_open && r.city === user.city) here.add(baseName(d.name)); }
+    for (const d of menu) {
+      all.add(baseName(d.name));
+      if (r.is_open && r.city === user.city) here.add(baseName(d.name));
+    }
   }
   return { city: user.city, in_your_city: [...here].sort(), only_in_other_cities: [...all].filter((n) => !here.has(n)).sort() };
 }

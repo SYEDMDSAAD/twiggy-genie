@@ -3,8 +3,15 @@ import type { OrderView, Preview } from "../domain/orders";
 import type { Options } from "./cards";
 import type { Language } from "./language";
 
-export interface ToolCall { id: string; name: string; args: Record<string, any> }
-export interface Usage { input: number; output: number }
+export interface ToolCall {
+  id: string;
+  name: string;
+  args: Record<string, any>;
+}
+export interface Usage {
+  input: number;
+  output: number;
+}
 
 /** Conversation history in our own format, so it isn't tied to one model provider. */
 export type Message =
@@ -14,7 +21,15 @@ export type Message =
 
 /** What Genie knows at the start of a turn. */
 export interface Context {
-  profile: { name: string; diet: string; allergens: string[]; unverified_allergens: string[]; city: string; address: string; default_budget: number };
+  profile: {
+    name: string;
+    diet: string;
+    allergens: string[];
+    unverified_allergens: string[];
+    city: string;
+    address: string;
+    default_budget: number;
+  };
   usual: { dish_id: string; name: string; restaurant_name: string; price: number; times: number } | null;
   cart: CartView;
   moment: { time: string; part_of_day: string; weather: string | null };
@@ -32,21 +47,54 @@ export interface Context {
 }
 
 /** A preview the user has seen and not yet answered. */
-export interface Pending { confirmation_id: string; total: number; stage: "first" | "second" }
+export interface Pending {
+  confirmation_id: string;
+  total: number;
+  stage: "first" | "second";
+}
 
-export interface Reply { text: string; calls: ToolCall[]; usage: Usage; model: string; raw?: { model: string; parts: unknown[] } }
-export interface ToolSpec { name: string; description: string; inputSchema: Record<string, unknown> }
+export interface Reply {
+  text: string;
+  calls: ToolCall[];
+  usage: Usage;
+  model: string;
+  raw?: { model: string; parts: unknown[] };
+}
+export interface ToolSpec {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
 
 export interface Model {
   name: string;
-  generate(input: { context: Context; history: Message[]; tools: ToolSpec[]; onText: (delta: string) => void; signal?: AbortSignal }): Promise<Reply>;
+  generate(input: {
+    context: Context;
+    history: Message[];
+    tools: ToolSpec[];
+    onText: (delta: string) => void;
+    signal?: AbortSignal;
+  }): Promise<Reply>;
 }
 
 /** One tool call as the browser shows it. */
-export interface Step { id: string; name: string; args: object; ok?: boolean; code?: string; ms?: number; summary?: string }
+export interface Step {
+  id: string;
+  name: string;
+  args: object;
+  ok?: boolean;
+  code?: string;
+  ms?: number;
+  summary?: string;
+}
 /** One Genie reply as the browser draws it. It is saved, so a refresh shows the same thing. */
 export interface GenieReply {
-  kind: "genie"; text: string; tools: Step[]; preview?: Preview; options?: Options; order?: OrderView;
+  kind: "genie";
+  text: string;
+  tools: Step[];
+  preview?: Preview;
+  options?: Options;
+  order?: OrderView;
   /** The total, when an order above the limit needs a second yes. */
   ask_again?: number;
   /** Food rules saved from this message. */
@@ -58,7 +106,11 @@ export type TurnEvent =
   | { type: "text"; delta: string }
   | { type: "tool"; id: string; name: string; args: object }
   | { type: "tool_done"; id: string; ok: boolean; code?: string; ms: number; summary: string }
-  | { type: "cart"; cart: CartView } | { type: "preview"; preview: Preview } | { type: "order"; order: OrderView }
-  | ({ type: "options" } & Options) | { type: "ask_again"; total: number } | { type: "saved_rules"; rules: string[] }
+  | { type: "cart"; cart: CartView }
+  | { type: "preview"; preview: Preview }
+  | { type: "order"; order: OrderView }
+  | ({ type: "options" } & Options)
+  | { type: "ask_again"; total: number }
+  | { type: "saved_rules"; rules: string[] }
   | { type: "done"; model: string; usage: Usage; tool_calls: number; ms: number }
   | { type: "error"; message: string };

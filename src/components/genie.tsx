@@ -15,14 +15,27 @@ import { useVoice } from "./voice";
 
 type Item = Extract<TimelineItem, { kind: "user" }> | LiveReply;
 
-export function Genie({ user: initialUser, cities, timeline, cart }: { user: Profile; cities: Cities; timeline: TimelineItem[]; cart: CartView }) {
+export function Genie({
+  user: initialUser,
+  cities,
+  timeline,
+  cart,
+}: {
+  user: Profile;
+  cities: Cities;
+  timeline: TimelineItem[];
+  cart: CartView;
+}) {
   const [user, setUser] = useState(initialUser);
   const [items, setItems] = useState<Item[]>(timeline);
   const [bill, setBill] = useState<CartView & Partial<Preview>>(cart); // with a confirmation id it is checked and ready to order
   const [problem, setProblem] = useState(""); // why the cart can't be ordered as it is
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [billOpen, setBillOpen] = useState(() => { const last = timeline.at(-1); return cart.items.length > 0 && !(last?.kind === "genie" && last.preview); }); // phones only
+  const [billOpen, setBillOpen] = useState(() => {
+    const last = timeline.at(-1);
+    return cart.items.length > 0 && !(last?.kind === "genie" && last.preview);
+  }); // phones only
   const [ordered, setOrdered] = useState<typeof bill>(); // the last bill ordered, shown stamped until there is a new one
   const rules = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -31,7 +44,10 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
 
   /** Changes the reply at the bottom of the chat. */
   const patch = (change: (last: LiveReply) => Partial<LiveReply>) =>
-    setItems((list) => { const last = list.at(-1); return last?.kind === "genie" ? [...list.slice(0, -1), { ...last, ...change(last) }] : list; });
+    setItems((list) => {
+      const last = list.at(-1);
+      return last?.kind === "genie" ? [...list.slice(0, -1), { ...last, ...change(last) }] : list;
+    });
 
   /** After a change made outside the chat, the bill is checked and printed again, so it is always ready to order. */
   const checkBill = useCallback(async (next: CartView) => {
@@ -44,17 +60,26 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
       // The bill in the chat gets the new id too, unless the food has changed. Then it stays as a record of what was said.
       const food = (b: CartView) => JSON.stringify(b.items.map((i) => [i.dish_id, i.quantity, i.price]));
       patch((last) => (last.preview && !last.order && food(last.preview) === food(preview) ? { preview } : {}));
-    } catch (e) { setProblem((e as Error).message); }
+    } catch (e) {
+      setProblem((e as Error).message);
+    }
   }, []);
-  useEffect(() => { checkBill(cart); }, [cart, checkBill]);
+  useEffect(() => {
+    checkBill(cart);
+  }, [cart, checkBill]);
 
-  useEffect(() => { if (matchMedia("(pointer: fine)").matches) input.current?.focus(); }, []); // on a phone this would open the keyboard
+  useEffect(() => {
+    if (matchMedia("(pointer: fine)").matches) input.current?.focus();
+  }, []); // on a phone this would open the keyboard
 
   async function send(message: string, tap?: { dish_id?: string }) {
     const text = message.trim();
     if (!text || busy) return;
     voice.stop();
-    setBusy(true); setDraft(""); setBillOpen(false); setProblem("");
+    setBusy(true);
+    setDraft("");
+    setBillOpen(false);
+    setProblem("");
     setItems((list) => [...list, { kind: "user", text }, { kind: "genie", text: "", tools: [], busy: true }]);
     following.current = true;
     let said = "";
@@ -62,18 +87,33 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
     try {
       await streamEvents("/api/chat", { message: text, tap }, (e: TurnEvent) => {
         switch (e.type) {
-          case "text": said += e.delta; return patch((l) => ({ text: l.text + e.delta }));
-          case "tool": return patch((l) => ({ tools: [...l.tools, e] }));
-          case "tool_done": return patch((l) => ({ tools: l.tools.map((t) => (t.id === e.id ? { ...t, ...e } : t)) }));
-          case "cart": return setBill(e.cart);
-          case "preview": setBill(e.preview); return patch(() => ({ preview: e.preview, options: undefined }));
-          case "options": return patch(() => ({ options: e }));
+          case "text":
+            said += e.delta;
+            return patch((l) => ({ text: l.text + e.delta }));
+          case "tool":
+            return patch((l) => ({ tools: [...l.tools, e] }));
+          case "tool_done":
+            return patch((l) => ({ tools: l.tools.map((t) => (t.id === e.id ? { ...t, ...e } : t)) }));
+          case "cart":
+            return setBill(e.cart);
+          case "preview":
+            setBill(e.preview);
+            return patch(() => ({ preview: e.preview, options: undefined }));
+          case "options":
+            return patch(() => ({ options: e }));
           case "order":
-            if (e.order.status === "PLACED" && bill.items.length) { placed = true; setOrdered(bill); }
+            if (e.order.status === "PLACED" && bill.items.length) {
+              placed = true;
+              setOrdered(bill);
+            }
             return patch(() => ({ order: e.order }));
-          case "ask_again": return patch(() => ({ ask_again: e.total }));
-          case "saved_rules": api("/api/me").then((d) => setUser(d.user)); return patch(() => ({ saved_rules: e.rules }));
-          case "error": return patch(() => ({ error: e.message }));
+          case "ask_again":
+            return patch(() => ({ ask_again: e.total }));
+          case "saved_rules":
+            api("/api/me").then((d) => setUser(d.user));
+            return patch(() => ({ saved_rules: e.rules }));
+          case "error":
+            return patch(() => ({ error: e.message }));
         }
       });
     } catch (e) {
@@ -86,8 +126,11 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
 
   async function changeQuantity(dish_id: string, quantity: number) {
     setBusy(true);
-    try { await checkBill(await api<CartView>("/api/cart", { body: { dish_id, quantity: Math.min(50, quantity), mode: "set" } })); }
-    catch (e) { setProblem((e as Error).message); }
+    try {
+      await checkBill(await api<CartView>("/api/cart", { body: { dish_id, quantity: Math.min(50, quantity), mode: "set" } }));
+    } catch (e) {
+      setProblem((e as Error).message);
+    }
     setBusy(false);
   }
   async function newChat() {
@@ -95,7 +138,8 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
     await api("/api/chat", { method: "DELETE" });
     following.current = false;
     scroller.current!.scrollTop = 0;
-    setItems([]); setOrdered(undefined);
+    setItems([]);
+    setOrdered(undefined);
     checkBill(await api<CartView>("/api/cart"));
   }
   async function saveRules(e: React.FormEvent<HTMLFormElement>) {
@@ -108,15 +152,31 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
   const last = items.at(-1);
   const ready = !!bill.confirmation_id;
   const cardShown = !billOpen && last?.kind === "genie" && last.preview?.confirmation_id === bill.confirmation_id;
-  const billProps = ordered && !bill.items.length ? { cart: ordered, ordered: true } : { cart: bill, onChange: changeQuantity, busy };
-  const trouble = problem && <p role="alert" className="font-semibold text-chilli">{problem}</p>;
+  const billProps =
+    ordered && !bill.items.length ? { cart: ordered, ordered: true } : { cart: bill, onChange: changeQuantity, busy };
+  const trouble = problem && (
+    <p role="alert" className="font-semibold text-chilli">
+      {problem}
+    </p>
+  );
   const listening = voice.state === "listening";
   return (
     <div className="flex h-dvh flex-col">
       <Header active="order" signedIn>
-        <HeaderButton icon={<VoiceIcon on={voice.aloud} />} label={voice.aloud ? "Voice on" : "Voice off"} name="Read replies aloud" aria-pressed={voice.aloud} onClick={voice.toggleAloud} />
+        <HeaderButton
+          icon={<VoiceIcon on={voice.aloud} />}
+          label={voice.aloud ? "Voice on" : "Voice off"}
+          name="Read replies aloud"
+          aria-pressed={voice.aloud}
+          onClick={voice.toggleAloud}
+        />
         {items.length > 0 && <HeaderButton icon={<NewChatIcon />} label="New chat" disabled={busy} onClick={newChat} />}
-        <HeaderButton icon={<VegMark type={user.diet === "nonveg" ? "nonveg" : user.diet === "eggetarian" ? "egg" : "veg"} />} label={rulesInWords(user)} name={`Your food rules: ${rulesInWords(user)}`} onClick={() => rules.current?.showModal()} />
+        <HeaderButton
+          icon={<VegMark type={user.diet === "nonveg" ? "nonveg" : user.diet === "eggetarian" ? "egg" : "veg"} />}
+          label={rulesInWords(user)}
+          name={`Your food rules: ${rulesInWords(user)}`}
+          onClick={() => rules.current?.showModal()}
+        />
       </Header>
 
       <div className="flex min-h-0 flex-1">
@@ -125,54 +185,143 @@ export function Genie({ user: initialUser, cities, timeline, cart }: { user: Pro
             <div className="mx-auto max-w-2xl py-6">
               {items.length === 0 && <Start user={user} onSend={send} onRules={() => rules.current?.showModal()} />}
               <ol className="grid gap-6" aria-live="polite" aria-busy={busy}>
-                {items.map((item, i) => item.kind === "user"
-                  ? <li key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-ink px-4 py-2 text-white">{item.text}</li>
-                  : <Reply key={i} reply={item} live={i === items.length - 1 && !busy} asked={items[i - 1]?.text ?? ""} billId={bill.confirmation_id} onSend={send} />)}
+                {items.map((item, i) =>
+                  item.kind === "user" ? (
+                    <li key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-ink px-4 py-2 text-white">
+                      {item.text}
+                    </li>
+                  ) : (
+                    <Reply
+                      key={i}
+                      reply={item}
+                      live={i === items.length - 1 && !busy}
+                      asked={items[i - 1]?.text ?? ""}
+                      billId={bill.confirmation_id}
+                      onSend={send}
+                    />
+                  ),
+                )}
               </ol>
             </div>
           </div>
 
           <div className="border-t border-line bg-steel px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
             <div className="mx-auto grid max-w-2xl gap-2">
-              {voice.problem && <p role="alert" className="text-[15px] font-semibold text-chilli">{voice.problem}</p>}
-              {voice.state === "speaking" && <button className="flex min-h-9 items-center gap-2 justify-self-start text-[15px] font-semibold text-leaf" onClick={voice.hush}><StopIcon />Genie is speaking. Tap to stop</button>}
+              {voice.problem && (
+                <p role="alert" className="text-[15px] font-semibold text-chilli">
+                  {voice.problem}
+                </p>
+              )}
+              {voice.state === "speaking" && (
+                <button
+                  className="flex min-h-9 items-center gap-2 justify-self-start text-[15px] font-semibold text-leaf"
+                  onClick={voice.hush}
+                >
+                  <StopIcon />
+                  Genie is speaking. Tap to stop
+                </button>
+              )}
               {bill.items.length > 0 && (
                 <div className="grid gap-2 lg:hidden">
-                  {billOpen && <div className="max-h-[50dvh] overflow-y-auto drop-shadow-md"><Bill {...billProps} /></div>}
+                  {billOpen && (
+                    <div className="max-h-[50dvh] overflow-y-auto drop-shadow-md">
+                      <Bill {...billProps} />
+                    </div>
+                  )}
                   {trouble}
                   <div className="flex gap-2">
-                    <button className="btn-quiet flex-1 px-3" aria-expanded={billOpen} onClick={() => setBillOpen(!billOpen)}>{billOpen ? "Hide bill" : `View bill, ${rupees(bill.total)}`}</button>
-                    {ready && !cardShown && <button className="btn-main flex-1 px-3" disabled={busy} onClick={() => send(PLACE_ORDER, {})}>Place order</button>}
+                    <button className="btn-quiet flex-1 px-3" aria-expanded={billOpen} onClick={() => setBillOpen(!billOpen)}>
+                      {billOpen ? "Hide bill" : `View bill, ${rupees(bill.total)}`}
+                    </button>
+                    {ready && !cardShown && (
+                      <button className="btn-main flex-1 px-3" disabled={busy} onClick={() => send(PLACE_ORDER, {})}>
+                        Place order
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
-              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
-                {voice.canListen && <button type="button" onClick={voice.toggleListening} disabled={busy} aria-pressed={listening} aria-label={listening ? "Stop listening" : "Speak your order"} className={`btn-quiet w-12 shrink-0 px-0 ${listening ? "listening border-chilli bg-chilli text-white hover:bg-chilli" : ""}`}>{listening ? <StopIcon /> : <MicIcon />}</button>}
-                <input ref={input} className="field min-w-0 flex-1" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} aria-label="Message Genie" placeholder={listening ? "Listening, go ahead" : "Tell Genie what you want"} autoComplete="off" enterKeyHint="send" />
-                <button className="btn-main w-12 shrink-0 px-0" aria-label="Send" disabled={busy || !draft.trim()}><SendIcon /></button>
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send(draft);
+                }}
+              >
+                {voice.canListen && (
+                  <button
+                    type="button"
+                    onClick={voice.toggleListening}
+                    disabled={busy}
+                    aria-pressed={listening}
+                    aria-label={listening ? "Stop listening" : "Speak your order"}
+                    className={`btn-quiet w-12 shrink-0 px-0 ${listening ? "listening border-chilli bg-chilli text-white hover:bg-chilli" : ""}`}
+                  >
+                    {listening ? <StopIcon /> : <MicIcon />}
+                  </button>
+                )}
+                <input
+                  ref={input}
+                  className="field min-w-0 flex-1"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  maxLength={1000}
+                  aria-label="Message Genie"
+                  placeholder={listening ? "Listening, go ahead" : "Tell Genie what you want"}
+                  autoComplete="off"
+                  enterKeyHint="send"
+                />
+                <button className="btn-main w-12 shrink-0 px-0" aria-label="Send" disabled={busy || !draft.trim()}>
+                  <SendIcon />
+                </button>
               </form>
             </div>
           </div>
         </main>
 
-        <aside className="hidden w-[370px] shrink-0 overflow-y-auto border-l border-line bg-steel-2 p-5 lg:block" aria-label="Your bill">
-          <div className="drop-shadow-md"><Bill {...billProps} /></div>
+        <aside
+          className="hidden w-[370px] shrink-0 overflow-y-auto border-l border-line bg-steel-2 p-5 lg:block"
+          aria-label="Your bill"
+        >
+          <div className="drop-shadow-md">
+            <Bill {...billProps} />
+          </div>
           <div className="mt-4 grid gap-3">
             {trouble}
-            {ready && <button className="btn-main w-full text-lg" disabled={busy} onClick={() => send(PLACE_ORDER, {})}>Place order, {rupees(bill.total)}</button>}
+            {ready && (
+              <button className="btn-main w-full text-lg" disabled={busy} onClick={() => send(PLACE_ORDER, {})}>
+                Place order, {rupees(bill.total)}
+              </button>
+            )}
           </div>
         </aside>
       </div>
 
-      <dialog ref={rules} className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-2xl bg-steel p-5 text-ink backdrop:bg-ink/50 sm:p-6">
+      <dialog
+        ref={rules}
+        className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-2xl bg-steel p-5 text-ink backdrop:bg-ink/50 sm:p-6"
+      >
         <h2 className="mb-1 text-3xl font-bold">Your food rules</h2>
-        <p className="mb-5 text-ink-2">Genie and every assistant you connect follow these. Only you can loosen them, and only here.</p>
+        <p className="mb-5 text-ink-2">
+          Genie and every assistant you connect follow these. Only you can loosen them, and only here.
+        </p>
         <form onSubmit={saveRules} key={JSON.stringify(user)}>
           <ProfileFields cities={cities} profile={user} />
           <div className="mt-6 flex flex-wrap gap-2">
             <button className="btn-main">Save</button>
-            <button type="button" className="btn-quiet" onClick={() => rules.current?.close()}>Close</button>
-            <button type="button" className="btn ml-auto underline underline-offset-4" onClick={async () => { await api("/api/auth/logout", { method: "POST" }); location.reload(); }}>Log out</button>
+            <button type="button" className="btn-quiet" onClick={() => rules.current?.close()}>
+              Close
+            </button>
+            <button
+              type="button"
+              className="btn ml-auto underline underline-offset-4"
+              onClick={async () => {
+                await api("/api/auth/logout", { method: "POST" });
+                location.reload();
+              }}
+            >
+              Log out
+            </button>
           </div>
         </form>
       </dialog>
@@ -192,11 +341,16 @@ function useFollow(fromTheStart: boolean) {
       else if (box.scrollTop < top) following.current = false; // moving up is always the reader. A card that just arrived isn't.
       top = box.scrollTop;
     };
-    const sizes = new ResizeObserver(() => { if (following.current) box.scrollTop = box.scrollHeight; });
+    const sizes = new ResizeObserver(() => {
+      if (following.current) box.scrollTop = box.scrollHeight;
+    });
     box.addEventListener("scroll", onScroll, { passive: true });
     sizes.observe(box);
     sizes.observe(box.firstElementChild!);
-    return () => { box.removeEventListener("scroll", onScroll); sizes.disconnect(); };
+    return () => {
+      box.removeEventListener("scroll", onScroll);
+      sizes.disconnect();
+    };
   }, []);
   return { scroller, following };
 }

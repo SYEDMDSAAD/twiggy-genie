@@ -5,7 +5,11 @@ import type { Language } from "./language";
 const list = (items: { quantity: number; name: string }[]) => items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
 
 /** The question under a new bill. `unchecked` are allergies the menus have no data on, and `replaced` is the kitchen whose dishes had to go. */
-export function askToOrder(bill: Preview, language: Language, { unchecked = [], replaced }: { unchecked?: string[]; replaced?: string } = {}): string {
+export function askToOrder(
+  bill: Preview,
+  language: Language,
+  { unchecked = [], replaced }: { unchecked?: string[]; replaced?: string } = {},
+): string {
   const { total, eta_minutes: minutes, over_budget_by: over } = bill;
   const [dishes, kitchen, missing] = [list(bill.items), bill.restaurant!.name, unchecked.join(", ")];
   if (language.startsWith("Hindi")) {
@@ -19,6 +23,7 @@ export function askToOrder(bill: Preview, language: Language, { unchecked = [], 
 
 export function orderPlaced({ restaurant, eta_minutes: minutes }: OrderView, language: Language): string {
   if (language.startsWith("Hindi")) return `हो गया! ${restaurant.name} से आपका खाना लगभग ${minutes} मिनट में पहुँच जाएगा।`;
-  if (language.startsWith("Hinglish")) return `Ho gaya! ${restaurant.name} se aapka khana lagbhag ${minutes} minute mein pahunch jayega.`;
+  if (language.startsWith("Hinglish"))
+    return `Ho gaya! ${restaurant.name} se aapka khana lagbhag ${minutes} minute mein pahunch jayega.`;
   return `Done! Your food from ${restaurant.name} should reach you in about ${minutes} minutes.`;
 }

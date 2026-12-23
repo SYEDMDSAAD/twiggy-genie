@@ -11,5 +11,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const host = await tableHost(id).catch(() => notFound());
   const user = await currentUser();
-  return <><Header signedIn={!!user} /><Table id={id} host={host.name} city={host.city} areas={Object.keys(CITIES[host.city].areas)} signedIn={!!user} /></>;
+  return (
+    <>
+      <Header signedIn={!!user} />
+      <Table id={id} host={host.name} city={host.city} areas={Object.keys(CITIES[host.city].areas)} signedIn={!!user} />
+    </>
+  );
 }

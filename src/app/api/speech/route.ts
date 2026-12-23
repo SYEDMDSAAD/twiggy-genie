@@ -9,5 +9,7 @@ export const GET = route(async (request) => {
   rateLimit(request, "speech", 20, user.id); // each reply costs money
   const reply = (await loadConversation(user.id)).timeline.findLast((t) => t.kind === "genie");
   if (!reply?.text) return new Response(null, { status: 204 });
-  return new Response(await speak(reply.text), { headers: { "Content-Type": "audio/L16; rate=24000; channels=1", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
+  return new Response(await speak(reply.text), {
+    headers: { "Content-Type": "audio/L16; rate=24000; channels=1", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
+  });
 });

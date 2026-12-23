@@ -2,12 +2,34 @@
 import { baseName } from "../domain/pivot";
 
 export interface Card {
-  kind: string; dish_id: string; dish_name: string; restaurant_id: string; restaurant_name: string;
-  veg_type?: string; price: number; spice_level: number; eta_minutes: number; trade_offs: string[];
+  kind: string;
+  dish_id: string;
+  dish_name: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  veg_type?: string;
+  price: number;
+  spice_level: number;
+  eta_minutes: number;
+  trade_offs: string[];
 }
-export interface Options { kind: "matches" | "alternatives"; items: Card[] }
+export interface Options {
+  kind: "matches" | "alternatives";
+  items: Card[];
+}
 
-const card = (d: any, r: any): Card => ({ kind: "match", dish_id: d.id, dish_name: d.name, restaurant_id: r.id, restaurant_name: r.name, veg_type: d.veg_type, price: d.price, spice_level: d.spice_level, eta_minutes: d.eta_minutes, trade_offs: [] });
+const card = (d: any, r: any): Card => ({
+  kind: "match",
+  dish_id: d.id,
+  dish_name: d.name,
+  restaurant_id: r.id,
+  restaurant_name: r.name,
+  veg_type: d.veg_type,
+  price: d.price,
+  spice_level: d.spice_level,
+  eta_minutes: d.eta_minutes,
+  trade_offs: [],
+});
 
 /** Models write both "chili" and "chilli". */
 export const spell = (s: string) => s.toLowerCase().replace(/chill?[iy]/g, "chilli");
@@ -30,14 +52,21 @@ export class CardDeck {
     if (ok && tool === "search_restaurants") {
       for (const r of data.restaurants) for (const d of r.matching_dishes) if (r.is_open) this.remember(card(d, r));
       const [only] = data.restaurants;
-      matches = data.restaurants.length === 1 ? only.matching_dishes.slice(0, 3).map((d: any) => card(d, only)) : data.restaurants.slice(0, 3).map((r: any) => card(r.matching_dishes[0], r));
+      matches =
+        data.restaurants.length === 1
+          ? only.matching_dishes.slice(0, 3).map((d: any) => card(d, only))
+          : data.restaurants.slice(0, 3).map((r: any) => card(r.matching_dishes[0], r));
     }
     if (ok && tool === "get_menu") for (const d of data.dishes) if (d.can_order) this.remember(card(d, data.restaurant));
     alternatives.forEach((a) => this.remember(a));
     if (alternatives.length) this.last = { kind: "alternatives", items: alternatives };
     else if (matches.length) this.last = { kind: "matches", items: matches };
   }
-  private remember(c: Card) { if (!c.trade_offs.length && this.seen.get(c.dish_id)?.trade_offs.length) return; this.seen.delete(c.dish_id); this.seen.set(c.dish_id, c); }
+  private remember(c: Card) {
+    if (!c.trade_offs.length && this.seen.get(c.dish_id)?.trade_offs.length) return;
+    this.seen.delete(c.dish_id);
+    this.seen.set(c.dish_id, c);
+  }
 
   /** Up to five cards for dishes the reply names, in its order. If it names none, the last search. */
   pick(reply: string, inCart: string[]): Options | undefined {
@@ -58,12 +87,20 @@ export class CardDeck {
       const base = spell(baseName(c.dish_name));
       const at = text.indexOf(base);
       if (at < 0 || have.has(base)) continue;
-      const score = (spell(c.dish_name) !== base && text.includes(spell(c.dish_name)) ? 4 : 0) + (text.includes(c.restaurant_name.toLowerCase()) ? 2 : 0) + (text.includes(`₹${c.price}`) ? 2 : 0) + (c.trade_offs.length ? 1 : 0);
+      const score =
+        (spell(c.dish_name) !== base && text.includes(spell(c.dish_name)) ? 4 : 0) +
+        (text.includes(c.restaurant_name.toLowerCase()) ? 2 : 0) +
+        (text.includes(`₹${c.price}`) ? 2 : 0) +
+        (c.trade_offs.length ? 1 : 0);
       if (score >= (best.get(base)?.score ?? 0)) best.set(base, { card: c, score, at }); // on a tie, the newest result wins
     }
     // "Masala Dosa" is inside "Mysore Masala Dosa", so keep the longer name.
     const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys()], text));
-    return names.map((n) => best.get(n)!).sort((a, b) => a.at - b.at).slice(0, 5).map((x) => x.card);
+    return names
+      .map((n) => best.get(n)!)
+      .sort((a, b) => a.at - b.at)
+      .slice(0, 5)
+      .map((x) => x.card);
   }
 }
 

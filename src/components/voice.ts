@@ -24,14 +24,22 @@ async function playReply(signal: AbortSignal) {
   for (let done = false; !done;) {
     const next = await reader.read();
     done = next.done;
-    if (next.value) { const joined = new Uint8Array(waiting.length + next.value.length); joined.set(waiting); joined.set(next.value, waiting.length); waiting = joined; }
+    if (next.value) {
+      const joined = new Uint8Array(waiting.length + next.value.length);
+      joined.set(waiting);
+      joined.set(next.value, waiting.length);
+      waiting = joined;
+    }
     if (!done && waiting.length < RATE / 2) continue; // play a quarter of a second at a time: very short pieces click
     const samples = new Int16Array(waiting.slice(0, waiting.length - (waiting.length % 2)).buffer);
     waiting = waiting.slice(samples.byteLength);
     if (!samples.length) continue;
     const piece = sound.createBufferSource();
     piece.buffer = sound.createBuffer(1, samples.length, RATE);
-    piece.buffer.copyToChannel(Float32Array.from(samples, (s) => s / 32_768), 0);
+    piece.buffer.copyToChannel(
+      Float32Array.from(samples, (s) => s / 32_768),
+      0,
+    );
     piece.connect(volume);
     startAt = Math.max(startAt, sound.currentTime);
     piece.start(startAt);
@@ -41,16 +49,18 @@ async function playReply(signal: AbortSignal) {
 }
 
 /** The browser's own voice, only for when ours is busy. A calmer Indian voice is chosen if there is one. */
-const browserVoice = (text: string) => new Promise<void>((resolve) => {
-  if (!window.speechSynthesis) return resolve(); // some in-app browsers have none
-  const words = new SpeechSynthesisUtterance(text.replace(/₹(\d+(?:,\d+)*)/g, "$1 rupees"));
-  words.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
-  const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-") === words.lang);
-  words.voice = voices.find((v) => /natural|neerja|swara|heera|google/i.test(v.name)) ?? voices[0] ?? null;
-  words.rate = 0.95; words.volume = 0.85;
-  words.onend = words.onerror = () => resolve();
-  speechSynthesis.speak(words);
-});
+const browserVoice = (text: string) =>
+  new Promise<void>((resolve) => {
+    if (!window.speechSynthesis) return resolve(); // some in-app browsers have none
+    const words = new SpeechSynthesisUtterance(text.replace(/₹(\d+(?:,\d+)*)/g, "$1 rupees"));
+    words.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
+    const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-") === words.lang);
+    words.voice = voices.find((v) => /natural|neerja|swara|heera|google/i.test(v.name)) ?? voices[0] ?? null;
+    words.rate = 0.95;
+    words.volume = 0.85;
+    words.onend = words.onerror = () => resolve();
+    speechSynthesis.speak(words);
+  });
 
 const PROBLEMS: Record<string, string> = {
   "not-allowed": "Twiggy can't use the microphone. Allow it in your browser's address bar, then tap the microphone again.",
@@ -73,10 +83,20 @@ export function useVoice({ onWords, onHeard }: { onWords: (text: string) => void
   const wantsSound = useRef(aloud);
   wantsSound.current = aloud;
 
-  const hush = useCallback(() => { speaking.current?.abort(); window.speechSynthesis?.cancel(); setState((s) => (s === "speaking" ? "quiet" : s)); }, []);
+  const hush = useCallback(() => {
+    speaking.current?.abort();
+    window.speechSynthesis?.cancel();
+    setState((s) => (s === "speaking" ? "quiet" : s));
+  }, []);
   const listen = useCallback(() => {
-    hush(); setProblem("");
-    try { microphone.current.start(); setState("listening"); } catch { /* already listening */ }
+    hush();
+    setProblem("");
+    try {
+      microphone.current.start();
+      setState("listening");
+    } catch {
+      /* already listening */
+    }
   }, [hush]);
 
   useEffect(() => {
@@ -96,15 +116,35 @@ export function useVoice({ onWords, onHeard }: { onWords: (text: string) => void
     r.onend = () => setState((s) => (s === "listening" ? "quiet" : s));
     microphone.current = r;
     setCanListen(true);
-    return () => { r.abort(); speaking.current?.abort(); window.speechSynthesis?.cancel(); };
+    return () => {
+      r.abort();
+      speaking.current?.abort();
+      window.speechSynthesis?.cancel();
+    };
   }, []);
 
   return {
-    canListen, state, aloud, problem, hush,
+    canListen,
+    state,
+    aloud,
+    problem,
+    hush,
     /** Stops talking and listening, because the user did something else. */
-    stop: () => { hush(); microphone.current?.abort(); },
-    toggleListening: () => { allowSound(); tapped.current = true; if (state === "listening") microphone.current.stop(); else listen(); },
-    toggleAloud: () => { allowSound(); if (aloud) hush(); setAloud(!aloud); },
+    stop: () => {
+      hush();
+      microphone.current?.abort();
+    },
+    toggleListening: () => {
+      allowSound();
+      tapped.current = true;
+      if (state === "listening") microphone.current.stop();
+      else listen();
+    },
+    toggleAloud: () => {
+      allowSound();
+      if (aloud) hush();
+      setAloud(!aloud);
+    },
     /** Reads the reply that has just finished. After a spoken message it then listens again, so a whole order needs one tap. */
     say: async (text: string, { listenAfter = true } = {}) => {
       const spoken = byVoice.current;

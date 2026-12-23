@@ -8,13 +8,25 @@ import { PAIR } from "./obvious";
 import { askToOrder, orderPlaced } from "./phrases";
 import type { Context, Message, Model, Reply, ToolCall } from "./types";
 
-const NOISE = new Set("less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around".split(" "));
+const NOISE = new Set(
+  "less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around".split(
+    " ",
+  ),
+);
 
-interface Parsed { search: Record<string, any>; quantity: number; hasSignal: boolean }
+interface Parsed {
+  search: Record<string, any>;
+  quantity: number;
+  hasSignal: boolean;
+}
 
 export function parseRequest(text: string): Parsed {
   let t = ` ${text.toLowerCase().replace(/[₹,]/g, " ")} `;
-  const take = (re: RegExp) => { const m = t.match(re); if (m) t = t.replace(m[0], " "); return m; };
+  const take = (re: RegExp) => {
+    const m = t.match(re);
+    if (m) t = t.replace(m[0], " ");
+    return m;
+  };
   const search: Record<string, any> = {};
 
   const avoid: string[] = [];
@@ -24,13 +36,21 @@ export function parseRequest(text: string): Parsed {
 
   const eta = take(/(?:in|within|under)?\s*(\d+)\s*(?:min|mins|minute|minutes)\b/);
   if (eta) search.max_eta_minutes = Number(eta[1]);
-  const price = take(/(?:under|below|less than|max|upto|up to|within)\s*(?:rs\.?|inr|rupees)?\s*(\d{2,5})/) ?? take(/(\d{2,5})\s*(?:se kam|ke andar|rupees|rs)/);
+  const price =
+    take(/(?:under|below|less than|max|upto|up to|within)\s*(?:rs\.?|inr|rupees)?\s*(\d{2,5})/) ??
+    take(/(\d{2,5})\s*(?:se kam|ke andar|rupees|rs)/);
   if (/\b(spicy|teekha|masaledar)\b/.test(t)) search.min_spice = 3;
-  if (/\b(mild|less spicy|not spicy|kam teekha)\b/.test(t)) { search.max_spice = 1; delete search.min_spice; }
+  if (/\b(mild|less spicy|not spicy|kam teekha)\b/.test(t)) {
+    search.max_spice = 1;
+    delete search.min_spice;
+  }
   if (/\b(cheap|cheapest|sasta)\b/.test(t)) search.sort_by = "price";
   if (/\b(light)\b/.test(t)) search.max_spice ??= 2;
 
-  const people = take(new RegExp(`\\bfor ${N}\\b`)) ?? take(new RegExp(`^\\s*(?:order|get me|i want)?\\s*${N}\\b(?=\\s+[a-z])`)) ?? take(new RegExp(`\\b${N}\\s+(?:plates?|portions?)`));
+  const people =
+    take(new RegExp(`\\bfor ${N}\\b`)) ??
+    take(new RegExp(`^\\s*(?:order|get me|i want)?\\s*${N}\\b(?=\\s+[a-z])`)) ??
+    take(new RegExp(`\\b${N}\\s+(?:plates?|portions?)`));
   const quantity = Math.min(50, Math.max(1, num(people?.[1]) ?? 1));
   if (price) search.max_price = Math.floor(Number(price[1]) / quantity);
 
@@ -42,8 +62,12 @@ export function parseRequest(text: string): Parsed {
 
 const ZERO = { input: 0, output: 0 };
 const say = (text: string): Reply => ({ text, calls: [], usage: ZERO, model: "rules" });
-const call = (name: string, args: Record<string, any> = {}): Reply =>
-  ({ text: "", calls: [{ id: `rule_${Math.random().toString(36).slice(2, 10)}`, name, args }], usage: ZERO, model: "rules" });
+const call = (name: string, args: Record<string, any> = {}): Reply => ({
+  text: "",
+  calls: [{ id: `rule_${Math.random().toString(36).slice(2, 10)}`, name, args }],
+  usage: ZERO,
+  model: "rules",
+});
 
 export const rulesModel: Model = {
   name: "rules",
@@ -67,32 +91,52 @@ function decide(c: Context, text: string, steps: Message[], earlier: Message[]):
   if (c.pending && isYes(text)) return call("place_order", { confirmation_id: c.pending.confirmation_id });
   if (/\bcancel\b/.test(t)) return call("track_order");
   if (/\b(track|where is|where's|status|kahan|kaha)\b/.test(t)) return call("track_order");
-  if (/\b(check ?out|check my cart|preview)\b/.test(t)) return c.cart.items.length ? call("preview_order") : say("Your cart is empty. What would you like?");
+  if (/\b(check ?out|check my cart|preview)\b/.test(t))
+    return c.cart.items.length ? call("preview_order") : say("Your cart is empty. What would you like?");
   if (/\b(show|view|what'?s in).*(cart|order)\b/.test(t)) return call("view_cart");
-  if (/\b(usual|same as last|wahi)\b/.test(t)) return c.usual ? call("add_to_cart", { dish_id: c.usual.dish_id }) : say("You haven't ordered with me yet, so I don't know your usual. What are you in the mood for?");
+  if (/\b(usual|same as last|wahi)\b/.test(t))
+    return c.usual
+      ? call("add_to_cart", { dish_id: c.usual.dish_id })
+      : say("You haven't ordered with me yet, so I don't know your usual. What are you in the mood for?");
 
   const line = c.cart.items.at(-1);
-  const change = t.match(new RegExp(`(?:make it|make that|change (?:it )?to|i want)\\s+${N}\\s*(?:please)?\\s*[.!]?$`)) ?? t.match(new RegExp(`^\\s*${N}\\s*(?:kar do|kardo|please)?\\s*$`));
+  const change =
+    t.match(new RegExp(`(?:make it|make that|change (?:it )?to|i want)\\s+${N}\\s*(?:please)?\\s*[.!]?$`)) ??
+    t.match(new RegExp(`^\\s*${N}\\s*(?:kar do|kardo|please)?\\s*$`));
   const options = lastOptions(earlier);
   const choice = pickOption(t, options);
   if (choice && !(line && /make it/.test(t))) {
     // "The first one" should keep the "10" from the request before it.
     const request = earlier.findLast((m) => m.role === "user");
-    const quantity = num(t.match(new RegExp(`\\b${N} of (?:them|those)`))?.[1]) ?? (request?.role === "user" ? parseRequest(request.text).quantity : 1);
+    const quantity =
+      num(t.match(new RegExp(`\\b${N} of (?:them|those)`))?.[1]) ??
+      (request?.role === "user" ? parseRequest(request.text).quantity : 1);
     return call("add_to_cart", { dish_id: choice, quantity, ...(line && { replace_cart: true }) });
   }
-  if (change) return line ? call("add_to_cart", { dish_id: line.dish_id, quantity: num(change[1])!, mode: "set" }) : say("Two of what? Your cart is empty. Tell me a dish or a cuisine.".replace("Two", cap(change[1])));
+  if (change)
+    return line
+      ? call("add_to_cart", { dish_id: line.dish_id, quantity: num(change[1])!, mode: "set" })
+      : say("Two of what? Your cart is empty. Tell me a dish or a cuisine.".replace("Two", cap(change[1])));
 
-  if (line && /\b(remove|hata|delete)\b/.test(t)) return call("add_to_cart", { dish_id: named(c, t).dish_id, quantity: 0, mode: "set" });
+  if (line && /\b(remove|hata|delete)\b/.test(t))
+    return call("add_to_cart", { dish_id: named(c, t).dish_id, quantity: 0, mode: "set" });
   if (line && /\b(swap|replace|instead|change|badal|less spicy|milder)\b/.test(t)) {
     const old = named(c, t);
     const wanted = parseRequest(t.replace(/.*\b(for|with|to)\b/, ""));
-    return call("search_restaurants", { ...wanted.search, min_spice: undefined, ...(/(less spicy|milder|kam teekha)/.test(t) && { max_spice: Math.max(0, old.spice_level - 1) }), limit: 20 }); // wide enough to include the restaurant already in the cart
+    return call("search_restaurants", {
+      ...wanted.search,
+      min_spice: undefined,
+      ...(/(less spicy|milder|kam teekha)/.test(t) && { max_spice: Math.max(0, old.spice_level - 1) }),
+      limit: 20,
+    }); // wide enough to include the restaurant already in the cart
   }
 
   if (line && PAIR.test(t)) return call("search_restaurants", { meal: "for_cart" });
   const parsed = parseRequest(text);
-  if (!parsed.hasSignal) return say(`What are you in the mood for? Tell me a dish, a cuisine or a budget, and I'll find something ${c.profile.diet === "nonveg" ? "good" : c.profile.diet} in ${c.profile.city}.`);
+  if (!parsed.hasSignal)
+    return say(
+      `What are you in the mood for? Tell me a dish, a cuisine or a budget, and I'll find something ${c.profile.diet === "nonveg" ? "good" : c.profile.diet} in ${c.profile.city}.`,
+    );
   return call("search_restaurants", parsed.search);
 }
 
@@ -101,43 +145,80 @@ function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]
   const d = last.data;
   if (last.name === "search_restaurants" && c.cart.items.length && PAIR.test(t)) {
     const place = d.restaurants?.[0];
-    return say(place ? `From the same kitchen, these go well with your ${c.cart.items.at(-1)!.name}: ${place.matching_dishes.slice(0, 3).map((x: any) => `${x.name}, ₹${x.price}`).join("; ")}. Which one should I add?` : d.note);
+    return say(
+      place
+        ? `From the same kitchen, these go well with your ${c.cart.items.at(-1)!.name}: ${place.matching_dishes
+            .slice(0, 3)
+            .map((x: any) => `${x.name}, ₹${x.price}`)
+            .join("; ")}. Which one should I add?`
+        : d.note,
+    );
   }
   if (last.name === "search_restaurants") {
     const cancelled = !d.restaurants?.length;
-    if (cancelled) return say(d.alternatives?.length ? `${d.note?.split(". ")[0] ?? "Nothing matches"}. ${offer(d.alternatives)}` : `Sorry, nothing in ${c.profile.city} fits that and your profile. Try a different dish or a higher budget.`);
+    if (cancelled)
+      return say(
+        d.alternatives?.length
+          ? `${d.note?.split(". ")[0] ?? "Nothing matches"}. ${offer(d.alternatives)}`
+          : `Sorry, nothing in ${c.profile.city} fits that and your profile. Try a different dish or a higher budget.`,
+      );
     const swapping = c.cart.items.length > 0 && /\b(swap|replace|instead|change|badal|less spicy|milder)\b/.test(t);
     const old = swapping ? named(c, t) : undefined;
     const place = d.restaurants.find((r: any) => r.id === c.cart.restaurant?.id) ?? d.restaurants[0];
     const dish = place.matching_dishes.find((x: any) => x.id !== old?.dish_id) ?? place.matching_dishes[0];
-    if (swapping && place.id === c.cart.restaurant?.id) return call("add_to_cart", { dish_id: dish.id, quantity: old!.quantity, replaces_dish_id: old!.dish_id });
-    return call("add_to_cart", { dish_id: dish.id, quantity: swapping ? old!.quantity : parseRequest(text).quantity, ...(c.cart.items.length && { replace_cart: true }) });
+    if (swapping && place.id === c.cart.restaurant?.id)
+      return call("add_to_cart", { dish_id: dish.id, quantity: old!.quantity, replaces_dish_id: old!.dish_id });
+    return call("add_to_cart", {
+      dish_id: dish.id,
+      quantity: swapping ? old!.quantity : parseRequest(text).quantity,
+      ...(c.cart.items.length && { replace_cart: true }),
+    });
   }
   if (!last.ok) {
     const alternatives = d.details?.alternatives;
-    if (d.code === "HIGH_VALUE_CONFIRMATION_REQUIRED") return say(`This order is ₹${d.details.total}, which is above ₹2,000, so I'm asking once more. Shall I place it?`);
+    if (d.code === "HIGH_VALUE_CONFIRMATION_REQUIRED")
+      return say(`This order is ₹${d.details.total}, which is above ₹2,000, so I'm asking once more. Shall I place it?`);
     if (d.code === "EMPTY_CART") return say("Your cart is empty now. What would you like instead?");
     if (d.code === "CONFIRMATION_EXPIRED" || d.code === "CART_CHANGED") return call("preview_order");
     return say(alternatives?.length ? `${d.message} ${offer(alternatives)}` : d.message);
   }
   switch (last.name) {
-    case "add_to_cart": return call("preview_order");
-    case "preview_order": return say(askToOrder(d, c.language, { unchecked: c.profile.unverified_allergens }));
-    case "place_order": return say(orderPlaced(d, c.language));
-    case "cancel_order": return say("Done, that order is cancelled.");
+    case "add_to_cart":
+      return call("preview_order");
+    case "preview_order":
+      return say(askToOrder(d, c.language, { unchecked: c.profile.unverified_allergens }));
+    case "place_order":
+      return say(orderPlaced(d, c.language));
+    case "cancel_order":
+      return say("Done, that order is cancelled.");
     case "track_order":
       if (/\bcancel\b/.test(t) && !steps.some((m) => m.role === "tool" && m.name === "cancel_order")) {
-        return d.can_cancel ? call("cancel_order", { order_id: d.order_id }) : say(`That order is ${d.status.toLowerCase().replaceAll("_", " ")}, so it can't be cancelled now.`);
+        return d.can_cancel
+          ? call("cancel_order", { order_id: d.order_id })
+          : say(`That order is ${d.status.toLowerCase().replaceAll("_", " ")}, so it can't be cancelled now.`);
       }
       return say(`Your order from ${d.restaurant.name} is ${d.status.toLowerCase().replaceAll("_", " ")}.`);
-    case "view_cart": return say(d.items.length ? `You have ${d.items.map((i: any) => `${i.quantity} × ${i.name}`).join(", ")}. Total ₹${d.total}.` : "Your cart is empty.");
-    default: return say("Done.");
+    case "view_cart":
+      return say(
+        d.items.length
+          ? `You have ${d.items.map((i: any) => `${i.quantity} × ${i.name}`).join(", ")}. Total ₹${d.total}.`
+          : "Your cart is empty.",
+      );
+    default:
+      return say("Done.");
   }
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const offer = (list: any[]) => `Safe options for you: ${list.map((a, i) => `${i + 1}) ${a.dish_name}, ₹${a.price}, ${a.eta_minutes} min (${[a.kind, ...a.trade_offs].join(", ")})`).join("; ")}. Which one?`;
-const named = (c: Context, t: string) => c.cart.items.find((i) => i.name.toLowerCase().split(" ").some((w) => w.length > 3 && t.includes(w))) ?? c.cart.items.at(-1)!;
+const offer = (list: any[]) =>
+  `Safe options for you: ${list.map((a, i) => `${i + 1}) ${a.dish_name}, ₹${a.price}, ${a.eta_minutes} min (${[a.kind, ...a.trade_offs].join(", ")})`).join("; ")}. Which one?`;
+const named = (c: Context, t: string) =>
+  c.cart.items.find((i) =>
+    i.name
+      .toLowerCase()
+      .split(" ")
+      .some((w) => w.length > 3 && t.includes(w)),
+  ) ?? c.cart.items.at(-1)!;
 
 function lastOptions(earlier: Message[]): { dish_id: string; kind: string; dish_name: string }[] {
   const m = earlier.findLast((x): x is ToolMessage => x.role === "tool");

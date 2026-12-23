@@ -10,7 +10,16 @@ import { gatePlaceOrder, isYes, namesOtherDish } from "./gate";
 import { languageOf } from "./language";
 import { models } from "./models";
 import { getMoment } from "./moment";
-import { asksToOrder, claimsAdded, namedDishes, newQuantity, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "./obvious";
+import {
+  asksToOrder,
+  claimsAdded,
+  namedDishes,
+  newQuantity,
+  notSoldWords,
+  obviousCalls,
+  statedLimit,
+  unkeptClaim,
+} from "./obvious";
 import { askToOrder, orderPlaced } from "./phrases";
 import { refusedCuisines } from "./refused";
 import { statedRules } from "./stated";
@@ -20,10 +29,13 @@ import type { Context, GenieReply, Message, Pending, Reply, ToolCall, ToolSpec, 
 const MAX_STEPS = 8;
 
 interface Input {
-  user: User; token: string; message: string;
+  user: User;
+  token: string;
+  message: string;
   /** Set when the user pressed a button instead of typing, with the dish if it was a dish card. */
   tap?: { dish_id?: string };
-  emit: (event: TurnEvent) => void; signal?: AbortSignal;
+  emit: (event: TurnEvent) => void;
+  signal?: AbortSignal;
 }
 
 /** One user message in, a stream of events out. Genie reaches Twiggy only through /mcp, like any outside assistant. */
@@ -58,15 +70,22 @@ class Turn {
   private text = ""; // the model's latest words
 
   private constructor(
-    private readonly input: Input, private readonly mcp: Client, private readonly tools: ToolSpec[],
-    private readonly conversation: Conversation, private readonly context: Context,
-    private readonly dishes: { here: string[]; all: string[] }, private readonly known: { limit?: number; avoid: string[] },
+    private readonly input: Input,
+    private readonly mcp: Client,
+    private readonly tools: ToolSpec[],
+    private readonly conversation: Conversation,
+    private readonly context: Context,
+    private readonly dishes: { here: string[]; all: string[] },
+    private readonly known: { limit?: number; avoid: string[] },
   ) {
     this.history = [...conversation.history, { role: "user", text: input.message, ...(input.tap && { button: true }) }];
     this.answered = this.pending = conversation.pending;
     this.cart = context.cart;
     this.waiting = this.inCart;
-    this.deck = new CardDeck(conversation.history.filter((m) => m.role === "tool"), lastCards(conversation));
+    this.deck = new CardDeck(
+      conversation.history.filter((m) => m.role === "tool"),
+      lastCards(conversation),
+    );
   }
 
   /** Collects everything Genie knows before it says a word. */
@@ -77,23 +96,60 @@ class Turn {
 
     const mcp = new Client({ name: "genie", version: "1.0.0" });
     const url = new URL(`${process.env.INTERNAL_URL ?? `http://127.0.0.1:${process.env.PORT ?? 3000}`}/mcp`);
-    await mcp.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: `Bearer ${token}`, "X-Twiggy-Client": "genie" } } }));
-    const read = async (uri: string) => JSON.parse((await mcp.readResource({ uri })).contents.map((c) => ("text" in c ? c.text : "")).join(""));
+    await mcp.connect(
+      new StreamableHTTPClientTransport(url, {
+        requestInit: { headers: { Authorization: `Bearer ${token}`, "X-Twiggy-Client": "genie" } },
+      }),
+    );
+    const read = async (uri: string) =>
+      JSON.parse((await mcp.readResource({ uri })).contents.map((c) => ("text" in c ? c.text : "")).join(""));
     const [{ tools }, profile, { usual }, cart, dishes, moment] = await Promise.all([
-      mcp.listTools(), read("twiggy://me/profile"), read("twiggy://me/usual"), read("twiggy://me/cart"), read("twiggy://dishes"), getMoment(user.city),
+      mcp.listTools(),
+      read("twiggy://me/profile"),
+      read("twiggy://me/usual"),
+      read("twiggy://me/cart"),
+      read("twiggy://dishes"),
+      getMoment(user.city),
     ]);
 
     // What the user said earlier in the chat, worked out by code so that it doesn't depend on the model's memory.
     // Buttons don't count: their words are ours, and always English.
-    const said = [...conversation.history.flatMap((m) => (m.role === "user" && !m.button ? [m.text] : [])), ...(input.tap ? [] : [message])];
-    const avoid = pastSearches(conversation).flatMap((args) => (Array.isArray(args.exclude_allergens) ? args.exclude_allergens : []));
+    const said = [
+      ...conversation.history.flatMap((m) => (m.role === "user" && !m.button ? [m.text] : [])),
+      ...(input.tap ? [] : [message]),
+    ];
+    const avoid = pastSearches(conversation).flatMap((args) =>
+      Array.isArray(args.exclude_allergens) ? args.exclude_allergens : [],
+    );
     const all: string[] = [...dishes.in_your_city, ...dishes.only_in_other_cities];
     const context: Context = {
-      profile, usual, cart, moment, pending: conversation.pending, language: languageOf(said),
-      on_screen: lastCards(conversation).map((c) => ({ dish_id: c.dish_id, name: c.dish_name, restaurant: c.restaurant_name, price: c.price, spice_level: c.spice_level })),
-      refused_cuisines: refusedCuisines(said), already_offered: offeredBefore(conversation.timeline), not_sold: notSoldWords(message, all), just_saved: added,
+      profile,
+      usual,
+      cart,
+      moment,
+      pending: conversation.pending,
+      language: languageOf(said),
+      on_screen: lastCards(conversation).map((c) => ({
+        dish_id: c.dish_id,
+        name: c.dish_name,
+        restaurant: c.restaurant_name,
+        price: c.price,
+        spice_level: c.spice_level,
+      })),
+      refused_cuisines: refusedCuisines(said),
+      already_offered: offeredBefore(conversation.timeline),
+      not_sold: notSoldWords(message, all),
+      just_saved: added,
     };
-    const turn = new Turn({ ...input, user }, mcp, tools as ToolSpec[], conversation, context, { here: dishes.in_your_city, all }, { limit: statedLimit(said), avoid: [...new Set(avoid)] });
+    const turn = new Turn(
+      { ...input, user },
+      mcp,
+      tools as ToolSpec[],
+      conversation,
+      context,
+      { here: dishes.in_your_city, all },
+      { limit: statedLimit(said), avoid: [...new Set(avoid)] },
+    );
     if (added.length) turn.send({ type: "saved_rules", rules: added });
     return turn;
   }
@@ -104,8 +160,12 @@ class Turn {
     const { answered, context, conversation } = this;
     const quantity = newQuantity(message, context.cart.items);
     if (tap?.dish_id || quantity) {
-      await this.decide("add_to_cart", tap?.dish_id ? { dish_id: tap.dish_id, quantity: 1, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
-        : { dish_id: context.cart.items[0].dish_id, quantity, mode: "set" });
+      await this.decide(
+        "add_to_cart",
+        tap?.dish_id
+          ? { dish_id: tap.dish_id, quantity: 1, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
+          : { dish_id: context.cart.items[0].dish_id, quantity, mode: "set" },
+      );
       await this.printBill();
       return this.sayWhatHappened();
     }
@@ -114,8 +174,13 @@ class Turn {
       return this.sayWhatHappened(); // any other yes, such as "yes, add the rice", is for the model to read
     }
     const calls = obviousCalls({
-      message, onScreen: context.on_screen, inCart: context.cart.items, alreadyOffered: context.already_offered, dishNames: this.dishes.here,
-      earlier: dishesFound(conversation), lastSearch: pastSearches(conversation).findLast((args) => !args.meal),
+      message,
+      onScreen: context.on_screen,
+      inCart: context.cart.items,
+      alreadyOffered: context.already_offered,
+      dishNames: this.dishes.here,
+      earlier: dishesFound(conversation),
+      lastSearch: pastSearches(conversation).findLast((args) => !args.meal),
     });
     if (calls.length) this.history.push({ role: "assistant", text: "", calls });
     for (const call of calls) await this.run(call);
@@ -125,9 +190,16 @@ class Turn {
 
   /** A new bill or a placed order needs no model to describe it. Anything else, such as a refusal, does. */
   private sayWhatHappened(): boolean {
-    const { shown: { order, preview }, context: { language, profile, cart: before } } = this;
+    const {
+      shown: { order, preview },
+      context: { language, profile, cart: before },
+    } = this;
     const replaced = before.restaurant && before.restaurant.id !== this.cart.restaurant?.id ? before.restaurant.name : undefined;
-    const text = order ? orderPlaced(order, language) : preview ? askToOrder(preview, language, { unchecked: profile.unverified_allergens, replaced }) : "";
+    const text = order
+      ? orderPlaced(order, language)
+      : preview
+        ? askToOrder(preview, language, { unchecked: profile.unverified_allergens, replaced })
+        : "";
     if (!text) return false;
     this.used = "code";
     this.send({ type: "text", delta: text });
@@ -171,7 +243,8 @@ class Turn {
   /** Dish cards under the reply. Next to a bill they only help if this turn looked for more food without adding it. */
   showCards() {
     const { shown } = this;
-    const searched = (meal?: string) => shown.tools.some((t) => t.name === "search_restaurants" && t.ok && (!meal || (t.args as { meal?: string }).meal === meal));
+    const searched = (meal?: string) =>
+      shown.tools.some((t) => t.name === "search_restaurants" && t.ok && (!meal || (t.args as { meal?: string }).meal === meal));
     const added = shown.tools.some((t) => t.name === "add_to_cart" && t.ok);
     if (shown.order || (shown.preview && !searched("for_cart") && (added || !searched()))) return;
     const options = this.deck.pick(shown.text, this.inCart);
@@ -180,13 +253,25 @@ class Turn {
 
   async save() {
     const { input, conversation, shown } = this;
-    await saveConversation(input.user.id, { history: this.history, timeline: [...conversation.timeline, { kind: "user", text: input.message }, shown], pending: this.pending });
-    input.emit({ type: "done", model: this.used, usage: this.usage, tool_calls: shown.tools.length, ms: Math.round(performance.now() - this.started) });
+    await saveConversation(input.user.id, {
+      history: this.history,
+      timeline: [...conversation.timeline, { kind: "user", text: input.message }, shown],
+      pending: this.pending,
+    });
+    input.emit({
+      type: "done",
+      model: this.used,
+      usage: this.usage,
+      tool_calls: shown.tools.length,
+      ms: Math.round(performance.now() - this.started),
+    });
   }
 
   close = () => this.mcp.close().catch(() => {});
 
-  private get inCart() { return this.cart.items.map((i) => i.name); }
+  private get inCart() {
+    return this.cart.items.map((i) => i.name);
+  }
 
   /** A "yes" places the order only if that is what Genie last asked, or if the user tapped the button on the bill. */
   private askedToOrder(): boolean {
@@ -200,14 +285,26 @@ class Turn {
     for (;;) {
       let streamed = false;
       try {
-        const reply = await this.queue[0].generate({ context, history, tools, signal: this.input.signal, onText: (delta) => { streamed = true; this.send({ type: "text", delta }); } });
+        const reply = await this.queue[0].generate({
+          context,
+          history,
+          tools,
+          signal: this.input.signal,
+          onText: (delta) => {
+            streamed = true;
+            this.send({ type: "text", delta });
+          },
+        });
         this.used = reply.model;
         this.usage.input += reply.usage.input;
         this.usage.output += reply.usage.output;
         return reply;
       } catch (error) {
         if (this.input.signal?.aborted || this.queue.length === 1) throw error;
-        console.error(`Model ${this.queue[0].name} failed, trying ${this.queue[1].name}:`, error instanceof Error ? error.message.slice(0, 300) : error);
+        console.error(
+          `Model ${this.queue[0].name} failed, trying ${this.queue[1].name}:`,
+          error instanceof Error ? error.message.slice(0, 300) : error,
+        );
         if (streamed) this.send({ type: "text", delta: "\n\n" });
         this.queue = this.queue.slice(1);
       }
@@ -237,25 +334,41 @@ class Turn {
     const began = performance.now();
     const args = this.fillIn(call);
     this.send({ type: "tool", id: call.id, name: call.name, args });
-    const gate = call.name === "place_order" ? gatePlaceOrder(call, this.answered, this.input.message, this.waiting, this.dishes.all) : undefined;
-    const { ok, data } = gate && !gate.allow ? { ok: false, data: { code: gate.code, message: gate.message } }
-      : await callTool(this.mcp, call.name, gate?.allow ? gate.args : args);
+    const gate =
+      call.name === "place_order"
+        ? gatePlaceOrder(call, this.answered, this.input.message, this.waiting, this.dishes.all)
+        : undefined;
+    const { ok, data } =
+      gate && !gate.allow
+        ? { ok: false, data: { code: gate.code, message: gate.message } }
+        : await callTool(this.mcp, call.name, gate?.allow ? gate.args : args);
     if (ok) this.apply(call.name, data);
     else if (data.code === "HIGH_VALUE_CONFIRMATION_REQUIRED" && this.pending) {
       this.pending = { ...this.pending, stage: "second" };
       this.send({ type: "ask_again", total: data.details.total });
     }
     this.deck.add(call.name, ok, data);
-    this.send({ type: "tool_done", id: call.id, ok, code: data.code, ms: Math.round(performance.now() - began), summary: summarise(call.name, ok, data) });
+    this.send({
+      type: "tool_done",
+      id: call.id,
+      ok,
+      code: data.code,
+      ms: Math.round(performance.now() - began),
+      summary: summarise(call.name, ok, data),
+    });
     if (remember) this.history.push({ role: "tool", id: call.id, name: call.name, ok, data: forModel(call.name, ok, data) });
   }
 
   /** The model's own mistakes, which it can correct. The user doesn't need to see them. */
   private slip(call: ToolCall): { code: string; message: string } | undefined {
-    const wrongName = misspelled(this.tools.map((t) => t.name), call.name);
+    const wrongName = misspelled(
+      this.tools.map((t) => t.name),
+      call.name,
+    );
     if (wrongName) console.warn(`${this.used} called an unknown tool: ${call.name.slice(0, 60)}`);
     if (wrongName) return wrongName;
-    if (call.name === "preview_order" && !this.cart.items.length) return { code: "EMPTY_CART", message: "The cart is empty. Add a dish first, or ask what the user wants." };
+    if (call.name === "preview_order" && !this.cart.items.length)
+      return { code: "EMPTY_CART", message: "The cart is empty. Add a dish first, or ask what the user wants." };
   }
 
   /** Adds what the user already told us, so it doesn't depend on the model's memory. */
@@ -289,7 +402,15 @@ class Turn {
     }
     if (name === "place_order") {
       this.pending = this.answered = null; // one yes, one order
-      this.cart = { restaurant: null, items: [], item_count: 0, total: 0, eta_minutes: null, default_budget: this.input.user.budget, over_budget_by: 0 };
+      this.cart = {
+        restaurant: null,
+        items: [],
+        item_count: 0,
+        total: 0,
+        eta_minutes: null,
+        default_budget: this.input.user.budget,
+        over_budget_by: 0,
+      };
       this.send({ type: "cart", cart: this.cart });
     }
     if (["place_order", "track_order", "cancel_order"].includes(name)) this.send({ type: "order", order: data });
@@ -299,27 +420,63 @@ class Turn {
   private send(event: TurnEvent) {
     const { shown } = this;
     switch (event.type) {
-      case "text": shown.text += event.delta; break;
-      case "tool": shown.tools.push({ id: event.id, name: event.name, args: event.args }); break;
-      case "tool_done": { const { type, ...result } = event; Object.assign(shown.tools.find((t) => t.id === event.id)!, result); break; }
-      case "preview": shown.preview = event.preview; delete shown.options; break;
-      case "options": shown.options = { kind: event.kind, items: event.items }; break;
-      case "order": shown.order = event.order; break;
-      case "ask_again": shown.ask_again = event.total; break;
-      case "saved_rules": shown.saved_rules = event.rules; break;
+      case "text":
+        shown.text += event.delta;
+        break;
+      case "tool":
+        shown.tools.push({ id: event.id, name: event.name, args: event.args });
+        break;
+      case "tool_done": {
+        const { type, ...result } = event;
+        Object.assign(
+          shown.tools.find((t) => t.id === event.id)!,
+          result,
+        );
+        break;
+      }
+      case "preview":
+        shown.preview = event.preview;
+        delete shown.options;
+        break;
+      case "options":
+        shown.options = { kind: event.kind, items: event.items };
+        break;
+      case "order":
+        shown.order = event.order;
+        break;
+      case "ask_again":
+        shown.ask_again = event.total;
+        break;
+      case "saved_rules":
+        shown.saved_rules = event.rules;
+        break;
     }
     this.input.emit(event);
   }
 }
 
 let codeCalls = 0;
-const byCode = (name: string, args: Record<string, unknown> = {}): ToolCall => ({ id: `code_${Date.now()}_${++codeCalls}`, name, args });
+const byCode = (name: string, args: Record<string, unknown> = {}): ToolCall => ({
+  id: `code_${Date.now()}_${++codeCalls}`,
+  name,
+  args,
+});
 
-const lastCards = ({ timeline }: Conversation): Card[] => timeline.findLast((t): t is GenieReply => t.kind === "genie")?.options?.items ?? [];
+const lastCards = ({ timeline }: Conversation): Card[] =>
+  timeline.findLast((t): t is GenieReply => t.kind === "genie")?.options?.items ?? [];
 
 const pastSearches = ({ history }: Conversation) =>
-  history.flatMap((m) => (m.role === "assistant" ? m.calls : [])).filter((c) => c.name === "search_restaurants").map((c) => c.args);
+  history
+    .flatMap((m) => (m.role === "assistant" ? m.calls : []))
+    .filter((c) => c.name === "search_restaurants")
+    .map((c) => c.args);
 
 /** Dishes from earlier searches in the chat, best match of the newest search last. */
-const dishesFound = ({ history }: Conversation) => history.flatMap((m) => (m.role === "tool" && m.name === "search_restaurants" && m.ok
-  ? m.data.restaurants.flatMap((r: any) => r.matching_dishes.map((d: any) => ({ dish_id: d.id, name: d.name, restaurant: r.name }))).reverse() : []));
+const dishesFound = ({ history }: Conversation) =>
+  history.flatMap((m) =>
+    m.role === "tool" && m.name === "search_restaurants" && m.ok
+      ? m.data.restaurants
+          .flatMap((r: any) => r.matching_dishes.map((d: any) => ({ dish_id: d.id, name: d.name, restaurant: r.name })))
+          .reverse()
+      : [],
+  );

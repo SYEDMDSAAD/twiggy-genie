@@ -9,7 +9,13 @@ import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
 const MAX_MEMBERS = 8;
 
-export interface Plan { restaurant: Restaurant; picks: { user: User; dish: Dish }[]; total: number; eta: number; choices: number }
+export interface Plan {
+  restaurant: Restaurant;
+  picks: { user: User; dish: Dish }[];
+  total: number;
+  eta: number;
+  choices: number;
+}
 
 /** Pure, so it can be tested without a database. Best plan first. */
 export function planTable(catalog: Catalog, members: User[]): Plan[] {
@@ -24,14 +30,19 @@ export function planTable(catalog: Catalog, members: User[]): Plan[] {
     if (options.some((list) => !list.length)) continue; // someone would go hungry
     const picks = members.map((user, i) => ({ user, dish: options[i][0] }));
     plans.push({
-      restaurant, picks, total: picks.reduce((n, p) => n + p.dish.price, 0),
+      restaurant,
+      picks,
+      total: picks.reduce((n, p) => n + p.dish.price, 0),
       eta: etaMinutes(Math.max(...picks.map((p) => p.dish.prep_minutes)), restaurant, members[0]),
       choices: Math.min(...options.map((list) => list.length)), // options left for the pickiest eater
     });
   }
   // The least happy person decides the ranking, then speed. An average would hide one bad meal.
-  const score = (p: Plan) => Math.min(...p.picks.map((x) => x.dish.rating)) + Math.min(p.choices, 5) * 0.1 - p.eta / 60
-    - (p.restaurant.cuisine === "Desserts" ? 2 : 0); // sweets aren't a shared meal unless nothing else works
+  const score = (p: Plan) =>
+    Math.min(...p.picks.map((x) => x.dish.rating)) +
+    Math.min(p.choices, 5) * 0.1 -
+    p.eta / 60 -
+    (p.restaurant.cuisine === "Desserts" ? 2 : 0); // sweets aren't a shared meal unless nothing else works
   return plans.sort((a, b) => score(b) - score(a));
 }
 
@@ -50,8 +61,16 @@ export async function tableHost(id: string): Promise<User> {
 
 export async function joinTable(id: string, user: User) {
   const host = await tableHost(id);
-  if (host.city !== user.city) throw new DomainError("WRONG_CITY", `This table is in ${host.city} and your profile is in ${user.city}. Change your city to join.`);
-  const { n } = (await row<{ n: number }>(pool, "SELECT count(*)::int AS n FROM table_members WHERE table_id = $1 AND user_id <> $2", [id, user.id]))!;
+  if (host.city !== user.city)
+    throw new DomainError(
+      "WRONG_CITY",
+      `This table is in ${host.city} and your profile is in ${user.city}. Change your city to join.`,
+    );
+  const { n } = (await row<{ n: number }>(
+    pool,
+    "SELECT count(*)::int AS n FROM table_members WHERE table_id = $1 AND user_id <> $2",
+    [id, user.id],
+  ))!;
   if (n >= MAX_MEMBERS) throw new DomainError("TABLE_FULL", `A table seats ${MAX_MEMBERS}.`);
   await pool.query("INSERT INTO table_members (table_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [id, user.id]);
 }
@@ -59,17 +78,44 @@ export async function joinTable(id: string, user: User) {
 /** What one member may see. Allergies are health information, so friends never see each other's. */
 export async function viewTable(id: string, viewer: User) {
   const host = await tableHost(id);
-  const members = await rows<User>(pool, "SELECT u.* FROM table_members m JOIN users u ON u.id = m.user_id WHERE m.table_id = $1 ORDER BY m.joined_at", [id]);
+  const members = await rows<User>(
+    pool,
+    "SELECT u.* FROM table_members m JOIN users u ON u.id = m.user_id WHERE m.table_id = $1 ORDER BY m.joined_at",
+    [id],
+  );
   if (!members.some((m) => m.id === viewer.id)) return { id, host: host.name, city: host.city, joined: false as const };
-  const ordered = await rows<{ user_id: string }>(pool, "SELECT DISTINCT user_id FROM orders WHERE user_id = ANY($1) AND cancelled_at IS NULL AND placed_at > (SELECT created_at FROM tables WHERE id = $2)", [members.map((m) => m.id), id]);
+  const ordered = await rows<{ user_id: string }>(
+    pool,
+    "SELECT DISTINCT user_id FROM orders WHERE user_id = ANY($1) AND cancelled_at IS NULL AND placed_at > (SELECT created_at FROM tables WHERE id = $2)",
+    [members.map((m) => m.id), id],
+  );
   const plans = planTable(await getCatalog(), members);
   return {
-    id, host: host.name, city: host.city, joined: true as const,
-    members: members.map((m) => ({ name: m.name, diet: m.diet, you: m.id === viewer.id, ordered: ordered.some((o) => o.user_id === m.id) })),
+    id,
+    host: host.name,
+    city: host.city,
+    joined: true as const,
+    members: members.map((m) => ({
+      name: m.name,
+      diet: m.diet,
+      you: m.id === viewer.id,
+      ordered: ordered.some((o) => o.user_id === m.id),
+    })),
     kitchens_that_work: plans.length,
     plans: plans.slice(0, 3).map((p) => ({
-      restaurant_id: p.restaurant.id, restaurant: p.restaurant.name, cuisine: p.restaurant.cuisine, total: p.total, eta_minutes: p.eta,
-      picks: p.picks.map(({ user, dish }) => ({ name: user.name, you: user.id === viewer.id, dish_id: dish.id, dish: dish.name, veg_type: dish.veg_type, price: dish.price })),
+      restaurant_id: p.restaurant.id,
+      restaurant: p.restaurant.name,
+      cuisine: p.restaurant.cuisine,
+      total: p.total,
+      eta_minutes: p.eta,
+      picks: p.picks.map(({ user, dish }) => ({
+        name: user.name,
+        you: user.id === viewer.id,
+        dish_id: dish.id,
+        dish: dish.name,
+        veg_type: dish.veg_type,
+        price: dish.price,
+      })),
     })),
   };
 }

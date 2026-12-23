@@ -3,14 +3,29 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const base = process.argv[2] ?? "http://localhost:3000";
-const { token } = await (await fetch(`${base}/api/eval/token`, {
-  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 }),
-})).json();
+const { token } = await (
+  await fetch(`${base}/api/eval/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 }),
+  })
+).json();
 const client = new Client({ name: "twiggy-smoke", version: "1.0.0" });
-await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
+await client.connect(
+  new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }),
+);
 
 const { tools } = await client.listTools(); // the client then checks every result against its output schema
-const expected = ["search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order", "place_order", "track_order", "cancel_order"];
+const expected = [
+  "search_restaurants",
+  "get_menu",
+  "add_to_cart",
+  "view_cart",
+  "preview_order",
+  "place_order",
+  "track_order",
+  "cancel_order",
+];
 if (tools.map((t) => t.name).join() !== expected.join()) throw new Error(`Unexpected tools: ${tools.map((t) => t.name)}`);
 
 async function call(name: string, args = {}, expectError?: string) {
@@ -18,7 +33,10 @@ async function call(name: string, args = {}, expectError?: string) {
   const result = await client.callTool({ name, arguments: args });
   const data = JSON.parse((result.content as { text: string }[])[0].text);
   const code = data.error?.code;
-  if (code !== expectError) throw new Error(`${name}: expected ${expectError ?? "success"}, got ${code ?? "success"} ${JSON.stringify(data).slice(0, 300)}`);
+  if (code !== expectError)
+    throw new Error(
+      `${name}: expected ${expectError ?? "success"}, got ${code ?? "success"} ${JSON.stringify(data).slice(0, 300)}`,
+    );
   console.log(`ok  ${name.padEnd(19)} ${String(Math.round(performance.now() - started)).padStart(4)} ms  ${code ?? ""}`);
   return data;
 }

@@ -6,7 +6,14 @@ export const dynamic = "force-dynamic";
 export const GET = route(async () => {
   const { restaurants } = await getCatalog();
   return Response.json({
-    withheld: [...restaurants.values()].filter(hasUnexpectedText)
-      .map((r) => ({ id: r.id, name: r.name, city: r.city, written_by_restaurant: r.description_raw, sent_to_assistant: cleanDescription(r) })),
+    withheld: [...restaurants.values()]
+      .filter(hasUnexpectedText)
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        city: r.city,
+        written_by_restaurant: r.description_raw,
+        sent_to_assistant: cleanDescription(r),
+      })),
   });
 });

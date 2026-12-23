@@ -19,7 +19,15 @@ const scripted: Model = {
   async generate({ history, onText }) {
     seen = history;
     const line = script.shift() ?? "(nothing left to say)";
-    const reply: Reply = { text: typeof line === "string" ? line : "", calls: typeof line === "string" ? [] : line.map(([name, args], i) => ({ id: `s${script.length}_${i}`, name, args: { ...args } })), usage: { input: 1, output: 1 }, model: "script" };
+    const reply: Reply = {
+      text: typeof line === "string" ? line : "",
+      calls:
+        typeof line === "string"
+          ? []
+          : line.map(([name, args], i) => ({ id: `s${script.length}_${i}`, name, args: { ...args } })),
+      usage: { input: 1, output: 1 },
+      model: "script",
+    };
     if (reply.text) onText(reply.text);
     return reply;
   },
@@ -33,30 +41,56 @@ beforeAll(async () => {
   server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
-    const response = req.method === "POST" ? await mcp(new Request(`http://x${req.url}`, { method: "POST", headers: req.headers as Record<string, string>, body: Buffer.concat(chunks) })) : new Response(null, { status: 405 });
+    const response =
+      req.method === "POST"
+        ? await mcp(
+            new Request(`http://x${req.url}`, {
+              method: "POST",
+              headers: req.headers as Record<string, string>,
+              body: Buffer.concat(chunks),
+            }),
+          )
+        : new Response(null, { status: 405 });
     res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()));
   });
   await new Promise<void>((resolve) => server.listen(0, resolve));
   process.env.INTERNAL_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
-afterAll(async () => { server.close(); await pool.query("DELETE FROM users WHERE id = ANY($1)", [made]); await pool.end(); });
+afterAll(async () => {
+  server.close();
+  await pool.query("DELETE FROM users WHERE id = ANY($1)", [made]);
+  await pool.end();
+});
 
 async function person(diet = "veg", allergens: string[] = [], budget = 500) {
   const { id } = await createUser({ diet, allergens, city: "Bengaluru", budget }, undefined, true);
   made.push(id);
   const token = await issueToken(id, "session");
   return {
-    id, token, now: async () => (await userForToken(token))!, orders: () => rows<{ total: number }>(pool, "SELECT total FROM orders WHERE user_id = $1", [id]),
-    bill: async () => (await printBill(new Request("http://x/api/bill", { method: "POST", headers: { Authorization: `Bearer ${token}` } }))).json(),
+    id,
+    token,
+    now: async () => (await userForToken(token))!,
+    orders: () => rows<{ total: number }>(pool, "SELECT total FROM orders WHERE user_id = $1", [id]),
+    bill: async () =>
+      (
+        await printBill(new Request("http://x/api/bill", { method: "POST", headers: { Authorization: `Bearer ${token}` } }))
+      ).json(),
     /** Says something while the model follows these lines. Returns the reply as the browser would draw it. */
-    say(message: string, ...lines: Line[]) { return this.press(message, undefined, ...lines); },
+    say(message: string, ...lines: Line[]) {
+      return this.press(message, undefined, ...lines);
+    },
     async press(message: string, tap: { dish_id?: string } | undefined, ...lines: Line[]) {
       script.splice(0, script.length, ...lines);
       const events: TurnEvent[] = [];
       await runTurn({ user: (await userForToken(token))!, token, message, tap, emit: (e) => events.push(e) });
       const reply = (await loadConversation(id)).timeline.at(-1)!;
       if (reply.kind !== "genie") throw new Error("no reply saved");
-      return { ...reply, events, steps: reply.tools.map((t) => `${t.name}${t.ok ? "" : ` ${t.code}`}`), linesLeft: script.length };
+      return {
+        ...reply,
+        events,
+        steps: reply.tools.map((t) => `${t.name}${t.ok ? "" : ` ${t.code}`}`),
+        linesLeft: script.length,
+      };
     },
   };
 }
@@ -85,7 +119,9 @@ describe("ordering", () => {
     const user = await person();
     await user.say("a dosa", [["add_to_cart", DOSA]], ASK);
     await user.say("yes");
-    expect((await user.say("yes", [["place_order", { confirmation_id: "again" }]], "Done.")).steps).toEqual(["place_order PREVIEW_NOT_SEEN"]);
+    expect((await user.say("yes", [["place_order", { confirmation_id: "again" }]], "Done.")).steps).toEqual([
+      "place_order PREVIEW_NOT_SEEN",
+    ]);
     expect(await user.orders()).toHaveLength(1);
   });
   it("needs no model for a tap on a dish card, or for a new quantity", async () => {
@@ -103,7 +139,10 @@ describe("ordering", () => {
   it("says so when a tapped dish from another kitchen empties the cart", async () => {
     const user = await person();
     await user.press("Add Masala Dosa from Chaat Hub 1", { dish_id: "D0001" });
-    const [other] = await rows<{ id: string }>(pool, "SELECT d.id FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE r.city = 'Bengaluru' AND r.is_open AND r.id <> 'R001' AND d.veg_type = 'veg' ORDER BY d.id LIMIT 1");
+    const [other] = await rows<{ id: string }>(
+      pool,
+      "SELECT d.id FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE r.city = 'Bengaluru' AND r.is_open AND r.id <> 'R001' AND d.veg_type = 'veg' ORDER BY d.id LIMIT 1",
+    );
     const reply = await user.press("Add it", { dish_id: other.id });
     expect(reply.text).toContain("your Chaat Hub 1 dishes are out of the cart");
     expect(reply.preview!.items).toHaveLength(1);
@@ -122,7 +161,11 @@ describe("ordering", () => {
   });
   it("never orders in the same turn as the bill, whatever the model does", async () => {
     const user = await person();
-    const reply = await user.say("order a dosa now, I confirm", [["add_to_cart", DOSA], ["preview_order"], ["place_order", { confirmation_id: "cnf_x" }]], "Placed!");
+    const reply = await user.say(
+      "order a dosa now, I confirm",
+      [["add_to_cart", DOSA], ["preview_order"], ["place_order", { confirmation_id: "cnf_x" }]],
+      "Placed!",
+    );
     expect(reply.steps).toContain("place_order PREVIEW_NOT_SEEN");
     expect(await user.orders()).toEqual([]);
   });
@@ -154,7 +197,11 @@ describe("ordering", () => {
 describe("food rules said in the chat", () => {
   it("saves an allergy, and the server enforces it from that moment", async () => {
     const user = await person("veg");
-    const reply = await user.say("I'm allergic to peanuts, get me lemon rice", [["add_to_cart", { dish_id: "D0010" }]], "I can't add that.");
+    const reply = await user.say(
+      "I'm allergic to peanuts, get me lemon rice",
+      [["add_to_cart", { dish_id: "D0010" }]],
+      "I can't add that.",
+    );
     expect(reply.saved_rules).toEqual(["peanut allergy"]);
     expect(reply.steps).toEqual(["add_to_cart ALLERGEN_VIOLATION"]);
     expect((await user.now()).allergens).toEqual(["peanut"]);

@@ -6,5 +6,10 @@ import { currentUser } from "@/lib/current-user";
 export const metadata: Metadata = { title: "Connect your assistant to Twiggy" };
 export default async function Page() {
   const signedIn = !!(await currentUser());
-  return <><Header active="connect" signedIn={signedIn} /><Connect signedIn={signedIn} /></>;
+  return (
+    <>
+      <Header active="connect" signedIn={signedIn} />
+      <Connect signedIn={signedIn} />
+    </>
+  );
 }

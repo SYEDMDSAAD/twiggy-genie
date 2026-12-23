@@ -7,9 +7,14 @@ const cache = new Map<string, { at: number; weather: Promise<string | null> }>()
 async function fetchWeather(city: string): Promise<string | null> {
   try {
     const { lat, lng } = CITIES[city];
-    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation,weather_code`, { signal: AbortSignal.timeout(2500) });
+    const response = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation,weather_code`,
+      { signal: AbortSignal.timeout(2500) },
+    );
     if (!response.ok) return null;
-    const { current } = (await response.json()) as { current: { temperature_2m: number; precipitation: number; weather_code: number } };
+    const { current } = (await response.json()) as {
+      current: { temperature_2m: number; precipitation: number; weather_code: number };
+    };
     const rain = current.precipitation > 0 || current.weather_code >= 51;
     const feel = rain ? "raining" : current.temperature_2m >= 32 ? "hot" : current.temperature_2m <= 18 ? "cool" : "pleasant";
     return `${feel}, ${Math.round(current.temperature_2m)}°C`;
@@ -23,16 +28,35 @@ export async function getMoment(city: string, now = new Date()) {
   if (!hit || Date.now() - hit.at > 30 * 60_000) cache.set(city, (hit = { at: Date.now(), weather: fetchWeather(city) }));
   const minutes = istMinutes(now);
   const hour = Math.floor(minutes / 60);
-  const part = hour < 5 ? "late night" : hour < 11 ? "breakfast" : hour < 16 ? "lunch" : hour < 19 ? "evening snack" : hour < 23 ? "dinner" : "late night";
-  return { time: `${String(hour).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} IST`, part_of_day: part, weather: await hit.weather };
+  const part =
+    hour < 5
+      ? "late night"
+      : hour < 11
+        ? "breakfast"
+        : hour < 16
+          ? "lunch"
+          : hour < 19
+            ? "evening snack"
+            : hour < 23
+              ? "dinner"
+              : "late night";
+  return {
+    time: `${String(hour).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} IST`,
+    part_of_day: part,
+    weather: await hit.weather,
+  };
 }
 
-interface Idea { label: string; search: { cuisine?: string; min_spice?: number; max_spice?: number; sort_by?: "eta" | "price" } }
+interface Idea {
+  label: string;
+  search: { cuisine?: string; min_spice?: number; max_spice?: number; sort_by?: "eta" | "price" };
+}
 /** Search filters that suit the moment, best first. The start screen shows the first three that find a dish. */
 export function ideasFor(moment: { part_of_day: string; weather: string | null }): Idea[] {
   const ideas: Idea[] = [];
   if (moment.weather?.startsWith("raining")) ideas.push({ label: "Rainy day bite", search: { cuisine: "Street Food" } });
-  else if (moment.weather?.startsWith("hot")) ideas.push({ label: "Light for the heat", search: { cuisine: "Healthy", max_spice: 2 } });
+  else if (moment.weather?.startsWith("hot"))
+    ideas.push({ label: "Light for the heat", search: { cuisine: "Healthy", max_spice: 2 } });
   else if (moment.weather?.startsWith("cool")) ideas.push({ label: "Something warming", search: { min_spice: 3 } });
   const byTime: Record<string, Idea> = {
     breakfast: { label: "Breakfast", search: { cuisine: "South Indian", max_spice: 2 } },
@@ -41,6 +65,12 @@ export function ideasFor(moment: { part_of_day: string; weather: string | null }
     dinner: { label: "Dinner", search: { cuisine: "Biryani" } },
     "late night": { label: "Late night sweet", search: { cuisine: "Desserts" } },
   };
-  return [...ideas, byTime[moment.part_of_day], { label: "Quick and healthy", search: { cuisine: "Healthy" } }, { label: "Loved nearby", search: {} },
-    { label: "Fastest to you", search: { sort_by: "eta" } }, { label: "Easy on the wallet", search: { sort_by: "price" } }]; // the last two always find something
+  return [
+    ...ideas,
+    byTime[moment.part_of_day],
+    { label: "Quick and healthy", search: { cuisine: "Healthy" } },
+    { label: "Loved nearby", search: {} },
+    { label: "Fastest to you", search: { sort_by: "eta" } },
+    { label: "Easy on the wallet", search: { sort_by: "price" } },
+  ]; // the last two always find something
 }

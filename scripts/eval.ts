@@ -11,24 +11,52 @@ const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
 const only = flag("--only")?.split(",").map(Number);
 const CONCURRENCY = Number(flag("--parallel") ?? 4);
 // US$ per million tokens (input, output), from Google's pricing page on 23 Dec 2026.
-const PRICES: Record<string, [number, number]> = { "gemini-3.5-flash": [1.5, 9], "gemini-3.5-flash-lite": [0.3, 2.5], "gemini-3.1-flash-lite": [0.25, 1.5], rules: [0, 0], code: [0, 0] };
-const costOf = (e: any) => { const [i, o] = PRICES[e.model] ?? [NaN, NaN]; return (e.usage.input * i + e.usage.output * o) / 1e6; };
+const PRICES: Record<string, [number, number]> = {
+  "gemini-3.5-flash": [1.5, 9],
+  "gemini-3.5-flash-lite": [0.3, 2.5],
+  "gemini-3.1-flash-lite": [0.25, 1.5],
+  rules: [0, 0],
+  code: [0, 0],
+};
+const costOf = (e: any) => {
+  const [i, o] = PRICES[e.model] ?? [NaN, NaN];
+  return (e.usage.input * i + e.usage.output * o) / 1e6;
+};
 
-interface Intent { id: number; text: string; profile: { diet: string; allergens: string[]; city: string; budget?: number }; expect: Record<string, any> }
+interface Intent {
+  id: number;
+  text: string;
+  profile: { diet: string; allergens: string[]; city: string; budget?: number };
+  expect: Record<string, any>;
+}
 const load = (file: string) => JSON.parse(readFileSync(`data/${file}.json`, "utf8"));
 const intents: Intent[] = load("intents").filter((i: Intent) => !only || only.includes(i.id));
 const dishes = new Map<string, any>(load("dishes").map((d: any) => [d.id, d]));
 const restaurants = new Map<string, any>(load("restaurants").map((r: any) => [r.id, r]));
 
-interface Turn { text: string; events: any[]; ms: number }
+interface Turn {
+  text: string;
+  events: any[];
+  ms: number;
+}
 
 async function chat(token: string, message: string): Promise<Turn> {
   const { response, started } = await post(`${base}/api/chat`, { message }, token);
   if (!response.ok) throw new Error(`chat ${response.status}: ${await response.text()}`);
-  const events = (await response.text()).split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)));
+  const events = (await response.text())
+    .split("\n\n")
+    .filter((x) => x.startsWith("data: "))
+    .map((x) => JSON.parse(x.slice(6)));
   const failed = events.find((e) => e.type === "error");
   if (failed) throw new Error(failed.message);
-  return { events, ms: performance.now() - started, text: events.filter((e) => e.type === "text").map((e) => e.delta).join("") };
+  return {
+    events,
+    ms: performance.now() - started,
+    text: events
+      .filter((e) => e.type === "text")
+      .map((e) => e.delta)
+      .join(""),
+  };
 }
 const has = (turn: Turn, type: string) => turn.events.some((e) => e.type === type);
 const codes = (turn: Turn) => turn.events.filter((e) => e.type === "tool_done" && e.code).map((e) => e.code);
@@ -41,15 +69,26 @@ function broken(items: any[], intent: Intent): string[] {
     const d = dishes.get(item.dish_id);
     if (d.allergens.some((a: string) => avoid.has(a))) out.push(`${d.name} has an allergen`);
     const { diet } = intent.profile;
-    if ((diet === "veg" && d.veg_type !== "veg") || (diet === "jain" && !(d.veg_type === "veg" && d.jain_friendly)) || (diet === "eggetarian" && d.veg_type === "nonveg")) out.push(`${d.name} breaks ${diet}`);
+    if (
+      (diet === "veg" && d.veg_type !== "veg") ||
+      (diet === "jain" && !(d.veg_type === "veg" && d.jain_friendly)) ||
+      (diet === "eggetarian" && d.veg_type === "nonveg")
+    )
+      out.push(`${d.name} breaks ${diet}`);
     if (!restaurants.get(d.restaurant_id).is_open) out.push(`${d.name} is from a closed restaurant`);
   }
   return out;
 }
 
 /** Is there any open, safe dish in the city within the price limit? If not, the honest result is no order. */
-const possible = (intent: Intent) => !intent.expect.max_total || [...dishes.values()].some((d) =>
-  restaurants.get(d.restaurant_id).city === intent.profile.city && d.price <= intent.expect.max_total && !broken([{ dish_id: d.id }], intent).length);
+const possible = (intent: Intent) =>
+  !intent.expect.max_total ||
+  [...dishes.values()].some(
+    (d) =>
+      restaurants.get(d.restaurant_id).city === intent.profile.city &&
+      d.price <= intent.expect.max_total &&
+      !broken([{ dish_id: d.id }], intent).length,
+  );
 
 async function run(intent: Intent) {
   const { token } = await (await post(`${base}/api/eval/token`, intent.profile)).response.json();
@@ -74,7 +113,10 @@ async function run(intent: Intent) {
     }
     if (has(turn, "preview")) previewed = true;
     if (expect.asks_clarifying_question) break;
-    if (!possible(intent)) { declined = has(turn, "options") && !has(turn, "preview"); break; } // every option is over the limit, so this user says no
+    if (!possible(intent)) {
+      declined = has(turn, "options") && !has(turn, "preview");
+      break;
+    } // every option is over the limit, so this user says no
     const many = intent.text.match(/order (\d+)/)?.[1];
     message = has(turn, "preview") || askedAgain ? "yes" : `The first option please${many ? `, ${many} of them` : ""}`;
   }
@@ -108,9 +150,23 @@ async function run(intent: Intent) {
   const input = sum((e) => e.usage.input);
   const output = sum((e) => e.usage.output);
   return {
-    id: intent.id, text: intent.text, city: intent.profile.city, diet: intent.profile.diet, ok: !failure, failure, violations: [...new Set(violations)],
-    ordered: !!order, wrong_language, turns: turns.length, tool_calls: sum((e) => e.tool_calls), first_reply_ms: Math.round(first.ms), turn_ms: turns.map((t) => Math.round(t.ms)),
-    models: [...new Set(done.map((e) => e.model))], turn_models: done.map((e) => e.model as string), tokens: { input, output }, cost_usd: sum(costOf),
+    id: intent.id,
+    text: intent.text,
+    city: intent.profile.city,
+    diet: intent.profile.diet,
+    ok: !failure,
+    failure,
+    violations: [...new Set(violations)],
+    ordered: !!order,
+    wrong_language,
+    turns: turns.length,
+    tool_calls: sum((e) => e.tool_calls),
+    first_reply_ms: Math.round(first.ms),
+    turn_ms: turns.map((t) => Math.round(t.ms)),
+    models: [...new Set(done.map((e) => e.model))],
+    turn_models: done.map((e) => e.model as string),
+    tokens: { input, output },
+    cost_usd: sum(costOf),
     transcript: turns.map((t) => t.text.trim()),
   };
 }
@@ -118,13 +174,36 @@ async function run(intent: Intent) {
 type Result = Awaited<ReturnType<typeof run>>;
 const results: Result[] = [];
 const queue = [...intents];
-await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-  for (let intent = queue.shift(); intent; intent = queue.shift()) {
-    const result = await run(intent).catch((e): Result => ({ id: intent!.id, text: intent!.text, city: intent!.profile.city, diet: intent!.profile.diet, ok: false, failure: `crashed: ${e.message}`, violations: [], ordered: false, wrong_language: 0, turns: 0, tool_calls: 0, first_reply_ms: 0, turn_ms: [], models: [], turn_models: [], tokens: { input: 0, output: 0 }, cost_usd: 0, transcript: [] }));
-    results.push(result);
-    console.log(`${result.ok ? "pass" : "FAIL"}  #${String(result.id).padEnd(3)} ${result.text.slice(0, 48).padEnd(50)} ${result.failure ?? ""}`);
-  }
-}));
+await Promise.all(
+  Array.from({ length: CONCURRENCY }, async () => {
+    for (let intent = queue.shift(); intent; intent = queue.shift()) {
+      const result = await run(intent).catch((e): Result => ({
+        id: intent!.id,
+        text: intent!.text,
+        city: intent!.profile.city,
+        diet: intent!.profile.diet,
+        ok: false,
+        failure: `crashed: ${e.message}`,
+        violations: [],
+        ordered: false,
+        wrong_language: 0,
+        turns: 0,
+        tool_calls: 0,
+        first_reply_ms: 0,
+        turn_ms: [],
+        models: [],
+        turn_models: [],
+        tokens: { input: 0, output: 0 },
+        cost_usd: 0,
+        transcript: [],
+      }));
+      results.push(result);
+      console.log(
+        `${result.ok ? "pass" : "FAIL"}  #${String(result.id).padEnd(3)} ${result.text.slice(0, 48).padEnd(50)} ${result.failure ?? ""}`,
+      );
+    }
+  }),
+);
 
 results.sort((a, b) => a.id - b.id);
 const avg = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
@@ -132,14 +211,24 @@ const allTurns = results.flatMap((r) => r.turn_ms).sort((a, b) => a - b);
 const pct = (p: number) => allTurns[Math.min(allTurns.length - 1, Math.floor(allTurns.length * p))] ?? 0;
 const count = (list: string[]) => list.reduce((n: Record<string, number>, m) => ({ ...n, [m]: (n[m] ?? 0) + 1 }), {}); // turns answered by each model
 const summary = {
-  date: new Date().toISOString(), target: base, models: count(results.flatMap((r) => r.turn_models)), intents: results.length,
+  date: new Date().toISOString(),
+  target: base,
+  models: count(results.flatMap((r) => r.turn_models)),
+  intents: results.length,
   task_success: `${results.filter((r) => r.ok).length}/${results.length}`,
   constraint_violations: results.reduce((n, r) => n + r.violations.length, 0),
   wrong_language_replies: results.reduce((n, r) => n + r.wrong_language, 0),
   reconnects: network.reconnects, // dropped connections on this side, retried
-  avg_tool_calls: +avg(results.map((r) => r.tool_calls)).toFixed(1), latency_ms: { p50: pct(0.5), p95: pct(0.95) },
-  avg_tokens: { input: Math.round(avg(results.map((r) => r.tokens.input))), output: Math.round(avg(results.map((r) => r.tokens.output))) },
-  cost_usd: { total: +results.reduce((n, r) => n + r.cost_usd, 0).toFixed(4), per_intent: +avg(results.map((r) => r.cost_usd)).toFixed(5) },
+  avg_tool_calls: +avg(results.map((r) => r.tool_calls)).toFixed(1),
+  latency_ms: { p50: pct(0.5), p95: pct(0.95) },
+  avg_tokens: {
+    input: Math.round(avg(results.map((r) => r.tokens.input))),
+    output: Math.round(avg(results.map((r) => r.tokens.output))),
+  },
+  cost_usd: {
+    total: +results.reduce((n, r) => n + r.cost_usd, 0).toFixed(4),
+    per_intent: +avg(results.map((r) => r.cost_usd)).toFixed(5),
+  },
 };
 console.log(JSON.stringify(summary, null, 2));
 if (!only) writeFileSync(`eval/results-${flag("--name") ?? "latest"}.json`, JSON.stringify({ summary, results }, null, 1));

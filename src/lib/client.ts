@@ -11,8 +11,13 @@ export async function api<T = any>(path: string, options: { method?: string; bod
 
 /** Reads a server-sent event stream from a POST request, which EventSource can't do. */
 export async function streamEvents(path: string, body: unknown, onEvent: (event: any) => void) {
-  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!response.ok || !response.body) throw new Error((await response.json().catch(() => null))?.error?.message ?? "Couldn't reach Genie. Try again.");
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok || !response.body)
+    throw new Error((await response.json().catch(() => null))?.error?.message ?? "Couldn't reach Genie. Try again.");
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   for (let buffer = ""; ;) {
     const { done, value } = await reader.read();

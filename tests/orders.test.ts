@@ -22,11 +22,23 @@ async function newUser(diet = "nonveg", allergens: string[] = [], city = "Bengal
   return user;
 }
 const find = (city: string, test: (d: Dish, r: Restaurant) => boolean) =>
-  [...catalog.dishes.values()].find((d) => { const r = catalog.restaurants.get(d.restaurant_id)!; return r.city === city && test(d, r); })!;
-const code = (promise: Promise<unknown>) => promise.then(() => "OK", (e) => e.code ?? e.message);
+  [...catalog.dishes.values()].find((d) => {
+    const r = catalog.restaurants.get(d.restaurant_id)!;
+    return r.city === city && test(d, r);
+  })!;
+const code = (promise: Promise<unknown>) =>
+  promise.then(
+    () => "OK",
+    (e) => e.code ?? e.message,
+  );
 
-beforeAll(async () => { catalog = await getCatalog(); });
-afterAll(async () => { await pool.query("DELETE FROM users WHERE id = ANY($1)", [made]); await pool.end(); });
+beforeAll(async () => {
+  catalog = await getCatalog();
+});
+afterAll(async () => {
+  await pool.query("DELETE FROM users WHERE id = ANY($1)", [made]);
+  await pool.end();
+});
 
 describe("cart guardrails", () => {
   it("adds, sets, and removes", async () => {
@@ -50,7 +62,9 @@ describe("cart guardrails", () => {
     expect(await code(addToCart(await newUser("veg"), { dish_id: "D0002" }))).toBe("DIET_VIOLATION");
   });
   it("refuses a closed restaurant", async () => {
-    const closed = find("Bengaluru", (_, r) => !r.is_open) ?? [...catalog.dishes.values()].find((d) => !catalog.restaurants.get(d.restaurant_id)!.is_open)!;
+    const closed =
+      find("Bengaluru", (_, r) => !r.is_open) ??
+      [...catalog.dishes.values()].find((d) => !catalog.restaurants.get(d.restaurant_id)!.is_open)!;
     expect(await code(addToCart(await newUser(), { dish_id: closed.id }))).toBe("RESTAURANT_CLOSED");
   });
   it("keeps the old dish when a swap is refused", async () => {
@@ -109,7 +123,9 @@ describe("confirmation id", () => {
   });
   it("makes one order when the same id is sent ten times at once", async () => {
     const { user, preview } = await ready();
-    const results = await Promise.all(Array.from({ length: 10 }, () => code(placeOrder(user, { confirmation_id: preview.confirmation_id }))));
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => code(placeOrder(user, { confirmation_id: preview.confirmation_id }))),
+    );
     expect(results.filter((r) => r === "OK")).toHaveLength(1);
     expect(await rows(pool, "SELECT id FROM orders WHERE user_id = $1", [user.id])).toHaveLength(1);
   });
@@ -119,14 +135,18 @@ describe("confirmation id", () => {
     await addToCart(thief, { dish_id: "D0001" });
     expect(await code(placeOrder(user, { confirmation_id: "cnf_guess" }))).toBe("INVALID_CONFIRMATION");
     expect(await code(placeOrder(thief, { confirmation_id: preview.confirmation_id }))).toBe("INVALID_CONFIRMATION");
-    expect(await code(placeOrder(user, { confirmation_id: preview.confirmation_id }, new Date(Date.now() + 11 * 60_000)))).toBe("CONFIRMATION_EXPIRED");
+    expect(await code(placeOrder(user, { confirmation_id: preview.confirmation_id }, new Date(Date.now() + 11 * 60_000)))).toBe(
+      "CONFIRMATION_EXPIRED",
+    );
   });
   it("refuses if the cart or the profile changed after the preview", async () => {
     const { user, preview } = await ready();
     await addToCart(user, { dish_id: "D0001" });
     expect(await code(placeOrder(user, { confirmation_id: preview.confirmation_id }))).toBe("CART_CHANGED");
     const again = await previewOrder(user);
-    expect(await code(placeOrder({ ...user, address: "Somewhere else" }, { confirmation_id: again.confirmation_id }))).toBe("CART_CHANGED");
+    expect(await code(placeOrder({ ...user, address: "Somewhere else" }, { confirmation_id: again.confirmation_id }))).toBe(
+      "CART_CHANGED",
+    );
     expect(await code(placeOrder({ ...user, diet: "jain" }, { confirmation_id: again.confirmation_id }))).toBe("DIET_VIOLATION");
   });
   it("asks twice above ₹2,000, even if the first call claims a second yes", async () => {
@@ -141,7 +161,8 @@ describe("confirmation id", () => {
 });
 
 describe("food rules belong to the person", () => {
-  const send = (token: string, body: object = {}) => new Request("http://x/api", { method: "PUT", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  const send = (token: string, body: object = {}) =>
+    new Request("http://x/api", { method: "PUT", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
   it("an assistant's token can't switch off an allergy or make more tokens", async () => {
     const user = await newUser("veg", ["peanut"]);
     for (const kind of ["mcp", "eval"] as const) {
@@ -178,7 +199,10 @@ describe("orders belong to one user", () => {
     const { order_id } = await placeOrder(user, { confirmation_id: (await previewOrder(user)).confirmation_id });
     await addToCart(user, { dish_id: "D0010" }); // a new cart, which the old order replaces
     const again = await orderAgain(user, order_id);
-    expect(again.items.map((i) => [i.dish_id, i.quantity])).toEqual([["D0001", 1], ["D0002", 2]]);
+    expect(again.items.map((i) => [i.dish_id, i.quantity])).toEqual([
+      ["D0001", 1],
+      ["D0002", 2],
+    ]);
     // Vegetarian since then: the chicken is refused, so nothing changes, not even the dosa.
     await addToCart(user, { dish_id: "D0010" });
     expect(await code(orderAgain({ ...user, diet: "veg" }, order_id))).toBe("DIET_VIOLATION");
@@ -194,13 +218,21 @@ describe("orders belong to one user", () => {
 
 describe("group tables", () => {
   it("gives everyone a dish they may eat and can afford, from one open kitchen", async () => {
-    const group = [await newUser("jain", [], "Mumbai", 300), await newUser("nonveg", ["peanut"], "Mumbai", 350), await newUser("veg", ["dairy"], "Mumbai", 300)];
+    const group = [
+      await newUser("jain", [], "Mumbai", 300),
+      await newUser("nonveg", ["peanut"], "Mumbai", 350),
+      await newUser("veg", ["dairy"], "Mumbai", 300),
+    ];
     const plans = planTable(catalog, group);
     expect(plans.length).toBeGreaterThan(0);
     for (const plan of plans) {
       expect(plan.restaurant.is_open).toBe(true);
       expect(plan.picks).toHaveLength(3);
-      for (const { user, dish } of plan.picks) { expect(violations(dish, user)).toEqual([]); expect(dish.price).toBeLessThanOrEqual(user.budget); expect(dish.restaurant_id).toBe(plan.restaurant.id); }
+      for (const { user, dish } of plan.picks) {
+        expect(violations(dish, user)).toEqual([]);
+        expect(dish.price).toBeLessThanOrEqual(user.budget);
+        expect(dish.restaurant_id).toBe(plan.restaurant.id);
+      }
     }
   });
   it("shows friends no allergies, and strangers nothing", async () => {
@@ -219,8 +251,11 @@ describe("search", () => {
     const { restaurants } = await searchRestaurants(user, { min_spice: 3, max_price: 300, max_eta_minutes: 30, limit: 20 });
     expect(restaurants.length).toBeGreaterThan(0);
     for (const d of restaurants.flatMap((r) => r.matching_dishes)) {
-      expect(d.veg_type).toBe("veg"); expect(d.allergens).not.toContain("peanut");
-      expect(d.price).toBeLessThanOrEqual(300); expect(d.spice_level).toBeGreaterThanOrEqual(3); expect(d.eta_minutes).toBeLessThanOrEqual(30);
+      expect(d.veg_type).toBe("veg");
+      expect(d.allergens).not.toContain("peanut");
+      expect(d.price).toBeLessThanOrEqual(300);
+      expect(d.spice_level).toBeGreaterThanOrEqual(3);
+      expect(d.eta_minutes).toBeLessThanOrEqual(30);
     }
   });
   it("offers safe alternatives when a dish doesn't exist in the city", async () => {
@@ -245,36 +280,62 @@ describe("completing a meal", () => {
     const user = await newUser("veg", ["peanut"]);
     const curry = find("Bengaluru", (d, r) => r.is_open && d.name.startsWith("Kadai Paneer") && !d.allergens.includes("peanut"));
     await addToCart(user, { dish_id: curry.id });
-    const { restaurants: [place], note } = await pairWithCart(user, { query: "roti naan rice" });
+    const {
+      restaurants: [place],
+      note,
+    } = await pairWithCart(user, { query: "roti naan rice" });
     expect(place.id).toBe(curry.restaurant_id);
     expect(roleOf(place.matching_dishes[0].name)).toBe("staple");
-    for (const d of place.matching_dishes) { expect(d.veg_type).toBe("veg"); expect(d.allergens).not.toContain("peanut"); expect(d.name).not.toContain("Kadai Paneer"); }
+    for (const d of place.matching_dishes) {
+      expect(d.veg_type).toBe("veg");
+      expect(d.allergens).not.toContain("peanut");
+      expect(d.name).not.toContain("Kadai Paneer");
+    }
     expect(note).toContain("No dish on Twiggy is called roti or naan");
   });
   it("builds a spicy main with rice or paratha from one kitchen", async () => {
-    const { restaurants, note } = await fullMeals(await newUser("veg", ["peanut"]), { query: "spicy roti rice", exclude_cuisines: ["South Indian"] });
+    const { restaurants, note } = await fullMeals(await newUser("veg", ["peanut"]), {
+      query: "spicy roti rice",
+      exclude_cuisines: ["South Indian"],
+    });
     expect(restaurants).toHaveLength(3);
     for (const r of restaurants) {
       const [main, ...sides] = r.matching_dishes;
-      expect(main.spice_level).toBeGreaterThanOrEqual(3); expect(roleOf(main.name)).toBe("curry"); expect(sides.map((s) => roleOf(s.name))).toContain("staple");
-      for (const d of r.matching_dishes) { expect(catalog.dishes.get(d.id)!.restaurant_id).toBe(r.id); expect(d.veg_type).toBe("veg"); expect(d.allergens).not.toContain("peanut"); }
+      expect(main.spice_level).toBeGreaterThanOrEqual(3);
+      expect(roleOf(main.name)).toBe("curry");
+      expect(sides.map((s) => roleOf(s.name))).toContain("staple");
+      for (const d of r.matching_dishes) {
+        expect(catalog.dishes.get(d.id)!.restaurant_id).toBe(r.id);
+        expect(d.veg_type).toBe("veg");
+        expect(d.allergens).not.toContain("peanut");
+      }
     }
     expect(note).toContain("No dish on Twiggy is called roti");
   });
   it("lists what is on sale, so nobody has to guess about naan", async () => {
     const { in_your_city, only_in_other_cities } = await dishesOnSale(await newUser("veg"));
-    expect(in_your_city).toContain("Kadai Paneer"); expect(only_in_other_cities).toContain("Mutton Biryani");
+    expect(in_your_city).toContain("Kadai Paneer");
+    expect(only_in_other_cities).toContain("Mutton Biryani");
     expect([...in_your_city, ...only_in_other_cities].join()).not.toMatch(/roti|naan|\((Combo|Large|Regular|Special)\)/i);
   });
   it("returns different dishes when some were already seen", async () => {
-    const { restaurants } = await searchRestaurants(await newUser("veg"), { min_spice: 3, exclude_dishes: ["Kadai Paneer (Large)", "Schezwan Fried Rice"], limit: 6 });
-    const names = restaurants.flatMap((r) => r.matching_dishes.map((d) => d.name.replace(/ \((Combo|Large|Regular|Special)\)$/, "")));
-    expect(names.length).toBeGreaterThanOrEqual(4); expect(new Set(names).size).toBe(names.length);
-    expect(names).not.toContain("Kadai Paneer"); expect(names).not.toContain("Schezwan Fried Rice");
+    const { restaurants } = await searchRestaurants(await newUser("veg"), {
+      min_spice: 3,
+      exclude_dishes: ["Kadai Paneer (Large)", "Schezwan Fried Rice"],
+      limit: 6,
+    });
+    const names = restaurants.flatMap((r) =>
+      r.matching_dishes.map((d) => d.name.replace(/ \((Combo|Large|Regular|Special)\)$/, "")),
+    );
+    expect(names.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).not.toContain("Kadai Paneer");
+    expect(names).not.toContain("Schezwan Fried Rice");
   });
   it("has nothing to match when the cart is empty", async () => {
     const nothing = await pairWithCart(await newUser("veg"), {});
-    expect(nothing.restaurants).toEqual([]); expect(nothing.note).toContain("cart is empty");
+    expect(nothing.restaurants).toEqual([]);
+    expect(nothing.note).toContain("cart is empty");
   });
   it("gives the real reason when the user's own profile rules a dish out", async () => {
     const veg = await searchRestaurants(await newUser("veg"), { query: "mutton spicy" });
@@ -296,25 +357,43 @@ describe("completing a meal", () => {
 });
 
 describe("the web API", () => {
-  const get = async (user: User, query: string) => search(new Request(`http://x/api/restaurants?${query}`, { headers: { Authorization: `Bearer ${await issueToken(user.id, "eval")}` } }));
+  const get = async (user: User, query: string) =>
+    search(
+      new Request(`http://x/api/restaurants?${query}`, {
+        headers: { Authorization: `Bearer ${await issueToken(user.id, "eval")}` },
+      }),
+    );
   it("reads list filters from the address", async () => {
     const response = await get(await newUser("nonveg"), "exclude_cuisines=South Indian,Chinese&exclude_allergens=dairy&limit=20");
     expect(response.status).toBe(200);
     const { restaurants } = await response.json();
     expect(restaurants.length).toBeGreaterThan(0);
-    for (const r of restaurants) { expect(["South Indian", "Chinese"]).not.toContain(r.cuisine); for (const d of r.matching_dishes) expect(d.allergens).not.toContain("dairy"); }
+    for (const r of restaurants) {
+      expect(["South Indian", "Chinese"]).not.toContain(r.cuisine);
+      for (const d of r.matching_dishes) expect(d.allergens).not.toContain("dairy");
+    }
     expect((await get(await newUser(), "max_price=cheap")).status).toBe(400);
   });
   it.each([
-    [{ diet: "veg", allergens: null, city: "Pune", budget: "400" }, { diet: "veg", allergens: [], city: "Pune", budget: 400 }],
-    [{ diet: "Jain", allergens: "peanut allergy, eggs", city: "mumbai", budget: null }, { diet: "jain", allergens: ["egg", "peanut"], city: "Mumbai", budget: 500 }],
+    [
+      { diet: "veg", allergens: null, city: "Pune", budget: "400" },
+      { diet: "veg", allergens: [], city: "Pune", budget: 400 },
+    ],
+    [
+      { diet: "Jain", allergens: "peanut allergy, eggs", city: "mumbai", budget: null },
+      { diet: "jain", allergens: ["egg", "peanut"], city: "Mumbai", budget: 500 },
+    ],
     [{}, { diet: "nonveg", allergens: [], city: "Bengaluru", budget: 500 }],
   ])("makes a test user from %j", async (sent, profile) => {
     const response = await evalToken(new Request("http://x/api/eval/token", { method: "POST", body: JSON.stringify(sent) }));
-    const made_ = await response.json(); made.push(made_.user_id);
+    const made_ = await response.json();
+    made.push(made_.user_id);
     expect(made_.profile).toMatchObject(profile);
   });
   it("still refuses what has no clear meaning", async () => {
-    for (const bad of [{ diet: "carnivore" }, { city: "Paris" }, { budget: -5 }]) expect((await evalToken(new Request("http://x/api/eval/token", { method: "POST", body: JSON.stringify(bad) }))).status).toBe(400);
+    for (const bad of [{ diet: "carnivore" }, { city: "Paris" }, { budget: -5 }])
+      expect(
+        (await evalToken(new Request("http://x/api/eval/token", { method: "POST", body: JSON.stringify(bad) }))).status,
+      ).toBe(400);
   });
 });

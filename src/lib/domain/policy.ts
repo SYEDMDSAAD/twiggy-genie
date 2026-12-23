@@ -6,9 +6,17 @@ export const MAX_QUANTITY = 50;
 export const ALLERGENS = ["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"] as const;
 
 const DIET_ALIASES: Record<string, Diet> = {
-  veg: "veg", vegetarian: "veg", pureveg: "veg", jain: "jain",
-  egg: "eggetarian", eggetarian: "eggetarian", eggitarian: "eggetarian", ovovegetarian: "eggetarian",
-  nonveg: "nonveg", nonvegetarian: "nonveg", any: "nonveg",
+  veg: "veg",
+  vegetarian: "veg",
+  pureveg: "veg",
+  jain: "jain",
+  egg: "eggetarian",
+  eggetarian: "eggetarian",
+  eggitarian: "eggetarian",
+  ovovegetarian: "eggetarian",
+  nonveg: "nonveg",
+  nonvegetarian: "nonveg",
+  any: "nonveg",
 };
 
 // People say "milk" or "cashews"; the dataset says "dairy" or "tree_nut".
@@ -23,10 +31,15 @@ const ALLERGEN_WORDS: Record<string, string> = {
   fish: "seafood", // not in the dataset, so it is reported as unchecked
 };
 const ALLERGEN_FOR = new Map<string, string[]>();
-for (const [name, words] of Object.entries(ALLERGEN_WORDS)) for (const w of words.split(" ")) ALLERGEN_FOR.set(w, [...(ALLERGEN_FOR.get(w) ?? []), name]);
+for (const [name, words] of Object.entries(ALLERGEN_WORDS))
+  for (const w of words.split(" ")) ALLERGEN_FOR.set(w, [...(ALLERGEN_FOR.get(w) ?? []), name]);
 
 // Words around an allergy that aren't foods: "severe peanut allergy", "milk products", "no known allergies".
-const NOT_FOOD = new Set("a an the i m ve am im is are my me have has get any all some kind kinds type types of to from in with no non not none nil na nothing without free allergy allergies allergic allergen allergens intolerance intolerant intolerances sensitive sensitivity disease severe mild known product products protein proteins flour based item items food foods stuff thing things raw roasted contain contains containing please hai se mujhe".split(" "));
+const NOT_FOOD = new Set(
+  "a an the i m ve am im is are my me have has get any all some kind kinds type types of to from in with no non not none nil na nothing without free allergy allergies allergic allergen allergens intolerance intolerant intolerances sensitive sensitivity disease severe mild known product products protein proteins flour based item items food foods stuff thing things raw roasted contain contains containing please hai se mujhe".split(
+    " ",
+  ),
+);
 
 const STRICTNESS: Record<Diet, number> = { nonveg: 0, eggetarian: 1, veg: 2, jain: 3 };
 export const isStricter = (a: Diet, b: Diet) => STRICTNESS[a] > STRICTNESS[b];
@@ -47,10 +60,13 @@ export function parseAllergens(input: string[]): { known: string[]; unverified: 
   const known = new Set<string>();
   const unverified = new Set<string>();
   for (const part of input.flatMap((text) => text.toLowerCase().split(/[,;/&+]|\b(?:and|or|aur)\b/))) {
-    const words = part.replace(/[^\p{L}\p{M}]+/gu, " ")
+    const words = part
+      .replace(/[^\p{L}\p{M}]+/gu, " ")
       .replace(/\b(peanut|soya?|almond|cashew|coconut|oat|rice) (?:milk|butter|cream|cheese|curd)\b/g, "$1") // peanut butter has no dairy
       .replace(/\b(tree|ground|sea|shell|soy|dry) (?=nut|food|fish|bean|fruit)/g, "$1") // "tree nuts" is one word to us
-      .trim().split(" ").filter((w) => w && !NOT_FOOD.has(w));
+      .trim()
+      .split(" ")
+      .filter((w) => w && !NOT_FOOD.has(w));
     const unknown: string[] = [];
     for (const word of words) {
       const names = ALLERGEN_FOR.get(word) ?? ALLERGEN_FOR.get(word.replace(/s$/, ""));
@@ -66,25 +82,43 @@ const isTracked = (name: string) => (ALLERGENS as readonly string[]).includes(na
 /** The user's own rules, plus anything extra to avoid this time. An extra can only add to the profile, never take away. */
 export function eaterFor(user: User, extra: string[] = []): { eater: Eater; untracked: string[] } {
   const more = parseAllergens(extra);
-  return { untracked: more.unverified, eater: { diet: user.diet, allergens: [...new Set([...user.allergens, ...more.known])], unverified_allergens: [...user.unverified_allergens, ...more.unverified] } };
+  return {
+    untracked: more.unverified,
+    eater: {
+      diet: user.diet,
+      allergens: [...new Set([...user.allergens, ...more.known])],
+      unverified_allergens: [...user.unverified_allergens, ...more.unverified],
+    },
+  };
 }
 
 /** True if a word of the text starts with this one: "noodle" is in "Hakka Noodles", but "ice" isn't in "Jeera Rice". */
-export const mentions = (text: string, word: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")}`.includes(` ${word}`);
+export const mentions = (text: string, word: string) =>
+  ` ${text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")}`.includes(` ${word}`);
 
 export type Eater = Pick<User, "diet" | "allergens"> & Partial<Pick<User, "unverified_allergens">>;
-export interface Violation { code: "DIET_VIOLATION" | "ALLERGEN_VIOLATION"; message: string }
+export interface Violation {
+  code: "DIET_VIOLATION" | "ALLERGEN_VIOLATION";
+  message: string;
+}
 
 /** The one place that decides whether this person may eat this dish. */
 export function violations(dish: Dish, eater: Eater): Violation[] {
   const found: Violation[] = [];
   const hits = dish.allergens.filter((name) => eater.allergens.includes(name));
   if (hits.length) {
-    found.push({ code: "ALLERGEN_VIOLATION", message: `${dish.name} contains ${hits.join(" and ").replaceAll("_", " ")}, which is on your allergy list.` });
+    found.push({
+      code: "ALLERGEN_VIOLATION",
+      message: `${dish.name} contains ${hits.join(" and ").replaceAll("_", " ")}, which is on your allergy list.`,
+    });
   }
   // The menu has no data on fish, but a dish called "Fish Fry" is answer enough.
   const inName = eater.unverified_allergens?.find((name) => mentions(dish.name, name));
-  if (inName) found.push({ code: "ALLERGEN_VIOLATION", message: `${dish.name} has ${inName} in its name, and ${inName} is on your allergy list.` });
+  if (inName)
+    found.push({
+      code: "ALLERGEN_VIOLATION",
+      message: `${dish.name} has ${inName} in its name, and ${inName} is on your allergy list.`,
+    });
   if (!dietAllows(dish, eater.diet)) {
     const why = eater.diet === "jain" ? "is not Jain-friendly" : dish.veg_type === "egg" ? "contains egg" : "is non-vegetarian";
     found.push({ code: "DIET_VIOLATION", message: `${dish.name} ${why}, and your diet is set to ${eater.diet}.` });
@@ -94,10 +128,14 @@ export function violations(dish: Dish, eater: Eater): Violation[] {
 
 export function dietAllows(dish: Dish, diet: Diet): boolean {
   switch (diet) {
-    case "jain": return dish.veg_type === "veg" && dish.jain_friendly; // stricter than veg
-    case "veg": return dish.veg_type === "veg";
-    case "eggetarian": return dish.veg_type !== "nonveg";
-    case "nonveg": return true;
+    case "jain":
+      return dish.veg_type === "veg" && dish.jain_friendly; // stricter than veg
+    case "veg":
+      return dish.veg_type === "veg";
+    case "eggetarian":
+      return dish.veg_type !== "nonveg";
+    case "nonveg":
+      return true;
   }
 }
 

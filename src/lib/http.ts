@@ -2,8 +2,18 @@ import { z } from "zod";
 import { DomainError } from "./domain/types";
 
 const STATUS: Record<string, number> = {
-  UNAUTHORIZED: 401, BAD_LOGIN: 401, PERSON_REQUIRED: 403, VOICE_UNAVAILABLE: 503, RATE_LIMITED: 429, INVALID_REQUEST: 400, INVALID_DIET: 400, UNKNOWN_CITY: 400,
-  DISH_NOT_FOUND: 404, RESTAURANT_NOT_FOUND: 404, ORDER_NOT_FOUND: 404, TABLE_NOT_FOUND: 404,
+  UNAUTHORIZED: 401,
+  BAD_LOGIN: 401,
+  PERSON_REQUIRED: 403,
+  VOICE_UNAVAILABLE: 503,
+  RATE_LIMITED: 429,
+  INVALID_REQUEST: 400,
+  INVALID_DIET: 400,
+  UNKNOWN_CITY: 400,
+  DISH_NOT_FOUND: 404,
+  RESTAURANT_NOT_FOUND: 404,
+  ORDER_NOT_FOUND: 404,
+  TABLE_NOT_FOUND: 404,
 };
 
 /** Wraps a route so rule failures become clean JSON and unexpected errors never leak details. */
@@ -12,9 +22,16 @@ export function route<A extends unknown[]>(handler: (request: Request, ...args: 
     try {
       return await handler(request, ...args);
     } catch (e) {
-      if (e instanceof DomainError) return Response.json({ error: { code: e.code, message: e.message, details: e.details } }, { status: STATUS[e.code] ?? 409 });
+      if (e instanceof DomainError)
+        return Response.json(
+          { error: { code: e.code, message: e.message, details: e.details } },
+          { status: STATUS[e.code] ?? 409 },
+        );
       console.error(`${request.method} ${new URL(request.url).pathname}`, e);
-      return Response.json({ error: { code: "INTERNAL_ERROR", message: "Something went wrong on our side. Try again." } }, { status: 500 });
+      return Response.json(
+        { error: { code: "INTERNAL_ERROR", message: "Something went wrong on our side. Try again." } },
+        { status: 500 },
+      );
     }
   };
 }

@@ -7,7 +7,11 @@ export const GET = route(async (request) => {
   const { user } = await requireUser(request);
   const after = Number(new URL(request.url).searchParams.get("after") ?? 0) || 0;
   return Response.json({
-    calls: await rows(pool, `SELECT id::int, source, tool, args, ok, error_code, latency_ms, created_at FROM tool_calls
-      WHERE user_id = $1 AND id > $2 ORDER BY id DESC LIMIT 40`, [user.id, after]),
+    calls: await rows(
+      pool,
+      `SELECT id::int, source, tool, args, ok, error_code, latency_ms, created_at FROM tool_calls
+      WHERE user_id = $1 AND id > $2 ORDER BY id DESC LIMIT 40`,
+      [user.id, after],
+    ),
   });
 });

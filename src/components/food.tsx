@@ -26,8 +26,12 @@ export function Checks({ checks }: { checks: Check[] }) {
     <ul className="grid gap-1.5">
       {checks.map((c) => (
         <li key={c.name} className="grid grid-cols-[1.2em_1fr] gap-x-1.5">
-          <span className={c.status === "pass" ? "text-leaf" : "text-amber"} aria-label={c.status === "pass" ? "Passed" : "Note"}>{c.status === "pass" ? "✓" : "!"}</span>
-          <span><span className="font-semibold">{c.name}</span> {c.detail}</span>
+          <span className={c.status === "pass" ? "text-leaf" : "text-amber"} aria-label={c.status === "pass" ? "Passed" : "Note"}>
+            {c.status === "pass" ? "✓" : "!"}
+          </span>
+          <span>
+            <span className="font-semibold">{c.name}</span> {c.detail}
+          </span>
         </li>
       ))}
     </ul>
@@ -38,9 +42,19 @@ export function Checks({ checks }: { checks: Check[] }) {
 export function CheckLine({ checks }: { checks: Check[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-[15px]" aria-label="Safety checks">
-      {checks.map((c) => c.status === "pass"
-        ? c.name !== "Restaurant text" && <li key={c.name} className="font-semibold text-leaf" title={c.detail}>✓ {c.name}</li>
-        : <li key={c.name} className="font-semibold text-amber">! {c.detail}</li>)}
+      {checks.map((c) =>
+        c.status === "pass" ? (
+          c.name !== "Restaurant text" && (
+            <li key={c.name} className="font-semibold text-leaf" title={c.detail}>
+              ✓ {c.name}
+            </li>
+          )
+        ) : (
+          <li key={c.name} className="font-semibold text-amber">
+            ! {c.detail}
+          </li>
+        ),
+      )}
     </ul>
   );
 }
@@ -48,9 +62,25 @@ export function CheckLine({ checks }: { checks: Check[] }) {
 const stepButton = "h-9 w-9 rounded border border-line text-base hover:bg-steel disabled:opacity-40";
 
 /** The live cart, printed as a bill. With a preview it also carries the safety receipt, and once ordered it gets stamped. */
-export function Bill({ cart, onChange, busy, ordered }: { cart: CartView & Partial<Preview>; onChange?: (dishId: string, quantity: number) => void; busy?: boolean; ordered?: boolean }) {
+export function Bill({
+  cart,
+  onChange,
+  busy,
+  ordered,
+}: {
+  cart: CartView & Partial<Preview>;
+  onChange?: (dishId: string, quantity: number) => void;
+  busy?: boolean;
+  ordered?: boolean;
+}) {
   if (!cart.items.length) {
-    return <div className="bill text-ink-2"><p className="text-center font-semibold text-ink">YOUR BILL</p><div className="bill-rule" /><p>Nothing here yet. Dishes and their safety checks will print here.</p></div>;
+    return (
+      <div className="bill text-ink-2">
+        <p className="text-center font-semibold text-ink">YOUR BILL</p>
+        <div className="bill-rule" />
+        <p>Nothing here yet. Dishes and their safety checks will print here.</p>
+      </div>
+    );
   }
   return (
     <div className={`bill ${ordered ? "" : "printing"}`}>
@@ -59,21 +89,63 @@ export function Bill({ cart, onChange, busy, ordered }: { cart: CartView & Parti
       <ul className="grid gap-3">
         {cart.items.map((i) => (
           <li key={i.dish_id}>
-            <div className="bill-row"><span className="flex gap-1.5"><VegMark type={i.veg_type} /><span className="font-semibold">{i.name}</span></span><span>{rupees(i.line_total)}</span></div>
+            <div className="bill-row">
+              <span className="flex gap-1.5">
+                <VegMark type={i.veg_type} />
+                <span className="font-semibold">{i.name}</span>
+              </span>
+              <span>{rupees(i.line_total)}</span>
+            </div>
             <div className="mt-1 flex items-center gap-1 pl-5 text-ink-2">
-              {onChange && <button className={stepButton} disabled={busy} aria-label={`One less ${i.name}`} onClick={() => onChange(i.dish_id, i.quantity - 1)}>−</button>}
-              <span className="min-w-8 text-center text-ink" aria-label={`Quantity ${i.quantity}`}>{i.quantity}</span>
-              {onChange && <button className={stepButton} disabled={busy} aria-label={`One more ${i.name}`} onClick={() => onChange(i.dish_id, i.quantity + 1)}>+</button>}
+              {onChange && (
+                <button
+                  className={stepButton}
+                  disabled={busy}
+                  aria-label={`One less ${i.name}`}
+                  onClick={() => onChange(i.dish_id, i.quantity - 1)}
+                >
+                  −
+                </button>
+              )}
+              <span className="min-w-8 text-center text-ink" aria-label={`Quantity ${i.quantity}`}>
+                {i.quantity}
+              </span>
+              {onChange && (
+                <button
+                  className={stepButton}
+                  disabled={busy}
+                  aria-label={`One more ${i.name}`}
+                  onClick={() => onChange(i.dish_id, i.quantity + 1)}
+                >
+                  +
+                </button>
+              )}
               <span className="ml-1">× {rupees(i.price)}</span>
             </div>
           </li>
         ))}
       </ul>
       <div className="bill-rule" />
-      <p className="bill-row text-base font-semibold"><span>Total</span><span>{rupees(cart.total)}</span></p>
-      <p className="bill-row"><span>Arrives in</span><span>about {cart.eta_minutes} min</span></p>
-      {cart.safety_receipt && <><div className="bill-rule" /><p className="mb-1.5 font-semibold">SAFETY RECEIPT</p><Checks checks={cart.safety_receipt} /></>}
-      {ordered && <p className="mt-5 text-center"><span className="stamp stamping inline-block text-xl text-leaf">ORDERED</span></p>}
+      <p className="bill-row text-base font-semibold">
+        <span>Total</span>
+        <span>{rupees(cart.total)}</span>
+      </p>
+      <p className="bill-row">
+        <span>Arrives in</span>
+        <span>about {cart.eta_minutes} min</span>
+      </p>
+      {cart.safety_receipt && (
+        <>
+          <div className="bill-rule" />
+          <p className="mb-1.5 font-semibold">SAFETY RECEIPT</p>
+          <Checks checks={cart.safety_receipt} />
+        </>
+      )}
+      {ordered && (
+        <p className="mt-5 text-center">
+          <span className="stamp stamping inline-block text-xl text-leaf">ORDERED</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -83,16 +155,47 @@ const KIND: Record<string, string> = { closest: "Closest match", cheapest: "Chea
 export type Send = (message: string, tap?: { dish_id?: string }) => void;
 
 /** One dish as a button: one row on a phone, a card on a wider screen. */
-export function DishButton({ label, dish, onClick, disabled, note }: { label?: string; dish: { name: string; veg_type?: string; restaurant: string; price: number; eta_minutes: number; spice_level?: number }; onClick: () => void; disabled?: boolean; note?: string }) {
+export function DishButton({
+  label,
+  dish,
+  onClick,
+  disabled,
+  note,
+}: {
+  label?: string;
+  dish: { name: string; veg_type?: string; restaurant: string; price: number; eta_minutes: number; spice_level?: number };
+  onClick: () => void;
+  disabled?: boolean;
+  note?: string;
+}) {
   return (
-    <button disabled={disabled} onClick={onClick} className="flex h-full w-full items-center justify-between gap-3 rounded-lg border border-line bg-paper p-3 text-left transition-colors hover:border-ink disabled:opacity-60 sm:flex-col sm:items-start">
+    <button
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-full w-full items-center justify-between gap-3 rounded-lg border border-line bg-paper p-3 text-left transition-colors hover:border-ink disabled:opacity-60 sm:flex-col sm:items-start"
+    >
       <span className="min-w-0">
         {label && <span className="mb-0.5 block text-sm font-semibold text-leaf">{label}</span>}
-        <span className="flex gap-1.5 font-semibold leading-snug">{dish.veg_type && <VegMark type={dish.veg_type} />}{dish.name}</span>
+        <span className="flex gap-1.5 font-semibold leading-snug">
+          {dish.veg_type && <VegMark type={dish.veg_type} />}
+          {dish.name}
+        </span>
         <span className="block text-[15px] text-ink-2">{dish.restaurant}</span>
         {note && <span className="block text-sm text-amber">{note}</span>}
       </span>
-      <span className="shrink-0 text-right text-[15px] tabular-nums sm:text-left">{rupees(dish.price)}<span className="hidden sm:inline">, </span><br className="sm:hidden" />{dish.eta_minutes} min{dish.spice_level !== undefined && <><span className="hidden sm:inline">, </span><br className="sm:hidden" />{spiceWord(dish.spice_level)}</>}</span>
+      <span className="shrink-0 text-right text-[15px] tabular-nums sm:text-left">
+        {rupees(dish.price)}
+        <span className="hidden sm:inline">, </span>
+        <br className="sm:hidden" />
+        {dish.eta_minutes} min
+        {dish.spice_level !== undefined && (
+          <>
+            <span className="hidden sm:inline">, </span>
+            <br className="sm:hidden" />
+            {spiceWord(dish.spice_level)}
+          </>
+        )}
+      </span>
     </button>
   );
 }
@@ -104,8 +207,13 @@ export function DishCards({ options, onSend, disabled }: { options: Options; onS
       <ul className="grid gap-2 sm:grid-cols-3">
         {options.items.map((o) => (
           <li key={o.dish_id}>
-            <DishButton label={KIND[o.kind]} dish={{ ...o, name: o.dish_name, restaurant: o.restaurant_name }} note={o.trade_offs.join("; ")}
-              disabled={disabled} onClick={() => onSend(`Add ${o.dish_name} from ${o.restaurant_name}`, { dish_id: o.dish_id })} />
+            <DishButton
+              label={KIND[o.kind]}
+              dish={{ ...o, name: o.dish_name, restaurant: o.restaurant_name }}
+              note={o.trade_offs.join("; ")}
+              disabled={disabled}
+              onClick={() => onSend(`Add ${o.dish_name} from ${o.restaurant_name}`, { dish_id: o.dish_id })}
+            />
           </li>
         ))}
       </ul>
@@ -113,14 +221,21 @@ export function DishCards({ options, onSend, disabled }: { options: Options; onS
   );
 }
 
-const STEPS = [["PLACED", "Placed"], ["ACCEPTED", "Accepted"], ["PREPARING", "Cooking"], ["OUT_FOR_DELIVERY", "On the way"], ["DELIVERED", "Delivered"]] as const;
+const STEPS = [
+  ["PLACED", "Placed"],
+  ["ACCEPTED", "Accepted"],
+  ["PREPARING", "Cooking"],
+  ["OUT_FOR_DELIVERY", "On the way"],
+  ["DELIVERED", "Delivered"],
+] as const;
 export const isFinished = (order: OrderView) => order.status === "DELIVERED" || order.status === "CANCELLED";
 
 /** Follows an order live over SSE. The browser reconnects by itself if the connection drops. */
 export function Tracker({ order: initial, fresh, children }: { order: OrderView; fresh?: boolean; children?: React.ReactNode }) {
   const [order, setOrder] = useState(initial);
   const [error, setError] = useState("");
-  const cancel = () => api<OrderView>(`/api/orders/${initial.order_id}/cancel`, { method: "POST" }).then(setOrder, (e) => setError(e.message));
+  const cancel = () =>
+    api<OrderView>(`/api/orders/${initial.order_id}/cancel`, { method: "POST" }).then(setOrder, (e) => setError(e.message));
   useEffect(() => {
     if (isFinished(initial)) return;
     const source = new EventSource(`/api/orders/${initial.order_id}/events`);
@@ -137,23 +252,41 @@ export function Tracker({ order: initial, fresh, children }: { order: OrderView;
     <section className="rounded-lg border border-line bg-paper p-4" aria-label={`Order from ${order.restaurant.name}`}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-semibold">{order.restaurant.name}, {rupees(order.total)}</p>
+          <p className="font-semibold">
+            {order.restaurant.name}, {rupees(order.total)}
+          </p>
           <p className="text-[15px] text-ink-2">{itemList(order.items)}</p>
         </div>
         {fresh && order.status !== "CANCELLED" && <span className="stamp stamping shrink-0 text-leaf lg:hidden">ORDERED</span>}
       </div>
-      {order.status === "CANCELLED" ? <p className="mt-2 font-semibold text-chilli" role="status">Cancelled</p> : (
+      {order.status === "CANCELLED" ? (
+        <p className="mt-2 font-semibold text-chilli" role="status">
+          Cancelled
+        </p>
+      ) : (
         <ol className="mt-3 grid grid-cols-5 gap-1.5" role="status">
           {STEPS.map(([key, label], i) => (
             <li key={key} aria-current={i === at ? "step" : undefined} className={i <= at ? "" : "text-ink-2"}>
-              <span className={`block h-1.5 rounded-full ${i < at || order.status === "DELIVERED" ? "bg-leaf" : i === at ? "working bg-marigold-2" : "bg-steel-2"}`} />
-              <span className={`mt-1 block text-[13px] leading-tight sm:text-sm ${i === at ? "font-semibold" : ""}`}>{label}</span>
+              <span
+                className={`block h-1.5 rounded-full ${i < at || order.status === "DELIVERED" ? "bg-leaf" : i === at ? "working bg-marigold-2" : "bg-steel-2"}`}
+              />
+              <span className={`mt-1 block text-[13px] leading-tight sm:text-sm ${i === at ? "font-semibold" : ""}`}>
+                {label}
+              </span>
             </li>
           ))}
         </ol>
       )}
-      {!isFinished(order) && order.can_cancel && <button className="mt-1 min-h-11 text-[15px] underline underline-offset-4" onClick={cancel}>Cancel this order</button>}
-      {error && <p role="alert" className="mt-1 text-chilli">{error}</p>}
+      {!isFinished(order) && order.can_cancel && (
+        <button className="mt-1 min-h-11 text-[15px] underline underline-offset-4" onClick={cancel}>
+          Cancel this order
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="mt-1 text-chilli">
+          {error}
+        </p>
+      )}
       {children}
     </section>
   );
