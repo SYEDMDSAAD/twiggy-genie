@@ -62,7 +62,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
     let pending: Pending | null = answered;      // what will be waiting when the turn ends
     const usage = { input: 0, output: 0 };
     const shown: any = { kind: "genie", text: "", tools: [] };
-    const deck = new CardDeck(cardsNow);
+    const deck = new CardDeck(conversation.history.filter((m) => m.role === "tool"), cardsNow);
     let inCart = cart.items.map((i: any) => i.name as string);
     let queue = models();
     let text = "";

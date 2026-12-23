@@ -54,6 +54,11 @@ describe("cards match the reply", () => {
   const names = (reply: string, cart: string[] = []) => deck().pick(reply, cart)!.items.map((i) => i.dish_name);
   it("shows the dish in the words, not the last search", () => expect(names("How about Jeera Rice for ₹272 with your Kadai Paneer?", ["Kadai Paneer"])).toEqual(["Jeera Rice"]));
   it("doesn't mistake a longer name for a shorter one", () => expect(names("Try the Mysore Masala Dosa")).toEqual(["Mysore Masala Dosa"]));
+  it("finds a dish from earlier in the chat, but never shows an old search by itself", () => {
+    const d = new CardDeck([{ name: "search_restaurants", ok: true, data: { restaurants: [{ id: "R3", name: "Royal Co 19", is_open: true, matching_dishes: [dish("D7", "Chilli Paneer (Combo)", 343)] }] } }]);
+    expect(d.pick("How about Chili Paneer for ₹343?", [])!.items.map((i) => i.dish_id)).toEqual(["D7"]);
+    expect(d.pick("What would you like?", [])).toBeUndefined();
+  });
   it("falls back to the last options", () => expect(names("Which one would you like?")).toEqual(["Idli Sambar (Combo)", "Dabeli (Large)"]));
 });
 

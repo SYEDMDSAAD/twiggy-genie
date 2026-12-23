@@ -9,12 +9,19 @@ export interface Options { kind: "matches" | "alternatives"; items: Card[] }
 
 const card = (d: any, r: any): Card => ({ kind: "match", dish_id: d.id, dish_name: d.name, restaurant_id: r.id, restaurant_name: r.name, price: d.price, spice_level: d.spice_level, eta_minutes: d.eta_minutes, trade_offs: [] });
 
+/** Models write both "chili" and "chilli". */
+const spell = (s: string) => s.toLowerCase().replace(/chill?[iy]/g, "chilli");
+
 export class CardDeck {
   private seen = new Map<string, Card>();
   private last?: Options;
 
-  /** Cards already on screen count too: the reply may still be talking about one of them. */
-  constructor(onScreen: Card[] = []) { onScreen.forEach((c) => this.remember(c)); }
+  /** Dishes found earlier in the chat count too: the reply may go back to one without a new search. */
+  constructor(earlier: { name: string; ok: boolean; data: any }[] = [], onScreen: Card[] = []) {
+    for (const m of earlier) this.add(m.name, m.ok, m.data);
+    onScreen.forEach((c) => this.remember(c));
+    this.last = undefined; // but an old search is never shown unless the reply names it
+  }
 
   /** Remember every orderable dish a tool returned in this turn. */
   add(tool: string, ok: boolean, data: any) {
@@ -35,21 +42,21 @@ export class CardDeck {
   /** Up to three cards for dishes the reply names, in its order. If it names none, the last search. */
   pick(reply: string, inCart: string[]): Options | undefined {
     if (!this.last && !this.seen.size) return undefined;
-    const text = reply.toLowerCase();
-    const have = new Set(inCart.map((n) => baseName(n).toLowerCase()));
+    const text = spell(reply);
+    const have = new Set(inCart.map((n) => spell(baseName(n))));
     const best = new Map<string, { card: Card; score: number; at: number }>();
     for (const c of this.seen.values()) {
-      const base = baseName(c.dish_name).toLowerCase();
+      const base = spell(baseName(c.dish_name));
       const at = text.indexOf(base);
       if (at < 0 || have.has(base)) continue;
-      const score = (c.dish_name.toLowerCase() !== base && text.includes(c.dish_name.toLowerCase()) ? 4 : 0) + (text.includes(c.restaurant_name.toLowerCase()) ? 2 : 0) + (text.includes(`₹${c.price}`) ? 2 : 0) + (c.trade_offs.length ? 1 : 0);
+      const score = (spell(c.dish_name) !== base && text.includes(spell(c.dish_name)) ? 4 : 0) + (text.includes(c.restaurant_name.toLowerCase()) ? 2 : 0) + (text.includes(`₹${c.price}`) ? 2 : 0) + (c.trade_offs.length ? 1 : 0);
       if (score >= (best.get(base)?.score ?? 0)) best.set(base, { card: c, score, at }); // on a tie, the newest result wins
     }
     // "Masala Dosa" is inside "Mysore Masala Dosa", so keep the longer name.
     const names = [...best.keys()].filter((n) => !onlyInsideLonger(n, [...best.keys()], text));
     const items = names.map((n) => best.get(n)!).sort((a, b) => a.at - b.at).slice(0, 3).map((x) => x.card);
     if (items.length) return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items };
-    return this.last && { ...this.last, items: this.last.items.filter((i) => !have.has(baseName(i.dish_name).toLowerCase())) };
+    return this.last && { ...this.last, items: this.last.items.filter((i) => !have.has(spell(baseName(i.dish_name)))) };
   }
 }
 
