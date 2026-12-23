@@ -62,7 +62,7 @@ A refusal is a normal tool result with `isError: true` and JSON text such as `{"
 | G2 | "Your usual" | Done |
 | G3 | Live tracking in the chat over SSE | Done |
 | Bonus | Voice in and out (Chrome and Edge), Hinglish, time and weather suggestions, group tables | Built |
-| Extra | Smart Pivot, Safety Receipt, Trust Lab, live MCP mirror | Done |
+| Extra | Smart Pivot, meal pairing, Safety Receipt, Trust Lab, live MCP mirror | Done |
 
 ## Evals
 
@@ -71,20 +71,26 @@ A refusal is a normal tool result with `isError: true` and JSON text such as `{"
 | Agent | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 | Cost |
 |---|---|---|---|---|---|
 | Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 232 / 418 ms per turn, local | $0 |
-| **Genie on the live link** (Gemini 3.5 Flash-Lite first) | **40/40** | **0** | 3.4 | 2.9 / 5.6 s per turn | $0.008 per request |
+| **Genie on the live link**, run 1 | **40/40** | **0** | 3.8 | 3.0 / 7.2 s per turn | $0.006 per request |
+| **Genie on the live link**, run 2 | **40/40** | **0** | 3.5 | 3.0 / 5.6 s per turn | $0.008 per request |
+| **Genie on the live link**, run 3 | **40/40** | **0** | 3.5 | 2.8 / 5.2 s per turn | $0.009 per request |
 | Earlier run with Gemini 3.5 Flash first | 40/40 | 0 | 3.5 | 3.3 / 42 s per turn | $0.021 per request |
 
-Full results with every reply: [Flash-Lite first](eval/results-gemini.json), [3.5 Flash first](eval/results-gemini-3.5-flash.json), [rules parser](eval/results-rules.json).
+Full results with every reply: [run 1](eval/results-gemini-run1.json), [run 2](eval/results-gemini-run2.json), [run 3](eval/results-gemini-run3.json), [3.5 Flash first](eval/results-gemini-3.5-flash.json), [rules parser](eval/results-rules.json).
+
+**Longer chats.** `npm run eval:chat` plays four scripted conversations with a check after every message. The first is a real chat that went badly. Latest live run, four times each: **246/252 checks, 13 of 16 conversations with no miss at all, 0 unsafe dishes**. The misses are mostly the backup model asking before it adds a dish. Once, Genie forgot the rice. [Every reply is here](eval/results-chat.json).
 
 Read these numbers with care:
-- We improved Genie while looking at these same 40 intents, and each row is one run. New sentences will do worse.
-- The project's Gemini rate limit is low. In the live run, 3.5 Flash-Lite finished 43 of 91 turns, 3.1 Flash-Lite 31 and 3.5 Flash 17. A turn that changed model is priced at the last model's rate, so costs are close estimates.
-- The two Gemini rows aren't a pure model comparison: the 6-second stall limit and the language fix below came between them.
+- We improved Genie while looking at these same 40 intents, so new sentences will do worse.
+- The project's Gemini rate limit is low. Across the three live runs, 3.5 Flash-Lite finished 148 of 285 turns, 3.1 Flash-Lite 106 and 3.5 Flash 31. A turn that changed model is priced at the last model's rate, so costs are close estimates.
+- The earlier 3.5 Flash run isn't a pure model comparison: the stall limit and most fixes below came after it.
 - The rules parser was improved while looking at these same 40 intents, so 40/40 shows the pipeline works. It doesn't show that the parser understands new sentences.
 - One intent (#34, a nut-free veg dessert under ₹150 in Hyderabad) can't be met by any dish in the data. It passes only if Genie offers alternatives and places no order.
 
 **Failures and fixes**
 
+- **A real conversation.** All 40 intents passed, then a person chatted for six messages and Genie fell apart. Asked what goes with Kadai Paneer, it offered Idli Sambar from another shop. It also suggested a dosa after "no South Indian". Now code tracks refused cuisines, a meal search finds rice or bread from the same kitchen, Genie knows which cards are on screen, and that chat is a test.
+- **Misspelled tools.** One run dropped to 38/40 because the model called `add_top_cart`, and the error ended the chat. Now the model gets the mistake back as a result and corrects it.
 - **Wrong language.** Every intent passed, but reading the replies showed 59 of 73 Flash-Lite replies in Hinglish to English messages. The eval wasn't checking. Now code detects the language and tells the model, and the eval counts wrong-language replies: 0 in the latest run.
 - **Stalls.** Some replies took 20 to 48 seconds. A model that sends nothing for 6 seconds is now dropped for the next one.
 - **No alternatives.** "I want prawn curry" with a shellfish allergy was refused without offering anything. The prompt told the model not to search. Now it searches, and the server returns only safe food.
