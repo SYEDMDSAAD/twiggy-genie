@@ -50,4 +50,4 @@ Cuisines they refused (already left out of searches, so don't suggest them): ${c
 Already offered: ${c.already_offered.join(", ") || "nothing"}
 Option cards on screen: ${c.on_screen.length ? JSON.stringify(c.on_screen) : "none"}
 Preview waiting for a yes: ${c.pending ? JSON.stringify(c.pending) : "none"}
-Write your whole reply in ${c.language}, even if earlier replies used another language.`;
+Write your whole reply in ${c.language}, even if earlier replies used another language.${c.language.startsWith("Hindi") ? " Only the names of dishes and restaurants stay in English letters, exactly as the tools give them, so that they match the cards." : ""}`;

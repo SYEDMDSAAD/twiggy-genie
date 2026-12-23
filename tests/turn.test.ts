@@ -230,6 +230,19 @@ describe("ordering", () => {
     expect(reply.steps).toEqual(["search_restaurants"]);
     expect(reply.options!.items.length).toBeGreaterThan(0);
   });
+  it("never lets a dish leave the cart unnoticed", async () => {
+    const swap = [["add_to_cart", { ...DOSA, replace_cart: true }]] as [string, object][];
+    const reply = "Mysore Masala Dosa is in for ₹343. Shall I place the order?";
+    const user = await person();
+    await user.say("kadai paneer please");
+    const silent = await user.say("yes to the other one", swap, reply);
+    expect(silent.text).toMatch(
+      /Shall I place the order\? One order comes from one kitchen, so your .+ dishes are out of the cart\.$/,
+    );
+    const other = await person();
+    await other.say("kadai paneer please");
+    expect((await other.say("no paneer, a dosa instead", swap, reply)).text).toBe(reply); // they asked for it
+  });
   it("adds a dish that is named to go with the cart, if that kitchen has it", async () => {
     const user = await person();
     await user.say("kadai paneer please");

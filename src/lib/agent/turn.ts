@@ -20,13 +20,14 @@ import {
   newQuantity,
   notSoldWords,
   plainOrder,
+  REFUSE,
   obviousCalls,
   onlyOrders,
   orderedByName,
   statedLimit,
   unkeptClaim,
 } from "./obvious";
-import { askForAWish, askToOrder, missingPrice, orderPlaced } from "./phrases";
+import { askForAWish, askToOrder, kitchenChanged, missingPrice, orderPlaced } from "./phrases";
 import { CUISINES, refusedCuisines } from "./refused";
 import { clearSearch, isVague, platesOfOneDish } from "./request";
 import { statedRules } from "./stated";
@@ -259,9 +260,9 @@ class Turn {
   private sayWhatHappened(): boolean {
     const {
       shown: { order, preview },
-      context: { language, profile, cart: before },
+      context: { language, profile },
+      kitchenLeft: replaced,
     } = this;
-    const replaced = before.restaurant && before.restaurant.id !== this.cart.restaurant?.id ? before.restaurant.name : undefined;
     const renewed = this.shown.tools.some((t) => OLD_BILL.includes(t.code ?? ""));
     const text = order
       ? orderPlaced(order, language)
@@ -318,6 +319,9 @@ class Turn {
     // And a yes has to be a yes to something.
     const price = shown.preview && asksToOrder(shown.text) && missingPrice(shown.text, shown.preview, this.context.language);
     if (price) this.say(price);
+    const left = this.kitchenLeft;
+    if (left && !shown.text.includes(left) && !REFUSE.test(this.input.message))
+      this.say(kitchenChanged(left, this.context.language));
   }
 
   /** Dish cards under the reply. Next to a bill they only help if this turn looked for more food without adding it. */
@@ -351,6 +355,12 @@ class Turn {
 
   private get inCart() {
     return this.cart.items.map((i) => i.name);
+  }
+
+  /** The kitchen whose dishes this turn took out of the cart, to make room for another kitchen's. */
+  private get kitchenLeft(): string | undefined {
+    const [before, now] = [this.context.cart.restaurant, this.cart.restaurant];
+    return before && now && before.id !== now.id ? before.name : undefined;
   }
 
   private get lastReply() {

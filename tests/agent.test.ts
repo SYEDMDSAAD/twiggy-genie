@@ -76,6 +76,10 @@ describe("isYes", () => {
     "ok tell me more",
     "haan aur kya milega",
     "ok which one is spicier",
+    "yes to the other one",
+    "ok the second one",
+    "haan pehla wala",
+    "हाँ दूसरा वाला",
   ])("not: %s", (t) => expect(isYes(t)).toBe(false));
 });
 
@@ -329,6 +333,10 @@ describe("steps that need no model", () => {
     ]);
     expect(plan("ok I want jeera rice as well")).toEqual([]);
   });
+  it("looks for company in the kitchen of the cart, not for more of the last search", () =>
+    expect(plan("what else goes with it?", { inCart: [paneer], lastSearch: { query: "dessert" } })).toEqual([
+      { meal: "for_cart" },
+    ]));
   it("keeps the dish in the cart when it is named along with another", () => {
     const dishNames = ["Kadai Paneer", "Aloo Paratha"];
     expect(plan("ok I want to order aloo paratha with kadai paneer", { inCart: [paneer], dishNames })).toMatchObject([

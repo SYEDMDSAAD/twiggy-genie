@@ -4,6 +4,13 @@ import type { Language } from "./language";
 
 const list = (items: { quantity: number; name: string }[]) => items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
 
+/** One order is one kitchen, so a dish from another one empties the cart first. Nobody should have to notice that themselves. */
+export function kitchenChanged(left: string, language: Language): string {
+  if (language.startsWith("Hindi")) return `एक ऑर्डर एक ही किचन से आता है, इसलिए ${left} का खाना हटा दिया है।`;
+  if (language.startsWith("Hinglish")) return `Ek order ek hi kitchen se aata hai, isliye ${left} ka khana hata diya hai.`;
+  return `One order comes from one kitchen, so your ${left} dishes are out of the cart.`;
+}
+
 /**
  * The question under a new bill. `unchecked` are allergies the menus have no data on, `replaced` is the kitchen whose dishes
  * had to go, and `renewed` means the user said yes to a bill that was too old or had changed.
@@ -15,13 +22,14 @@ export function askToOrder(
 ): string {
   const { total, eta_minutes: minutes, over_budget_by: over } = bill;
   const [dishes, kitchen, missing] = [list(bill.items), bill.restaurant!.name, unchecked.join(", ")];
+  const changed = replaced ? ` ${kitchenChanged(replaced, language)}` : "";
   if (language.startsWith("Hindi")) {
-    return `${renewed ? "पिछला बिल पुराना हो गया था, इसलिए यह नया है। " : ""}${kitchen} से ${dishes}: ₹${total}, लगभग ${minutes} मिनट।${replaced ? ` एक ऑर्डर एक ही किचन से आता है, इसलिए ${replaced} का खाना हटा दिया है।` : ""}${over ? ` यह आपके बजट से ₹${over} ज़्यादा है।` : ""}${missing ? ` मेन्यू में ${missing} की जानकारी नहीं है, रेस्टोरेंट से पूछ लीजिए।` : ""} क्या मैं ऑर्डर कर दूँ?`;
+    return `${renewed ? "पिछला बिल पुराना हो गया था, इसलिए यह नया है। " : ""}${kitchen} से ${dishes}: ₹${total}, लगभग ${minutes} मिनट।${changed}${over ? ` यह आपके बजट से ₹${over} ज़्यादा है।` : ""}${missing ? ` मेन्यू में ${missing} की जानकारी नहीं है, रेस्टोरेंट से पूछ लीजिए।` : ""} क्या मैं ऑर्डर कर दूँ?`;
   }
   if (language.startsWith("Hinglish")) {
-    return `${renewed ? "Pichhla bill purana ho gaya tha, isliye yeh naya hai. " : ""}${kitchen} se ${dishes}: ₹${total}, lagbhag ${minutes} minute.${replaced ? ` Ek order ek hi kitchen se aata hai, isliye ${replaced} ka khana hata diya hai.` : ""}${over ? ` Yeh aapke budget se ₹${over} zyada hai.` : ""}${missing ? ` Menu mein ${missing} ki jaankari nahi hai, restaurant se pooch lijiye.` : ""} Order place kar doon?`;
+    return `${renewed ? "Pichhla bill purana ho gaya tha, isliye yeh naya hai. " : ""}${kitchen} se ${dishes}: ₹${total}, lagbhag ${minutes} minute.${changed}${over ? ` Yeh aapke budget se ₹${over} zyada hai.` : ""}${missing ? ` Menu mein ${missing} ki jaankari nahi hai, restaurant se pooch lijiye.` : ""} Order place kar doon?`;
   }
-  return `${renewed ? "Your last bill was out of date, so here is a new one. " : ""}${dishes} from ${kitchen}: ₹${total}, about ${minutes} minutes.${replaced ? ` One order comes from one kitchen, so your ${replaced} dishes are out of the cart.` : ""}${over ? ` That's ₹${over} over your usual budget.` : ""}${missing ? ` The menu doesn't say if there is ${missing} in it, so please ask the restaurant.` : ""} Shall I place the order?`;
+  return `${renewed ? "Your last bill was out of date, so here is a new one. " : ""}${dishes} from ${kitchen}: ₹${total}, about ${minutes} minutes.${changed}${over ? ` That's ₹${over} over your usual budget.` : ""}${missing ? ` The menu doesn't say if there is ${missing} in it, so please ask the restaurant.` : ""} Shall I place the order?`;
 }
 
 /** `noCart` is for "make it two" when there is nothing to make two of. */

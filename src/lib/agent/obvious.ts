@@ -14,7 +14,7 @@ export const PAIR =
   /\b(along with|goes? (?:well )?with|go well|complete (?:my|the) meal|meal is complete[d]?|side dish|ke saath|iske saath|saath mein)\b/i;
 const ACCEPT =
   /^(ok|okay|yes|haan|sure|fine|add|take|order|get me|give me|i'?ll (?:have|take)|let'?s (?:have|take|get))\b|\b(is|looks|sounds) (?:good|great|fine|nice)\b/i;
-const REFUSE = /\b(no|not|don'?t|nahi|nahin|instead|swap|replace|remove|without|except)\b/i;
+export const REFUSE = /\b(no|not|don'?t|nahi|nahin|instead|swap|replace|remove|without|except)\b/i;
 const NUMBER = /\b(\d+|two|three|four|five|six|ten|do|teen|char|paanch|double|another|more)\b/i;
 const base = (name: string) => spell(name.replace(/ \((Combo|Large|Regular|Special)\)$/, ""));
 
@@ -169,7 +169,7 @@ export function obviousCalls(s: Situation): ToolCall[] {
       }),
     ];
   }
-  if (MORE.test(message) && s.lastSearch) {
+  if (MORE.test(message) && s.lastSearch && !(PAIR.test(message) && inCart.length)) {
     const { exclude_dishes, meal, limit, query, ...filters } = s.lastSearch;
     return [search({ ...filters, exclude_dishes: [...new Set([...s.alreadyOffered, ...inCart.map((i) => i.name)])], limit: 6 })];
   }

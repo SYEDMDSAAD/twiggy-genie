@@ -6,7 +6,7 @@ const YES =
   /^(y|yes+|yep|yeah|yup|ya|ok|okay|sure|confirm(ed)?|proceed|done|absolutely|please do|go ahead|go for it|do it|place it|place (the )?order|order it|order (kar|kr) ?do|sounds good|looks good|perfect|haa*n*|ha+|han ?ji|haa?n ?ji|ji|ji haa?n|bilkul|sahi hai|theek hai|thik hai|kar ?do|kardo|mangwa ?do|manga ?do|हाँ|हां|जी|जी हाँ|ठीक है|कर दो|मंगा दो)\b/iu;
 // Any sign of a change or a doubt means it isn't a plain yes.
 const NOT_YES =
-  /\b(no|not|don'?t|do not|never|wait|stop|cancel|but|instead|change|swap|replace|remove|add|make it|less|more|except|without|hold on|later|nahi+n?|nah|mat|ruko|lekin|badal|hata|which|why|how|tell me|show me|suggest|recommend|along with|goes with|can i|can you|could|what (?:can|should|else|is|are|about|goes)|kya|kaun ?sa|kitna|batao|dikhao)\b|नहीं|मत|रुको|लेकिन|\?/iu;
+  /\b(no|not|don'?t|do not|never|wait|stop|cancel|but|instead|change|swap|replace|remove|add|make it|less|more|except|without|hold on|later|nahi+n?|nah|mat|ruko|lekin|badal|hata|which|why|how|tell me|show me|suggest|recommend|along with|goes with|can i|can you|could|what (?:can|should|else|is|are|about|goes)|kya|kaun ?sa|kitna|batao|dikhao|other|another|first|second|third|pehl[aiey]|doosr[aiey]|dusr[aiey]|teesr[aiey])\b|नहीं|मत|रुको|लेकिन|पहल[ाीे]|दूसर[ाीे]|तीसर[ाीे]|\?/iu;
 
 export function isYes(message: string): boolean {
   const text = message.trim().replace(/^[\s,.!👍]+/u, "");
