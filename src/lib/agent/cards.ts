@@ -75,11 +75,17 @@ export class CardDeck {
   /** Up to five cards for dishes the reply names, in its order. If it names none, the last search. */
   pick(reply: string, inCart: string[]): Options | undefined {
     const items = this.named(reply, inCart);
-    if (items.length) return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items };
     const text = spell(reply);
     const have = [...new Set(inCart.map((n) => spell(baseName(n))))];
+    const last = this.last?.items.filter((i) => !have.includes(spell(baseName(i.dish_name)))) ?? [];
+    if (items.length) {
+      // A reply that names one substitute shows the others too: they are just as safe, and the choice is the user's.
+      const isNamed = (c: Card) => items.some((i) => baseName(i.dish_name) === baseName(c.dish_name));
+      if (this.last?.kind === "alternatives" && last.some(isNamed)) items.push(...last.filter((c) => !isNamed(c)));
+      return { kind: items.some((i) => i.trade_offs.length) ? "alternatives" : "matches", items: items.slice(0, 5) };
+    }
     if (have.some((n) => text.includes(n))) return undefined; // the reply is about the cart, so other cards would confuse
-    return this.last && { ...this.last, items: this.last.items.filter((i) => !have.includes(spell(baseName(i.dish_name)))) };
+    return this.last && { ...this.last, items: last };
   }
 
   /** The dishes a reply names that aren't in the cart, in its order. */

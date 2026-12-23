@@ -66,7 +66,7 @@ const phrase = (words: string[]) =>
 
 /** Wishes that no menu spells out, and the dishes people mean by them. */
 const WISHES: [wish: string, dishes: RegExp][] = [
-  ["light", /^(Idli Sambar|Rava Upma)|Healthy$/],
+  ["healthy", /^(Idli Sambar|Rava Upma)/], // besides everything from a Healthy kitchen
   ["protein", /chicken|mutton|fish|prawn|crab|egg|paneer|dal|chole|sprouts/i],
   ["nonveg", /chicken|mutton|fish|prawn|crab|rogan josh/i],
 ];

@@ -137,7 +137,7 @@ describe("backup parser", () => {
     expect(clear("a dessert under 150")).toEqual({ query: "dessert", max_price: 150 });
     expect(clear("bhai 300 ke andar kuch biryani")).toEqual({ query: "biryani", max_price: 300 });
     expect(clear("a vegetarian dinner without dairy under 350")).toEqual({ exclude_allergens: ["dairy"], max_price: 350 });
-    expect(clear("Kuch halka sa lunch, jaldi")).toEqual({ query: "light", sort_by: "eta" });
+    expect(clear("Kuch halka sa lunch, jaldi")).toEqual({ query: "healthy", sort_by: "eta" });
     expect(clear("I'm craving pizza")).toEqual({ query: "pizza" }); // often asked for, so worth a look even if nobody sells it
     expect(clear("I want to eat something high protein")).toEqual({ query: "protein" });
     for (const anything of ["surprise me", "kuch bhi chalega", "you choose"]) expect(clear(anything), anything).toEqual({});
@@ -252,6 +252,8 @@ describe("cards match the reply", () => {
     expect(d.pick("They have no desserts. Shall I look elsewhere?", ["Kadai Paneer"])).toBeUndefined();
     expect(d.pick("No desserts, but there is Jeera Rice.", ["Kadai Paneer"])!.items).toHaveLength(1);
   });
+  it("shows all safe substitutes when the reply names one of them", () =>
+    expect(names("Nobody sells roti. Would you like Dabeli instead?")).toEqual(["Dabeli (Large)", "Idli Sambar (Combo)"]));
   it("falls back to the last options", () =>
     expect(names("Which one would you like?")).toEqual(["Idli Sambar (Combo)", "Dabeli (Large)"]));
 });

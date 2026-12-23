@@ -122,7 +122,7 @@ export const TOOLS: Tool[] = [
         .max(200)
         .optional()
         .describe(
-          "Dish, cuisine or restaurant name, for example 'chicken biryani'. Leave out words like 'dinner' or 'under 300'.",
+          "Dish, cuisine or restaurant name, for example 'chicken biryani', or a wish: 'healthy', 'high protein', 'sweet'. Leave out words like 'dinner' or 'under 300'.",
         ),
       cuisine: z
         .string()

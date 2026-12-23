@@ -95,8 +95,8 @@ describe("words", () => {
     expect(queryTokens("something sweet")).toEqual(["dessert"]);
   });
   it("reads everyday words the way people mean them", () => {
-    for (const light of ["kuch halka", "halka phulka", "something healthy", "diet food"])
-      expect(queryTokens(light), light).toEqual(["light"]);
+    for (const light of ["kuch halka", "halka phulka", "something light", "diet food"])
+      expect(queryTokens(light), light).toEqual(["healthy"]);
     expect(queryTokens("a phulka")).toEqual(["phulka"]); // alone, that's a bread
     expect(queryTokens("dal chawal")).toEqual(["dal", "rice"]);
     expect(queryTokens("something high protein")).toEqual(["protein"]);

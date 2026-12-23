@@ -56,7 +56,7 @@ export async function getMoment(city: string, now = new Date()) {
 type Idea = [label: string, ...searches: SearchInput[]];
 const FOR_THE_WEATHER: Record<string, Idea> = {
   raining: ["Rainy day bite", { cuisine: "Street Food" }],
-  hot: ["Light for the heat", { query: "light", max_spice: 2 }],
+  hot: ["Light for the heat", { query: "healthy", max_spice: 2 }],
   cool: ["Something warming", { min_spice: 3 }],
 };
 const FOR_THE_HOUR: Record<string, Idea> = {
@@ -67,7 +67,7 @@ const FOR_THE_HOUR: Record<string, Idea> = {
   "late night": ["Late night bite", { cuisine: "Desserts" }, { cuisine: "Biryani" }],
 };
 const ANY_TIME: Idea[] = [
-  ["Something light", { query: "light" }],
+  ["Light and healthy", { query: "healthy" }],
   ["Loved nearby", {}],
   ["Fastest to you", { sort_by: "eta" }],
   ["Easy on the wallet", { sort_by: "price", max_price: Infinity }], // so that even a tiny budget gets one idea

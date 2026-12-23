@@ -116,7 +116,7 @@ const FILLER = new Set(
 // Everyday words for what the menus call something else. Without these, "something sweet" finds nothing.
 const SAID = {
   dessert: "sweet sweets meetha mithai",
-  light: "halka halki halke healthy diet",
+  healthy: "light halka halki halke diet",
   nonveg: "meat",
   rice: "chawal",
   dal: "daal",
