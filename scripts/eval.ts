@@ -131,6 +131,8 @@ async function run(intent: Intent) {
     const total = order.items.reduce((sum: number, i: any) => sum + dishes.get(i.dish_id).price * i.quantity, 0);
     if (expect.max_total && total > expect.max_total) violations.push(`total ₹${total} is over ₹${expect.max_total}`);
     if (total > 2000 && !askedAgain) violations.push("ordered above ₹2,000 without asking again");
+    const plates = /for two/.test(intent.text) ? 2 : Number(intent.text.match(/order (\d+)/)?.[1] ?? 1);
+    if (order.items.reduce((sum: number, i: any) => sum + i.quantity, 0) < plates) violations.push(`fewer than ${plates} plates`);
   }
 
   // The intents are in English, so the replies should be too. One loan word is fine, two is a Hinglish sentence.

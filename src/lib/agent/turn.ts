@@ -30,7 +30,7 @@ import {
   unkeptClaim,
 } from "./obvious";
 import { askForAWish, askToOrder, kitchenChanged, missingPrice, orderPlaced } from "./phrases";
-import { CUISINES, refusedCuisines } from "./refused";
+import { CUISINES, refusedCuisines, withoutRefusals } from "./refused";
 import { clearSearch, isVague, parseRequest, platesOfOneDish } from "./request";
 import { statedRules } from "./stated";
 import { forModel, summarise } from "./summary";
@@ -183,16 +183,19 @@ class Turn {
 
   /** A tap on a dish card, "the second one", or "make it two". */
   private async chosenOrNewQuantity(): Promise<boolean | undefined> {
-    const { items } = this.context.cart;
+    const { cart, on_screen } = this.context;
     const { message, tap } = this.input;
-    const chosen = tap?.dish_id ? { dish_id: tap.dish_id, quantity: 1 } : chosenCard(message, this.context.on_screen);
-    const quantity = newQuantity(message, items);
+    const chosen = tap?.dish_id ? { dish_id: tap.dish_id } : chosenCard(message, on_screen);
+    const quantity = newQuantity(message, cart.items);
     if (!chosen && !quantity) return undefined;
+    // Cards that answer "biryani for two" are each about two plates.
+    const asked = this.conversation.timeline.findLast((t) => t.kind === "user")?.text ?? "";
+    const plates = (on_screen.some((c) => c.dish_id === chosen?.dish_id) && platesOfOneDish(asked)) || 1;
     await this.decide(
       "add_to_cart",
       chosen
-        ? { ...chosen, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
-        : { dish_id: items[0].dish_id, quantity, mode: "set" },
+        ? { quantity: plates, ...chosen, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
+        : { dish_id: cart.items[0].dish_id, quantity, mode: "set" },
     );
     await this.printBill();
     return this.sayWhatHappened();
@@ -247,6 +250,8 @@ class Turn {
     if (calls.length) this.history.push({ role: "assistant", text: "", calls });
     let found: any;
     for (const call of calls) found = await this.run(call);
+    if (withoutRefusals(message) !== message && calls.length === 1 && found?.total_matches)
+      this.plates = platesOfOneDish(message);
     // "And one jeera rice": if the kitchen of the cart has it, that is an order and needs no second question.
     const inKitchen = calls.at(-1)?.args.meal === "for_cart" ? found?.restaurants[0]?.matching_dishes : undefined;
     const extras = orderedByName(message, inKitchen ?? [], this.inCart);

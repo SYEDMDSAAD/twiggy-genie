@@ -19,7 +19,7 @@ import {
   unkeptClaim,
 } from "@/lib/agent/obvious";
 import { askToOrder } from "@/lib/agent/phrases";
-import { refusedCuisines } from "@/lib/agent/refused";
+import { refusedCuisines, withoutRefusals } from "@/lib/agent/refused";
 import { clearSearch, isVague, parseRequest, platesOfOneDish } from "@/lib/agent/request";
 import { spokenText } from "@/lib/agent/speech";
 import { statedRules } from "@/lib/agent/stated";
@@ -31,6 +31,8 @@ describe("platesOfOneDish", () => {
     expect(platesOfOneDish("paneer biryani for two")).toBe(2);
     expect(platesOfOneDish("kuch bhi chalega")).toBe(1); // "anything", not "also"
     expect(platesOfOneDish("Kuch halka sa lunch, jaldi")).toBe(1); // a comma, but no second dish
+    for (const text of ["something tasty and spicy", "give me something cheap and quick", "spicy and under 300"])
+      expect(platesOfOneDish(text), text).toBe(1);
     for (const text of ["a dosa and a lassi", "biryani with raita", "chole aur rice", "dosa, vada", "dosa bhi"])
       expect(platesOfOneDish(text), text).toBeUndefined();
   });
@@ -39,16 +41,18 @@ describe("platesOfOneDish", () => {
 describe("chosenCard", () => {
   const onScreen = ["A", "B", "C"].map((id) => ({ dish_id: id, name: `Dish ${id}` }));
   it.each([
-    ["The first option please", "A", 1],
-    ["ok, the second one", "B", 1],
-    ["I'll take the 3rd", "C", 1],
-    ["option 2", "B", 1],
-    ["number three please", "C", 1],
+    ["The first option please", "A"],
+    ["ok, the second one", "B"],
+    ["I'll take the 3rd", "C"],
+    ["option 2", "B"],
+    ["number three please", "C"],
+    ["pehla wala do", "A"], // "do" is "give" here
+    ["पहला वाला दे दो", "A"],
     ["The first option please, 10 of them", "A", 10],
     ["doosra wala, do plate", "B", 2],
-    ["pehla wala do", "A", 1], // "do" is "give" here
-    ["पहला वाला दे दो", "A", 1],
-  ])("%s", (message, dish_id, quantity) => expect(chosenCard(message, onScreen)).toEqual({ dish_id, quantity }));
+  ])("%s", (message, dish_id, quantity?: number) =>
+    expect(chosenCard(message, onScreen)).toEqual({ dish_id, ...(quantity && { quantity }) }),
+  );
   it.each([
     "is the first one spicy?",
     "the first and the third",
@@ -166,11 +170,12 @@ describe("backup parser", () => {
     expect(clear("Kuch halka sa lunch, jaldi")).toEqual({ query: "healthy", sort_by: "eta" });
     expect(clear("I'm craving pizza")).toEqual({ query: "pizza" }); // often asked for, so worth a look even if nobody sells it
     expect(clear("I want to eat something high protein")).toEqual({ query: "protein" });
+    expect(clear("Hello, I want something really spicy to eat")).toEqual({ min_spice: 4 });
+    expect(clear("something mild, but no Chinese")).toEqual({ max_spice: 1 }); // turn.ts leaves Chinese out of every search
+    expect(clear("what about some chinese food")).toEqual({ query: "chinese" });
     for (const anything of ["surprise me", "kuch bhi chalega", "you choose"]) expect(clear(anything), anything).toEqual({});
     for (const unclear of [
       "something nice",
-      "something really spicy", // "really" asks for more than spicy
-      "something mild, but no Chinese",
       "biryani without onion",
       "what is the kadai paneer like",
       "order from Spice House 7, whatever they recommend",
@@ -354,6 +359,7 @@ describe("cards match the reply", () => {
       "rice-228",
     ]);
     expect(ids("Kadai Paneer from Tadka Cafe 73 is ₹272. Shall I add the Kadai Paneer?")).toEqual(["paneer-tadka"]);
+    expect(ids("Kadai Paneer from Dosa Co 25 for ₹272 or Tadka Cafe 73 for ₹272?")).toEqual(["paneer-dosa", "paneer-tadka"]);
   });
 });
 
@@ -366,6 +372,18 @@ describe("refused cuisines", () => {
     [["get me some biryani"], []],
     [["don't you have Chinese?"], []],
   ])("%j", (messages, expected) => expect(refusedCuisines(messages)).toEqual(expected));
+});
+
+describe("withoutRefusals", () => {
+  it.each([
+    ["no no I don't want South Indian food I want something crazy spicy", "I want something crazy spicy"],
+    ["no I don't want to eat South Indian", ""],
+    ["something mild for dinner, but no Chinese", "something mild for dinner, but"],
+    ["chinese nahi chahiye, kuch teekha do", ", kuch teekha do"],
+    ["don't you have Chinese?", "don't you have Chinese?"],
+    ["no, Chinese is fine", "no, Chinese is fine"],
+    ["no onions please", "no onions please"],
+  ])("%s", (message, rest) => expect(withoutRefusals(message).trim()).toBe(rest));
 });
 
 describe("tool calls that go wrong", () => {
@@ -417,6 +435,14 @@ describe("steps that need no model", () => {
       earlier: [],
       ...more,
     }).map((c) => c.args);
+  it("searches again when a cuisine is refused, for the same wish or the new one", () => {
+    const lastSearch = { min_spice: 3, max_price: 300, limit: 6 };
+    expect(plan("no I don't want to eat South Indian", { lastSearch })).toEqual([{ min_spice: 3, max_price: 300 }]);
+    expect(plan("no South Indian, something mild", { lastSearch })).toEqual([{ max_spice: 1 }]);
+    // They wanted a dosa, and no kitchen but a South Indian one makes it. What now is for the model to ask.
+    expect(plan("no South Indian please", { lastSearch: { query: "dosa" } })).toEqual([]);
+    expect(plan("no South Indian, do you have pasta bake?", { lastSearch })).toEqual([]);
+  });
   it("keeps one portion when the dish is already in the cart", () =>
     expect(plan("ok add kadai paneer", { inCart: [paneer] })[0]).toMatchObject({ dish_id: "D9", quantity: 1, mode: "set" }));
   it("looks in the same kitchen for what goes with the cart", () => {

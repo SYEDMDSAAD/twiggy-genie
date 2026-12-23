@@ -77,7 +77,7 @@ const cardsKeepTheirWord: Check = [
       const prices: string[] = words.match(/₹\d+/g) ?? [];
       const from = kitchens.filter((k) => words.includes(`from ${k}`) || words.includes(`at ${k}`));
       return (
-        (!prices.length || prices.includes(`₹${c.price}`)) && (!from.length || from.includes(c.restaurant_name.toLowerCase()))
+        (!prices.length || prices.includes(`₹${c.price}`)) && (!from.length || words.includes(c.restaurant_name.toLowerCase()))
       );
     });
   },

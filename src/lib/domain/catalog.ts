@@ -120,6 +120,7 @@ const SAID = {
   nonveg: "meat",
   rice: "chawal",
   dal: "daal",
+  street: "chatpata chatpati",
 };
 const MENU_WORD = new Map(Object.entries(SAID).flatMap(([menu, said]) => said.split(" ").map((word) => [word, menu] as const)));
 

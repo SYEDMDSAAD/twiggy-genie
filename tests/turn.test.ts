@@ -121,6 +121,28 @@ describe("ordering", () => {
     expect(reply.text).toMatch(/Shall I place the order\?$/);
     expect(reply.linesLeft).toBe(1);
   });
+  it("keeps the number of plates when they choose from the cards", async () => {
+    for (const how of ["words", "tap"]) {
+      const user = await person();
+      const { options } = await user.say("paneer biryani for two", "Nobody here makes it. Which of these instead?");
+      const [, second] = options!.items;
+      const reply =
+        how === "tap"
+          ? await user.press(`Add ${second.dish_name}`, { dish_id: second.dish_id }, "never said")
+          : await user.say("the second one", "never said");
+      expect(reply.preview!.items, how).toMatchObject([{ dish_id: second.dish_id, quantity: 2 }]);
+    }
+  });
+  it("searches again by itself when they turn down a cuisine", async () => {
+    const user = await person();
+    await user.say("something spicy", [["add_to_cart", DOSA]], "never said");
+    const paneer = { dish_id: "D0618", replace_cart: true }; // Kadai Paneer from Dosa Co 25
+    const reply = await user.say("no I don't want to eat South Indian", [["add_to_cart", paneer]], "never said");
+    expect(reply.steps).toEqual(["search_restaurants", "add_to_cart", "preview_order"]);
+    expect(reply.tools[0].args).toMatchObject({ min_spice: 3, exclude_cuisines: ["South Indian"] });
+    expect(reply.text).toMatch(/Shall I place the order\?/);
+    expect(reply.linesLeft).toBe(1);
+  });
   it("asks one question if the first message says nothing about food, and then lets the model choose", async () => {
     const user = await person();
     const reply = await user.say("something nice", [["add_to_cart", DOSA]], "never said");

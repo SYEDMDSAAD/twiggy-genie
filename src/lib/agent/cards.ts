@@ -127,5 +127,11 @@ function mentionsOf(dishes: string[], text: string): { dish: string; words: stri
   if (!dishes.length) return [];
   const longestFirst = [...new Set(dishes)].sort((a, b) => b.length - a.length); // "Mysore Masala Dosa" isn't also "Masala Dosa"
   const found = [...text.matchAll(new RegExp(longestFirst.join("|"), "g"))];
-  return found.map((m, i) => ({ dish: m[0], words: text.slice(m.index, found[i + 1]?.index).split(/[.!?]\s|\n/)[0] }));
+  return found.flatMap((m, i) => {
+    const [words] = text.slice(m.index, found[i + 1]?.index).split(/[.!?]\s|\n/);
+    // "Aloo Paratha from Chaat House 49 for ₹231 or Dosa Junction 97 for ₹228" is two offers.
+    const [first, ...others] = words.split(/\b(?:or|ya)\b/);
+    const offers = first.includes("₹") ? [first, ...others.filter((o) => o.includes("₹"))] : [words];
+    return offers.map((words) => ({ dish: m[0], words }));
+  });
 }

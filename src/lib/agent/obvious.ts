@@ -4,7 +4,8 @@ import { OFTEN_ASKED } from "../domain/pivot";
 import { mentions } from "../domain/policy";
 import { spell } from "./cards";
 import { N, num } from "./numbers";
-import { parseRequest } from "./request";
+import { CUISINES, withoutRefusals } from "./refused";
+import { parseRequest, understood } from "./request";
 import type { ToolCall } from "./types";
 
 interface Item {
@@ -125,7 +126,7 @@ const PLACES = [
 ];
 const CHOOSING = new Set("ok okay yes haan add take go with let s ll one option dish of them दो दे दीजिए चाहिए".split(" "));
 /** "The second one please" or "pehla wala, do plate": which card, and how many. Undefined if the message says anything more. */
-export function chosenCard(message: string, onScreen: Item[]): { dish_id: string; quantity: number } | undefined {
+export function chosenCard(message: string, onScreen: Item[]): { dish_id: string; quantity?: number } | undefined {
   const place = PLACES.findIndex((p) => p.test(message));
   const card = onScreen[place];
   if (!card || message.includes("?")) return undefined;
@@ -136,7 +137,7 @@ export function chosenCard(message: string, onScreen: Item[]): { dish_id: string
     .toLowerCase();
   const words = rest.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
   return words.every((w) => POLITE.has(w) || CHOOSING.has(w))
-    ? { dish_id: card.dish_id, quantity: num(count?.[1]) ?? 1 }
+    ? { dish_id: card.dish_id, ...(count && { quantity: num(count[1]) }) }
     : undefined;
 }
 
@@ -218,6 +219,13 @@ export function obviousCalls(s: Situation): ToolCall[] {
   if (MORE.test(message) && s.lastSearch && !(PAIR.test(message) && inCart.length)) {
     const { exclude_dishes, meal, limit, query, ...filters } = s.lastSearch;
     return [search({ ...filters, exclude_dishes: [...new Set([...s.alreadyOffered, ...inCart.map((i) => i.name)])], limit: 6 })];
+  }
+  // "No, I don't want South Indian": the same wish again, or the new one that follows. `turn.ts` leaves the refused cuisine out.
+  if (s.lastSearch && withoutRefusals(message) !== message) {
+    const { exclude_dishes, meal, limit, query, ...filters } = s.lastSearch;
+    const wish = understood(message, [...s.allDishes, ...CUISINES]);
+    if (wish && Object.keys(wish).length) return [search(wish)];
+    if (wish && !query) return [search(filters)];
   }
   // The server would refuse it, so look straight away for the closest dish they do eat. A "no" then always comes with an offer.
   const wrong = offDiet(message, s.diet, s.allDishes);

@@ -100,8 +100,8 @@ Small models also forget, so code settles these before or after the model speaks
 | Code | What it settles |
 |---|---|
 | `gate.ts` | Is this a yes, is it for the bill, and is it for the dish that is waiting? |
-| `refused.ts` | "No South Indian" holds for the whole chat |
-| `request.ts` | Price, time, spice, allergies and quantity in a request |
+| `refused.ts` | "No South Indian" holds for the whole chat, and starts a new search by itself |
+| `request.ts` | Price, time, spice, allergies and quantity in a request. "Biryani for two" stays two plates when the user then picks a card |
 | `obvious.ts` | Dishes ordered by name, tapped or accepted cards, "what goes with this", "different options", price limits, foods nobody sells, and false "I've added it" claims, also when one is hidden in "I've kept X and added Y". Meat for a vegetarian is searched before the model speaks, so a "no" always comes with an offer. "Aloo paratha with kadai paneer" keeps the paneer and adds the paratha, if that kitchen has one |
 | `cards.ts` | Each dish the reply names gets its own card, with the size, price and kitchen the words give it |
 | `stated.ts` | "I'm allergic to peanuts" and "I'm Jain" become profile rules. "No peanuts today" only filters this chat |
