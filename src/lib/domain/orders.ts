@@ -34,6 +34,8 @@ function assertOrderable(cart: Cart, user: User) {
   }
 }
 
+const DIET_CHECK: Record<User["diet"], string> = { veg: "Every dish is vegetarian", jain: "Every dish is Jain friendly", eggetarian: "No meat or fish in any dish", nonveg: "You eat everything" };
+
 /** The Safety Receipt: what the code checked, in words a person can read. */
 function safetyReceipt(cart: Cart, user: User, now: Date): Check[] {
   const r = cart.restaurant!;
@@ -41,7 +43,7 @@ function safetyReceipt(cart: Cart, user: User, now: Date): Check[] {
   const over = cart.total - user.budget;
   const km = distanceKm(r, user);
   const checks: Check[] = [
-    { name: "Diet", status: "pass", detail: `Every dish fits ${user.diet}` },
+    { name: "Diet", status: "pass", detail: DIET_CHECK[user.diet] },
     { name: "Allergens", status: "pass", detail: user.allergens.length ? `No ${names(user.allergens)} listed in any dish` : "No allergies on your profile" },
     over > 0 ? { name: "Budget", status: "warn", detail: `₹${over} over your usual ₹${user.budget}` } : { name: "Budget", status: "pass", detail: `₹${-over} left of ₹${user.budget}` },
     { name: "Kitchen", status: "pass", detail: `${r.name} is taking orders` },

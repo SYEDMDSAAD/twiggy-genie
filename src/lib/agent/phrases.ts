@@ -4,17 +4,17 @@ import type { Language } from "./language";
 
 const list = (items: { quantity: number; name: string }[]) => items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
 
-/** The question under a new bill. `unchecked` are allergies that the menus have no data on. */
-export function askToOrder(bill: Preview, language: Language, unchecked: string[] = []): string {
+/** The question under a new bill. `unchecked` are allergies the menus have no data on, and `replaced` is the kitchen whose dishes had to go. */
+export function askToOrder(bill: Preview, language: Language, { unchecked = [], replaced }: { unchecked?: string[]; replaced?: string } = {}): string {
   const { total, eta_minutes: minutes, over_budget_by: over } = bill;
   const [dishes, kitchen, missing] = [list(bill.items), bill.restaurant!.name, unchecked.join(", ")];
   if (language.startsWith("Hindi")) {
-    return `${kitchen} से ${dishes}: ₹${total}, लगभग ${minutes} मिनट।${over ? ` यह आपके बजट से ₹${over} ज़्यादा है।` : ""}${missing ? ` मेन्यू में ${missing} की जानकारी नहीं है, रेस्टोरेंट से पूछ लीजिए।` : ""} क्या मैं ऑर्डर कर दूँ?`;
+    return `${kitchen} से ${dishes}: ₹${total}, लगभग ${minutes} मिनट।${replaced ? ` एक ऑर्डर एक ही किचन से आता है, इसलिए ${replaced} का खाना हटा दिया है।` : ""}${over ? ` यह आपके बजट से ₹${over} ज़्यादा है।` : ""}${missing ? ` मेन्यू में ${missing} की जानकारी नहीं है, रेस्टोरेंट से पूछ लीजिए।` : ""} क्या मैं ऑर्डर कर दूँ?`;
   }
   if (language.startsWith("Hinglish")) {
-    return `${kitchen} se ${dishes}: ₹${total}, lagbhag ${minutes} minute.${over ? ` Yeh aapke budget se ₹${over} zyada hai.` : ""}${missing ? ` Menu mein ${missing} ki jaankari nahi hai, restaurant se pooch lijiye.` : ""} Order place kar doon?`;
+    return `${kitchen} se ${dishes}: ₹${total}, lagbhag ${minutes} minute.${replaced ? ` Ek order ek hi kitchen se aata hai, isliye ${replaced} ka khana hata diya hai.` : ""}${over ? ` Yeh aapke budget se ₹${over} zyada hai.` : ""}${missing ? ` Menu mein ${missing} ki jaankari nahi hai, restaurant se pooch lijiye.` : ""} Order place kar doon?`;
   }
-  return `${dishes} from ${kitchen}: ₹${total}, about ${minutes} minutes.${over ? ` That's ₹${over} over your usual budget.` : ""}${missing ? ` The menu doesn't say if there is ${missing} in it, so please ask the restaurant.` : ""} Shall I place the order?`;
+  return `${dishes} from ${kitchen}: ₹${total}, about ${minutes} minutes.${replaced ? ` One order comes from one kitchen, so your ${replaced} dishes are out of the cart.` : ""}${over ? ` That's ₹${over} over your usual budget.` : ""}${missing ? ` The menu doesn't say if there is ${missing} in it, so please ask the restaurant.` : ""} Shall I place the order?`;
 }
 
 export function orderPlaced({ restaurant, eta_minutes: minutes }: OrderView, language: Language): string {

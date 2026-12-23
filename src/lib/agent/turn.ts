@@ -125,8 +125,9 @@ class Turn {
 
   /** A new bill or a placed order needs no model to describe it. Anything else, such as a refusal, does. */
   private sayWhatHappened(): boolean {
-    const { shown: { order, preview }, context: { language, profile } } = this;
-    const text = order ? orderPlaced(order, language) : preview ? askToOrder(preview, language, profile.unverified_allergens) : "";
+    const { shown: { order, preview }, context: { language, profile, cart: before } } = this;
+    const replaced = before.restaurant && before.restaurant.id !== this.cart.restaurant?.id ? before.restaurant.name : undefined;
+    const text = order ? orderPlaced(order, language) : preview ? askToOrder(preview, language, { unchecked: profile.unverified_allergens, replaced }) : "";
     if (!text) return false;
     this.used = "code";
     this.send({ type: "text", delta: text });

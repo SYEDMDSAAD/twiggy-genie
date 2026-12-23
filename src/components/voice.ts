@@ -42,7 +42,7 @@ async function playReply(signal: AbortSignal) {
 
 /** The browser's own voice, only for when ours is busy. A calmer Indian voice is chosen if there is one. */
 const browserVoice = (text: string) => new Promise<void>((resolve) => {
-  const words = new SpeechSynthesisUtterance(text.replace(/₹\s?([\d,]+)/g, "$1 rupees"));
+  const words = new SpeechSynthesisUtterance(text.replace(/₹(\d+(?:,\d+)*)/g, "$1 rupees"));
   words.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
   const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-") === words.lang);
   words.voice = voices.find((v) => /natural|neerja|swara|heera|google/i.test(v.name)) ?? voices[0] ?? null;
@@ -66,6 +66,7 @@ export function useVoice({ onWords, onHeard }: { onWords: (text: string) => void
   const microphone = useRef<any>(null);
   const speaking = useRef<AbortController>(null);
   const byVoice = useRef(false); // the last message was spoken, so listen again after the reply
+  const tapped = useRef(false); // iPhones allow the microphone only after a tap, so listening again by ourselves may fail. That's no problem to report
   const handlers = useRef({ onWords, onHeard });
   handlers.current = { onWords, onHeard };
   const wantsSound = useRef(aloud);
@@ -90,7 +91,7 @@ export function useVoice({ onWords, onHeard }: { onWords: (text: string) => void
       setAloud(true); // someone who speaks wants to hear the answer
       handlers.current.onHeard(words);
     };
-    r.onerror = (e: any) => setProblem(PROBLEMS[e.error] ?? "");
+    r.onerror = (e: any) => setProblem((tapped.current && PROBLEMS[e.error]) || "");
     r.onend = () => setState((s) => (s === "listening" ? "quiet" : s));
     microphone.current = r;
     setCanListen(true);
@@ -99,7 +100,7 @@ export function useVoice({ onWords, onHeard }: { onWords: (text: string) => void
 
   return {
     canListen, state, aloud, problem, hush,
-    toggleListening: () => { allowSound(); if (state === "listening") microphone.current.stop(); else listen(); },
+    toggleListening: () => { allowSound(); tapped.current = true; if (state === "listening") microphone.current.stop(); else listen(); },
     toggleAloud: () => { allowSound(); if (aloud) hush(); setAloud(!aloud); },
     /** Reads the reply that has just finished. After a spoken message it then listens again, so a whole order needs one tap. */
     say: async (text: string, { listenAfter = true } = {}) => {
@@ -112,6 +113,7 @@ export function useVoice({ onWords, onHeard }: { onWords: (text: string) => void
       await playReply(mine.signal).catch(() => (mine.signal.aborted ? undefined : browserVoice(text)));
       if (mine.signal.aborted) return;
       setState("quiet");
+      tapped.current = false;
       if (spoken && listenAfter) listen();
     },
   };

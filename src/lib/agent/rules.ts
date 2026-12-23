@@ -122,7 +122,7 @@ function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]
   }
   switch (last.name) {
     case "add_to_cart": return call("preview_order");
-    case "preview_order": return say(askToOrder(d, c.language, c.profile.unverified_allergens));
+    case "preview_order": return say(askToOrder(d, c.language, { unchecked: c.profile.unverified_allergens }));
     case "place_order": return say(orderPlaced(d, c.language));
     case "cancel_order": return say("Done, that order is cancelled.");
     case "track_order":

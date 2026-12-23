@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, rupees } from "@/lib/client";
 import { VegMark } from "./food";
-import { ProfileFields, readProfile } from "./profile-form";
+import { dietName, ProfileFields, readProfile } from "./profile-form";
 
 export function Table({ id, host, city, areas, signedIn }: { id: string; host: string; city: string; areas: string[]; signedIn: boolean }) {
   const [table, setTable] = useState<any>(null);
@@ -20,8 +20,9 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
 
   const act = async (work: () => Promise<unknown>) => { setError(""); try { await work(); } catch (e) { setError((e as Error).message); } };
   const join = () => act(async () => setTable(await api(`/api/tables/${id}/join`, { method: "POST" })));
+  const title = `${host === "Guest" ? "A friend" : host}'s table`;
   const share = () => {
-    const link = { title: `${host}'s table on Twiggy`, text: "Eat with us. Say what you can eat, and Twiggy finds a kitchen for everyone.", url: location.href };
+    const link = { title: `${title} on Twiggy`, text: "Eat with us. Say what you can eat, and Twiggy finds a kitchen for everyone.", url: location.href };
     if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.(link)) navigator.share(link).catch(() => {}); // the phone's own share sheet
     else navigator.clipboard.writeText(location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   };
@@ -29,7 +30,7 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
 
   if (needsProfile) return (
     <main className="mx-auto max-w-xl px-4 py-10">
-      <h1 className="text-4xl font-bold">{host}'s table in {city}</h1>
+      <h1 className="text-4xl font-bold">{title} in {city}</h1>
       <p className="mt-2 text-ink-2">Say what you can eat. Twiggy finds one kitchen that works for everyone. Friends see your name and diet, never your allergies.</p>
       <form className="mt-6 grid gap-4" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; act(async () => {
         await api("/api/auth/guest", { body: readProfile(form) });
@@ -45,7 +46,7 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
   if (!table) return <main className="mx-auto max-w-xl px-4 py-10">{alert || "Loading…"}</main>;
   if (!table.joined) return (
     <main className="mx-auto max-w-xl px-4 py-10">
-      <h1 className="text-4xl font-bold">{host}'s table in {city}</h1>
+      <h1 className="text-4xl font-bold">{title} in {city}</h1>
       <p className="mt-2 text-ink-2">Twiggy uses your saved diet, allergies and budget. Friends see your name and diet, never your allergies.</p>
       <button className="btn-main mt-5 text-lg" onClick={join}>Join the table</button>{alert}
     </main>
@@ -53,9 +54,9 @@ export function Table({ id, host, city, areas, signedIn }: { id: string; host: s
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <h1 className="text-5xl font-bold">{host}'s table</h1>
+      <h1 className="text-5xl font-bold">{table.members[0].you ? "Your table" : title}</h1>
       <ul className="mt-5 flex flex-wrap gap-2">
-        {table.members.map((m: any, i: number) => <li key={i} className={`rounded-lg border px-3 py-1.5 ${m.you ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}>{m.you ? `${m.name} (you)` : m.name}, {m.diet}{m.ordered && ", ordered"}</li>)}
+        {table.members.map((m: any, i: number) => <li key={i} className={`rounded-lg border px-3 py-1.5 ${m.you ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}>{m.you ? "You" : m.name}, {dietName(m.diet)}{m.ordered && ", ordered"}</li>)}
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button className={table.members.length === 1 ? "btn-main" : "btn-quiet"} onClick={share}>{copied ? "Link copied" : "Invite friends"}</button>

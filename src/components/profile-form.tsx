@@ -7,11 +7,12 @@ export interface Profile { id: string; name: string; email: string | null; diet:
 const DIETS = [["veg", "Vegetarian"], ["jain", "Jain"], ["eggetarian", "Eggetarian"], ["nonveg", "Non-veg"]] as const;
 const ALLERGENS = [["dairy", "Dairy"], ["gluten", "Gluten"], ["soy", "Soy"], ["peanut", "Peanut"], ["tree_nut", "Tree nuts"], ["egg", "Egg"], ["shellfish", "Shellfish"]] as const;
 
+export const dietName = (diet: string) => DIETS.find(([key]) => key === diet)?.[1] ?? diet;
 const words = (list: string[]) => list.join(", ").replaceAll("_", " ");
 /** "Vegetarian, no peanut": the rules in a few words. */
 export const rulesInWords = (p: Profile) => {
   const avoid = [...p.allergens, ...p.unverified_allergens];
-  return `${DIETS.find(([diet]) => diet === p.diet)?.[1] ?? p.diet}${avoid.length ? `, no ${words(avoid)}` : ""}`;
+  return `${dietName(p.diet)}${avoid.length ? `, no ${words(avoid)}` : ""}`;
 };
 
 const chip = "flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-paper px-3.5 has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-marigold-2";

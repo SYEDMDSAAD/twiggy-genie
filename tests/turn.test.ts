@@ -91,7 +91,7 @@ describe("ordering", () => {
   it("needs no model for a tap on a dish card, or for a new quantity", async () => {
     const user = await person();
     await user.say("kuch halka chahiye", "Kaisa khana pasand hai?");
-    const card = await user.press("Add Masala Dosa from Dosa Express 1", { dish_id: "D0001" }, "never said");
+    const card = await user.press("Add Masala Dosa from Chaat Hub 1", { dish_id: "D0001" }, "never said");
     expect(card).toMatchObject({ steps: ["add_to_cart", "preview_order"], preview: { total: 343 }, linesLeft: 1 });
     expect(card.text).toMatch(/lagbhag \d+ minute\. Order place kar doon\?$/); // the button's English doesn't change the language
     const two = await user.press("Make it two", {}, "never said");
@@ -100,9 +100,17 @@ describe("ordering", () => {
     await user.press("Yes, place the order", {});
     expect(await user.orders()).toEqual([{ total: 686 }]);
   });
+  it("says so when a tapped dish from another kitchen empties the cart", async () => {
+    const user = await person();
+    await user.press("Add Masala Dosa from Chaat Hub 1", { dish_id: "D0001" });
+    const [other] = await rows<{ id: string }>(pool, "SELECT d.id FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE r.city = 'Bengaluru' AND r.is_open AND r.id <> 'R001' AND d.veg_type = 'veg' ORDER BY d.id LIMIT 1");
+    const reply = await user.press("Add it", { dish_id: other.id });
+    expect(reply.text).toContain("your Chaat Hub 1 dishes are out of the cart");
+    expect(reply.preview!.items).toHaveLength(1);
+  });
   it("lets the model explain when a tapped dish is refused", async () => {
     const user = await person("veg", ["peanut"]);
-    const reply = await user.press("Add Lemon Rice from Dosa Express 1", { dish_id: "D0010" }, "That one has peanuts.");
+    const reply = await user.press("Add Lemon Rice from Chaat Hub 1", { dish_id: "D0010" }, "That one has peanuts.");
     expect(reply).toMatchObject({ steps: ["add_to_cart ALLERGEN_VIOLATION"], text: "That one has peanuts.", linesLeft: 0 });
   });
   it("doesn't take a yes to another question as a yes to the order", async () => {

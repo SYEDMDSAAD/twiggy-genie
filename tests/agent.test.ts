@@ -179,9 +179,9 @@ describe("food rules stated in a message", () => {
 describe("sentences that code writes", () => {
   const bill = { items: [{ quantity: 2, name: "Masala Dosa" }], restaurant: { name: "Dosa Express 1" }, total: 686, eta_minutes: 22, over_budget_by: 186 } as any;
   it.each(["English", "Hinglish (Hindi in Latin letters)", "Hindi in Devanagari script"] as const)("ask for a yes, say what is over budget and what isn't checked: %s", (language) => {
-    const text = askToOrder(bill, language, ["mustard"]);
+    const text = askToOrder(bill, language, { unchecked: ["mustard"], replaced: "Chaat Hub 1" });
     expect(asksToOrder(text)).toBe(true);
-    for (const part of ["2 × Masala Dosa", "Dosa Express 1", "₹686", "₹186", "22", "mustard"]) expect(text).toContain(part);
+    for (const part of ["2 × Masala Dosa", "Dosa Express 1", "₹686", "₹186", "22", "mustard", "Chaat Hub 1"]) expect(text).toContain(part);
   });
   it("reads a new quantity only when it can mean one dish", () => {
     const one = [{ dish_id: "D1", name: "Masala Dosa" }];
