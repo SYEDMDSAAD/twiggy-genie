@@ -17,6 +17,8 @@ export interface Context {
   moment: { time: string; part_of_day: string; weather: string | null };
   pending: Pending | null;
   language: Language;
+  /** The option cards under Genie's last reply. "The second one" and "Kadai Paneer is good" point at these. */
+  on_screen: { dish_id: string; name: string; restaurant: string; price: number; spice_level: number }[];
 }
 
 /** A preview the user has seen and not yet answered. */

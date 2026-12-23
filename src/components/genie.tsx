@@ -50,7 +50,7 @@ export function Genie({ user: initialUser, cities }: { user: Profile; cities: Ci
           case "tool_done": return patch((l) => ({ tools: l.tools.map((t) => (t.id === e.id ? { ...t, ...e, type: undefined } : t)) }));
           case "cart": setReceipt(undefined); return setCart(e.cart);
           case "preview": setReceipt(e.preview.safety_receipt); return patch(() => ({ preview: e.preview, options: undefined }));
-          case "options": return patch((l) => (l.preview ? {} : { options: e }));
+          case "options": return patch(() => ({ options: e }));
           case "order": return patch(() => ({ order: e.order }));
           case "error": return patch(() => ({ error: e.message }));
         }
@@ -193,7 +193,6 @@ function GenieReply({ item, live, onSend }: { item: Extract<Item, { kind: "genie
       {waiting && <p className="working text-ink-2">Thinking…</p>}
       {item.text && <p className="whitespace-pre-wrap text-lg">{item.text}</p>}
       {item.error && <p role="alert" className="font-semibold text-chilli">{item.error}</p>}
-      {item.options && !item.preview && !item.busy && <Options options={item.options} disabled={!live} onPick={onSend} />}
       {item.preview && (
         <section className="mt-3 rounded-lg border border-line bg-paper p-4" aria-label="Order preview">
           <p className="font-semibold">{item.preview.items.map((i: any) => `${i.quantity} × ${i.name}`).join(", ")}</p>
@@ -208,6 +207,7 @@ function GenieReply({ item, live, onSend }: { item: Extract<Item, { kind: "genie
           </div>}
         </section>
       )}
+      {item.options && !item.busy && <Options options={item.options} disabled={!live} onPick={onSend} />}
       {item.order && <Tracker order={item.order} />}
     </li>
   );

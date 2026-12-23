@@ -25,10 +25,10 @@ describe("backup parser", () => {
 });
 
 describe("model order", () => {
-  it("tries each model, waits, retries the first, and ends with the rules parser", async () => {
+  it("tries each model, waits, retries the first two, and ends with the rules parser", async () => {
     const { models } = await import("@/lib/agent/run");
     vi.stubEnv("LLM_PROVIDER", "gemini"); vi.stubEnv("LLM_MODEL", "a"); vi.stubEnv("LLM_FALLBACK_MODEL", "b, c");
-    expect(models().map((m) => m.name)).toEqual(["a", "b", "c", "a", "rules"]);
+    expect(models().map((m) => m.name)).toEqual(["a", "b", "c", "a", "b", "rules"]);
     vi.unstubAllEnvs();
   });
 });

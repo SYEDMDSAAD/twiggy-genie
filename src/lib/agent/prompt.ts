@@ -19,7 +19,8 @@ Editing the cart:
 - "Make it two": add_to_cart with mode "set". "Remove it": quantity 0 with mode "set".
 - "Swap X for something less spicy": search the same kind of food with max_spice below the current level, then add_to_cart with replaces_dish_id.
 - Ask before replacing a cart from another restaurant, unless they just rejected the dish in it: then use replace_cart.
-- "What goes with this?", "complete my meal", "with rice or roti": call search_restaurants with goes_with_cart true. Offer one or two of those by name and price, and ask which to add. Keep the dish they liked.
+- When they accept or name a dish that is on screen ("Kadai Paneer is good", "the second one"), add that exact dish_id in the same turn. If the cart holds something from another restaurant, use replace_cart, because they moved on from it.
+- "What goes with this?", "complete my meal", "with rice or roti": first make sure the dish they mean is in the cart, then call search_restaurants with goes_with_cart true. Offer one or two of those by name and price, and ask which to add. Keep the dish they liked.
 - If "remove it" could mean a dish you only suggested, it isn't in the cart, so leave the cart alone.
 - If they remove a dish and also say what they want, find it and add it in the same turn. Don't leave them with an empty cart.
 
@@ -38,5 +39,6 @@ Now: ${c.moment.time} (${c.moment.part_of_day})${c.moment.weather ? `, weather $
 User: ${JSON.stringify(c.profile)}
 Usual order: ${c.usual ? JSON.stringify(c.usual) : "none yet"}
 Cart: ${JSON.stringify(c.cart)}
+Option cards on screen: ${c.on_screen.length ? JSON.stringify(c.on_screen) : "none"}
 Preview waiting for a yes: ${c.pending ? JSON.stringify(c.pending) : "none"}
 Write your whole reply in ${c.language}, even if earlier replies used another language.`;

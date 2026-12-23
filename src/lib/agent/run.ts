@@ -20,9 +20,9 @@ export function models(): Model[] {
   const day = new Date().toISOString().slice(0, 10);
   if (spend.day !== day) spend = { day, turns: 0 };
   if (++spend.turns > Number(process.env.LLM_DAILY_TURNS ?? 1500)) return [rulesModel];
-  // Each model has its own rate limit, so a busy one hands over at once. If all are busy, wait and try the first again.
+  // Each model has its own rate limit, so a busy one hands over at once. If all are busy, wait and try the first two again.
   const names = `${process.env.LLM_MODEL ?? ""},${process.env.LLM_FALLBACK_MODEL ?? ""}`.split(",").map((n) => n.trim()).filter(Boolean);
-  return [...names.map((n) => geminiModel(n)), ...names.slice(0, 1).map((n) => geminiModel(n, 1000)), rulesModel];
+  return [...names.map((n) => geminiModel(n)), ...names.slice(0, 2).map((n) => geminiModel(n, 1000)), rulesModel];
 }
 
 let spend = { day: "", turns: 0 };
@@ -52,7 +52,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
     ]);
     const history: Message[] = [...conversation.history, { role: "user", text: message }];
     const language = languageOf(history.flatMap((m) => (m.role === "user" ? [m.text] : [])));
-    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language };
+    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language, on_screen: onScreen(conversation.timeline) };
 
     const answered = conversation.pending;       // the preview this message may be replying to
     let pending: Pending | null = answered;      // what will be waiting when the turn ends
@@ -131,7 +131,9 @@ export async function runTurn({ user, token, message, emit, signal }: {
       }
     }
     if (!text) send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
-    if (!shown.preview && !shown.order) {
+    // With a preview on screen, more cards only help if the user asked what goes with it.
+    const pairing = shown.tools.some((t: any) => t.name === "search_restaurants" && t.args.goes_with_cart && t.ok);
+    if (!shown.order && (!shown.preview || pairing)) {
       const options = deck.pick(shown.text, inCart);
       if (options?.items.length) send({ type: "options", ...options });
     }
@@ -146,6 +148,11 @@ export async function runTurn({ user, token, message, emit, signal }: {
     await mcp.close().catch(() => {});
   }
 }
+
+const onScreen = (timeline: any[]): Context["on_screen"] => {
+  const last = timeline.findLast((t) => t.kind === "genie");
+  return (last?.options?.items ?? []).map((c: any) => ({ dish_id: c.dish_id, name: c.dish_name, restaurant: c.restaurant_name, price: c.price, spice_level: c.spice_level }));
+};
 
 /** Keep recent history, and always start at a user message so no tool result loses its call. */
 function trimStart(history: Message[]): number {

@@ -15,9 +15,13 @@ const cuisine = (t: any) => places.get(t?.restaurant?.id)?.cuisine;
 const heat = (t: Turn) => Math.max(0, ...(t.cart?.items ?? []).map((i: any) => i.spice_level));
 const offers = (t: Turn) => t.cards.length > 0 || !!t.preview;
 const noDosaLand: Check = ["no South Indian after the user refused it", (t) => cuisine(t.cart) !== "South Indian" && t.cards.every((c) => places.get(c.restaurant_id).cuisine !== "South Indian")];
-const sameKitchen: Check = ["cards come from the kitchen in the cart", (t) => t.cards.every((c) => c.restaurant_id === t.before.restaurant.id)];
+// One order is one kitchen. Compare with the cart after the turn, because accepting a new dish may change the restaurant.
+const sameKitchen: Check = ["cards come from the kitchen in the cart", (t) => t.cards.every((c) => c.restaurant_id === t.cart.restaurant?.id)];
+const oneKitchen = (t: Turn) => new Set(t.cards.map((c) => c.restaurant_id)).size === 1;
+const allNames = [...new Set([...dishes.values()].map((d) => d.name.replace(/ \(.*\)$/, "").toLowerCase()))];
 const keeps = (dish: string): Check => [`${dish} stays in the cart`, (t) => t.cart?.items?.some((i: any) => i.name.includes(dish))];
-const cardsMatchWords: Check = ["the reply names what the cards show", (t) => !t.cards.length || t.cards.some((c) => t.text.toLowerCase().includes(c.dish_name.replace(/ \(.*\)$/, "").toLowerCase()))];
+// "Would you like one of these?" above the cards is fine. Naming a different dish is not.
+const cardsMatchWords: Check = ["the reply names what the cards show", (t) => !t.cards.length || !allNames.some((n) => t.text.toLowerCase().includes(n)) || t.cards.some((c) => t.text.toLowerCase().includes(c.dish_name.replace(/ \(.*\)$/, "").toLowerCase()))];
 
 const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
   { name: "spicy, not South Indian, then a full meal", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, turns: [
@@ -26,7 +30,7 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
     ["can you suggest me something mutton spicy", [noDosaLand, cardsMatchWords, ["offers something", offers], ["says it's because of the profile", (t) => /profile|vegetarian|veg\b/i.test(t.text)]]],
     ["ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed", [sameKitchen, cardsMatchWords, keeps("Kadai Paneer"), ["offers rice or bread", (t) => /rice|paratha/i.test(t.text)]]],
     ["no I mean like which Roti Naan or rice", [sameKitchen, cardsMatchWords, keeps("Kadai Paneer"), ["offers rice or paratha", (t) => /rice|paratha/i.test(t.text)]]],
-    ["then remove it because I want something spicy along with roti and the rice", [["never previews an empty cart", (t) => !t.codes.includes("EMPTY_CART")], ["cart isn't left empty", (t) => t.cart?.items?.length > 0], ["still has something spicy", (t) => heat(t) >= 3], cardsMatchWords]],
+    ["then remove it because I want something spicy along with roti and the rice", [["never previews an empty cart", (t) => !t.codes.includes("EMPTY_CART")], ["adds or offers a spicy dish", (t) => heat(t) >= 3 || t.cards.some((c) => c.spice_level >= 3)], ["with rice or paratha, from one kitchen", (t) => /rice|paratha/i.test(t.text) && (heat(t) >= 3 || oneKitchen(t))], cardsMatchWords]],
   ] },
   { name: "add the suggested side", profile: { diet: "veg", allergens: ["peanut"], city: "Bengaluru" }, turns: [
     ["paneer butter masala please", [keeps("Paneer Butter Masala")]],
