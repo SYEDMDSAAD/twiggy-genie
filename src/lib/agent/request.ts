@@ -1,11 +1,12 @@
 // Reads price, time, spice, allergies and quantity out of a food request, without an AI model.
 import { queryTokens } from "../domain/catalog";
+import { OFTEN_ASKED, WISH_WORDS } from "../domain/pivot";
 import { parseAllergens } from "../domain/policy";
 import { withoutHinglish } from "./language";
 import { N, num } from "./numbers";
 
 const NOISE = new Set(
-  "less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around".split(
+  "less milder spice i am im is was are it that this want need hungry have can could you give show find arrives arrive arriving delivered minutes minute mins min within less than below max upto rs rupees inr allergic allergy whatever they recommend something nice good office team home now today tonight quick fast kuch khana khane mujhe mera chahiye do de mangwa manga order karo hai ka ki ke se and people person portions plates plate for the us spicy mild teekha masaledar cheap sasta cheapest dairy gluten soy egg-free would like love under over about around near nearby quickly fastest jaldi top popular famous sa si surprise choose decide pick chalega chalegi eat eating craving mood feel feeling suggest recommend bring any m d ll s let lets".split(
     " ",
   ),
 );
@@ -41,7 +42,8 @@ export function parseRequest(text: string): Parsed {
     delete search.min_spice;
   }
   if (/\b(cheap|cheapest|sasta)\b/.test(t)) search.sort_by = "price";
-  if (/\b(light)\b/.test(t)) search.max_spice ??= 2;
+  else if (/\b(quick|quickly|fast|fastest|jaldi)\b/.test(t)) search.sort_by = "eta";
+  else if (/\b(best|top|popular|famous)\b/.test(t)) search.sort_by = "rating";
 
   const people =
     take(new RegExp(`\\bfor ${N}\\b`)) ??
@@ -56,13 +58,19 @@ export function parseRequest(text: string): Parsed {
   return { search, quantity, hasSignal: diet || Object.keys(search).length > 0 };
 }
 
-/** The search for a request in which every word is understood, such as "something spicy under 300 in 30 minutes". */
+/** The choice is Genie's. */
+const ANYTHING = /\b(anything|surprise|(?:you|u) (?:choose|decide|pick)|kuch bhi|jo bhi)\b/i;
+/** "Not biryani" and "paneer nahi chahiye" name a dish only to refuse it. And only the model reads Hindi letters. */
+const UNREAD = /\bnot (?!spicy)|\b(?:nahi|nahin|mat|except)\b|\p{Script=Devanagari}/iu;
+
+/** The search for a request in which every word is understood, such as "something spicy under 300 in 30 minutes" or "pizza". */
 export function clearSearch(text: string, menuWords: string[]): Record<string, any> | undefined {
+  if (UNREAD.test(text)) return undefined;
   const { search } = parseRequest(text);
-  const known = new Set(queryTokens(menuWords.join(" ")));
+  const known = new Set(queryTokens([...menuWords, ...OFTEN_ASKED, ...WISH_WORDS].join(" ")));
   const words: string[] = search.query?.split(" ") ?? [];
   const clear = words.every((w) => known.has(w)) && !parseAllergens(search.exclude_allergens ?? []).unverified.length;
-  return clear && Object.keys(search).length ? search : undefined;
+  return clear && (Object.keys(search).length || ANYTHING.test(text)) ? search : undefined;
 }
 
 // Everything people say around a wish without naming one: no dish, taste, price or time.
@@ -77,6 +85,6 @@ export function isVague(text: string): boolean {
   return words.length > 0 && words.every((w) => NO_WISH.has(w));
 }
 
-const SEVERAL = /\b(?:and|aur|with|saath|plus|also|bhi|both)\b|, |[+&]/i;
+const SEVERAL = /\b(?:and|aur|with|saath|plus|also|(?<!kuch |jo )bhi|both)\b|, |[+&]/i;
 /** How many plates a request wants if it is for a single dish: 1 for "something spicy", 2 for "biryani for two". */
 export const platesOfOneDish = (text: string) => (SEVERAL.test(text) ? undefined : parseRequest(text).quantity);

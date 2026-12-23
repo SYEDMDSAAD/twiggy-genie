@@ -1,7 +1,7 @@
 import { pool, rows } from "../db";
 import { distanceKm, etaMinutes, withinHours } from "./geo";
 import { eaterFor, isSafe, mentions, violations, type Eater } from "./policy";
-import { baseName, excluded, notSold, pivot, type Alternative } from "./pivot";
+import { baseName, excluded, notHere, notSold, pivot, wordsOf, type Alternative } from "./pivot";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
 export interface Catalog {
@@ -109,20 +109,34 @@ export interface SearchInput {
 
 // Words that describe the request, not the dish.
 const FILLER = new Set(
-  "a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg vegetarian nonveg jain nice good best tasty light restaurant from free no not without under cold chilled thanda kuch".split(
+  "a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg vegetarian jain nice good best tasty high rich restaurant from free no not without under cold chilled thanda kuch".split(
     " ",
   ),
 );
-// Everyday words for the "Desserts" cuisine. Without these, "something sweet" finds nothing.
-const SWEET = new Set("sweet sweets meetha mithai".split(" "));
+// Everyday words for what the menus call something else. Without these, "something sweet" finds nothing.
+const SAID = {
+  dessert: "sweet sweets meetha mithai",
+  light: "halka halki halke healthy diet",
+  nonveg: "meat",
+  rice: "chawal",
+  dal: "daal",
+};
+const MENU_WORD = new Map(Object.entries(SAID).flatMap(([menu, said]) => said.split(" ").map((word) => [word, menu] as const)));
+
+/** Two words that mean one thing. "Halka phulka" is light food, although a phulka alone is a bread. */
+export const joined = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/\bhalk[aei][ -](?:ph|f)ulk[aei]\b/g, "halka")
+    .replace(/\bnon[ -]?veg(?:etarian)?\b/g, "nonveg")
+    .replace(/\bice[ -]cream\b/g, "icecream");
 
 export function queryTokens(text: string): string[] {
-  return text
-    .toLowerCase()
+  return joined(text)
     .replace(/[^a-z0-9 ]/g, " ")
     .split(/\s+/)
     .filter((word) => word && !FILLER.has(word))
-    .map((word) => (SWEET.has(word) ? "dessert" : word.length > 3 ? word.replace(/(?<!s)s$/, "") : word));
+    .map((word) => MENU_WORD.get(word) ?? (word.length > 3 ? word.replace(/(?<!s)s$/, "") : word));
 }
 
 /**
@@ -165,7 +179,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
       if (wanted.min_spice !== undefined && d.spice_level < wanted.min_spice) return false;
       if (wanted.max_spice !== undefined && d.spice_level > wanted.max_spice) return false;
       if (wanted.max_eta_minutes !== undefined && etaMinutes(d.prep_minutes, r, user) > wanted.max_eta_minutes) return false;
-      return dishTokens.every((t) => mentions(`${d.name} ${r.cuisine}`, t));
+      return dishTokens.every((t) => mentions(wordsOf(d, r), t));
     });
     if (!dishes.length) continue;
     if (!r.is_open && !input.include_closed) {
@@ -208,11 +222,13 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   let note: string | undefined;
   if (!found.length) {
     alternatives = pivot(catalog, user, eater, { ...wanted, tokens, cuisine });
-    note = closedMatch
-      ? `${closedMatch.name} matches but is closed, so it can't take orders.`
-      : (blockedByProfile(catalog, user, eater, tokens) ?? `Nothing in ${user.city} matches every filter and your profile.`);
-    const gap = notSold(catalog, tokens);
-    if (gap) note += ` ${gap}`;
+    note =
+      blockedByProfile(catalog, user, eater, tokens) ||
+      notSold(catalog, tokens) ||
+      notHere(catalog, user.city, tokens) ||
+      (closedMatch
+        ? `${closedMatch.name} matches but is closed, so it can't take orders.`
+        : `Nothing in ${user.city} matches every filter and your profile.`);
     if (alternatives.length) note += " These alternatives are safe for you, but tell the user what differs before adding one.";
   }
   if (untracked.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${untracked.join(", ")}.`;
@@ -228,10 +244,11 @@ export async function searchRestaurants(user: User, input: SearchInput) {
 }
 
 /** The real reasons, when the user's own diet or allergies rule a dish out. Says whether it is on sale nearby too. */
-function blockedByProfile(catalog: Catalog, user: User, eater: Eater, tokens: string[]): string | undefined {
-  if (!tokens.length) return undefined;
-  const named = [...catalog.dishes.values()].filter((d) => tokens.every((t) => mentions(d.name, t)));
-  if (!named.length || named.some((d) => isSafe(d, eater))) return undefined;
+function blockedByProfile(catalog: Catalog, user: User, eater: Eater, tokens: string[]): string {
+  if (!tokens.length) return "";
+  const words = (d: Dish) => wordsOf(d, catalog.restaurants.get(d.restaurant_id)!);
+  const named = [...catalog.dishes.values()].filter((d) => tokens.every((t) => mentions(words(d), t)));
+  if (!named.length || named.some((d) => isSafe(d, eater))) return "";
   const nearby = named.some((d) => {
     const r = catalog.restaurants.get(d.restaurant_id)!;
     return r.city === user.city && r.is_open;

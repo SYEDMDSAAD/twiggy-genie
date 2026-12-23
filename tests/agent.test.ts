@@ -27,7 +27,8 @@ describe("platesOfOneDish", () => {
   it("counts the plates of a request for one dish, and leaves the rest to the model", () => {
     expect(platesOfOneDish("something spicy under ₹1,300 in 30 minutes")).toBe(1);
     expect(platesOfOneDish("paneer biryani for two")).toBe(2);
-    for (const text of ["a dosa and a lassi", "biryani with raita", "chole aur rice", "dosa, vada"])
+    expect(platesOfOneDish("kuch bhi chalega")).toBe(1); // "anything", not "also"
+    for (const text of ["a dosa and a lassi", "biryani with raita", "chole aur rice", "dosa, vada", "dosa bhi"])
       expect(platesOfOneDish(text), text).toBeUndefined();
   });
 });
@@ -136,6 +137,10 @@ describe("backup parser", () => {
     expect(clear("a dessert under 150")).toEqual({ query: "dessert", max_price: 150 });
     expect(clear("bhai 300 ke andar kuch biryani")).toEqual({ query: "biryani", max_price: 300 });
     expect(clear("a vegetarian dinner without dairy under 350")).toEqual({ exclude_allergens: ["dairy"], max_price: 350 });
+    expect(clear("Kuch halka sa lunch, jaldi")).toEqual({ query: "light", sort_by: "eta" });
+    expect(clear("I'm craving pizza")).toEqual({ query: "pizza" }); // often asked for, so worth a look even if nobody sells it
+    expect(clear("I want to eat something high protein")).toEqual({ query: "protein" });
+    for (const anything of ["surprise me", "kuch bhi chalega", "you choose"]) expect(clear(anything), anything).toEqual({});
     for (const unclear of [
       "something nice",
       "something really spicy", // "really" asks for more than spicy
@@ -143,8 +148,11 @@ describe("backup parser", () => {
       "biryani without onion",
       "what is the kadai paneer like",
       "order from Spice House 7, whatever they recommend",
+      "not biryani",
+      "paneer nahi chahiye",
+      "मुझे paneer नहीं चाहिए",
     ])
-      expect(clear(unclear)).toBeUndefined();
+      expect(clear(unclear), unclear).toBeUndefined();
   });
   it("knows when there is nothing to go on", () => expect(parseRequest("something nice").hasSignal).toBe(false));
 });
@@ -351,6 +359,15 @@ describe("steps that need no model", () => {
       { meal: "full", query: "roti rice", min_spice: 3 },
     ]);
     expect(plan("chicken biryani and raita rice", { diet: "nonveg" })).toEqual([]);
+    expect(plan("dal chawal")).toEqual([{ meal: "full", query: "dal chawal" }]);
+    expect(plan("Roti sabzi please")).toEqual([{ meal: "full", query: "roti sabzi" }]);
+  });
+  it("looks before it says what there is", () => {
+    for (const m of ["What do you have?", "menu", "menu dikhao", "show me the menu please", "kya kya milega?"])
+      expect(plan(m), m).toEqual([{}]);
+    for (const m of ["what do you have in my cart?", "what goes with it?", "menu of Spice House 7"])
+      expect(plan(m), m).toEqual([]);
+    expect(plan("menu dikhao", { inCart: [paneer] })).toEqual([]); // they may mean the kitchen of the cart
   });
   it("repeats the last search without what was already offered", () => {
     const lastSearch = { min_spice: 3, query: "kadai paneer" };

@@ -6,7 +6,7 @@ import { DishButton, type Send, VegMark } from "./food";
 import { type Profile, rulesInWords } from "./profile-form";
 
 interface Ideas {
-  moment: { time: string; weather: string | null };
+  moment?: { time: string; weather: string | null };
   usual: { dish_id: string; name: string; restaurant_name: string; price: number } | null;
   ideas: {
     label: string;
@@ -17,15 +17,23 @@ interface Ideas {
     price: number;
     eta_minutes: number;
   }[];
+  /** Things to say. Each one finds food in this city right now. */
+  examples: string[];
 }
-const EXAMPLES = ["Something spicy under ₹300 in 30 minutes", "Kuch halka sa lunch, jaldi", "Biryani for two"];
+/** The chat works without the ideas, so if they can't be loaded the screen still says what to ask. */
+const NO_IDEAS: Ideas = { usual: null, ideas: [], examples: ["Something spicy under ₹300", "Kuch meetha, jaldi"] };
 
 export function Start({ user, onSend, onRules }: { user: Profile; onSend: Send; onRules: () => void }) {
   const [now, setNow] = useState<Ideas | null>(null);
   useEffect(() => {
+    let current = true;
+    setNow(null); // ideas for the old food rules may break the new ones
     api<Ideas>("/api/suggestions")
-      .then(setNow)
-      .catch(() => {});
+      .catch(() => NO_IDEAS)
+      .then((ideas) => current && setNow(ideas));
+    return () => {
+      current = false;
+    };
   }, [user]);
   const startTable = async () => {
     location.href = `/table/${(await api("/api/tables", { method: "POST" })).id}`;
@@ -37,7 +45,7 @@ export function Start({ user, onSend, onRules }: { user: Profile; onSend: Send; 
         What are you hungry for{user.name !== "Guest" ? `, ${user.name.split(" ")[0]}` : ""}?
       </h1>
       <p className="mt-2 min-h-7 text-ink-2">
-        {now && `${now.moment.time} in ${user.city}${now.moment.weather ? `, ${now.moment.weather}` : ""}`}
+        {now?.moment && `${now.moment.time} in ${user.city}${now.moment.weather ? `, ${now.moment.weather}` : ""}`}
       </p>
       <button
         onClick={onRules}
@@ -50,7 +58,7 @@ export function Start({ user, onSend, onRules }: { user: Profile; onSend: Send; 
         <span className="font-semibold underline underline-offset-4">Change</span>
       </button>
 
-      <h2 className="mt-7 text-xl font-bold">Good right now, and safe for you</h2>
+      {now !== NO_IDEAS && <h2 className="mt-7 text-xl font-bold">Good right now, and safe for you</h2>}
       <ul className="mt-2 grid gap-2 sm:grid-cols-3">
         {now?.usual && (
           <li className="sm:col-span-3">
@@ -76,7 +84,9 @@ export function Start({ user, onSend, onRules }: { user: Profile; onSend: Send; 
 
       <h2 className="mt-7 text-xl font-bold">Or just ask, by typing or speaking</h2>
       <ul className="mt-2 flex flex-wrap gap-2">
-        {EXAMPLES.map((e) => (
+        {!now &&
+          ["w-72", "w-56", "w-40"].map((width) => <li key={width} className={`working h-11 rounded-lg bg-steel-2 ${width}`} />)}
+        {now?.examples.map((e) => (
           <li key={e}>
             <button className="btn-quiet text-left" onClick={() => onSend(e)}>
               {e}

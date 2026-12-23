@@ -1,4 +1,4 @@
-import { getMoment, ideasFor } from "@/lib/agent/moment";
+import { examplesFor, getMoment, ideasFor } from "@/lib/agent/moment";
 import { requireUser } from "@/lib/auth";
 import { searchRestaurants } from "@/lib/domain/catalog";
 import { usualOrder } from "@/lib/domain/orders";
@@ -26,5 +26,5 @@ export const GET = route(async (request) => {
     });
     if (ideas.length === 3) break;
   }
-  return Response.json({ moment, usual, ideas });
+  return Response.json({ moment, usual, ideas, examples: await examplesFor(user, moment.part_of_day) });
 });

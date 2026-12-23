@@ -5,7 +5,7 @@ import { dishView, getCatalog, queryTokens, restaurantView, type SearchInput } f
 import { etaMinutes } from "./geo";
 import { baseName, excluded, isNear, notSold } from "./pivot";
 import { eaterFor, isSafe, mentions } from "./policy";
-import type { Dish, User } from "./types";
+import type { Dish, Restaurant, User } from "./types";
 
 type Role = "curry" | "staple" | "side" | "sweet" | "full";
 const ROLES: Record<Exclude<Role, "full">, string[]> = {
@@ -127,7 +127,7 @@ export async function fullMeals(user: User, input: SearchInput) {
   const asked = (d: Dish) => tokens.filter((t) => mentions(d.name, t) || isNear(t, d.name)).length;
   const minSpice = input.min_spice ?? (/spicy/i.test(input.query ?? "") ? 3 : 0);
 
-  const meals = [];
+  const meals: { r: Restaurant; main: Dish; sides: Dish[]; score: number }[] = [];
   for (const r of catalog.restaurants.values()) {
     if (r.city !== user.city || !r.is_open || excluded(r, input.exclude_cuisines)) continue;
     if (input.cuisine && !r.cuisine.toLowerCase().includes(input.cuisine.toLowerCase().trim())) continue;
@@ -152,7 +152,15 @@ export async function fullMeals(user: User, input: SearchInput) {
     if (sides.length)
       meals.push({ r, main, sides: sides.slice(0, 2), score: asked(main) + sides.reduce((n, d) => n + asked(d), 0) });
   }
-  meals.sort((a, b) => b.score - a.score || (minSpice ? b.main.spice_level - a.main.spice_level : 0) || b.r.rating - a.r.rating);
+  // Between equal matches, a meal within the usual budget comes first.
+  const dear = (m: (typeof meals)[0]) => Number(m.main.price + m.sides[0].price > user.budget);
+  meals.sort(
+    (a, b) =>
+      b.score - a.score ||
+      dear(a) - dear(b) ||
+      (minSpice ? b.main.spice_level - a.main.spice_level : 0) ||
+      b.r.rating - a.r.rating,
+  );
   const top = meals.slice(0, 3).map(({ r, main, sides }) => {
     const dishes = [main, ...sides].map((d) => dishView(d, r, user));
     return { ...restaurantView(r, user), eta_minutes: Math.max(...dishes.map((d) => d.eta_minutes)), matching_dishes: dishes };

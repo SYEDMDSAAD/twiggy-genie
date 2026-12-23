@@ -40,11 +40,42 @@ interface Candidate {
   score: number;
 }
 
-const BREADS = /^(roti|naan|chapati|phulka|kulcha|bread|paratha)$/;
-/** "Roti or naan" are two foods, but "ice cream" is one. */
-const phrase = (words: string[]) => words.join(words.every((w) => BREADS.test(w)) ? " or " : " ");
-/** No menu has roti or naan, but a paratha is close. */
-export const isNear = (word: string, dishName: string) => BREADS.test(word) && /paratha|bhature/i.test(dishName);
+const BREADS = "roti naan chapati phulka kulcha bread paratha";
+/** Foods people often ask for that few or no menus have, and the dishes that come close. */
+const CLOSE: [foods: string, near: RegExp][] = [
+  [BREADS, /paratha|bhature/i],
+  ["biryani pulao khichdi", /rice|khichdi/i],
+  ["pizza burger sandwich samosa pakora fries shawarma taco burrito", /pav|dabeli|kathi/i],
+  ["pasta momo maggi ramen sushi chowmein", /noodles|manchurian/i],
+  ["rajma sabzi sabji palak kadhi thali", /dal makhani|chole|kadai|butter masala/i],
+  ["icecream cake kulfi lassi raita juice shake", /custard|rasmalai|brownie/i],
+  ["chai tea coffee coke", /vada|dabeli|bhel/i],
+  ["soup salad poha uttapam", /idli|upma|salad/i],
+  ["kebab tikka tandoori steak", /tikka|grilled|kathi/i],
+];
+export const OFTEN_ASKED = CLOSE.flatMap(([foods]) => foods.split(" "));
+export const isNear = (word: string, dishName: string) =>
+  CLOSE.some(([foods, near]) => foods.split(" ").some((f) => f === word || f === `${word}s`) && near.test(dishName));
+
+/** "Roti or naan" are two foods, but "chicken biryani" is one. */
+const phrase = (words: string[]) =>
+  words
+    .join(words.every((w) => BREADS.split(" ").includes(w)) ? " or " : " ")
+    .replace("icecream", "ice cream")
+    .replace("nonveg", "non-veg");
+
+/** Wishes that no menu spells out, and the dishes people mean by them. */
+const WISHES: [wish: string, dishes: RegExp][] = [
+  ["light", /^(Idli Sambar|Rava Upma)|Healthy$/],
+  ["protein", /chicken|mutton|fish|prawn|crab|egg|paneer|dal|chole|sprouts/i],
+  ["nonveg", /chicken|mutton|fish|prawn|crab|rogan josh/i],
+];
+export const WISH_WORDS = WISHES.map(([wish]) => wish);
+/** Everything a search can find a dish by: its name, its cuisine, and the wishes it fulfils. */
+export function wordsOf(dish: Dish, { cuisine }: Restaurant): string {
+  const menu = `${dish.name} ${cuisine}`;
+  return [menu, ...WISHES.filter(([, dishes]) => dishes.test(menu)).map(([wish]) => wish)].join(" ");
+}
 
 /** Honest about gaps: words that no dish or cuisine on Twiggy has at all, such as "naan". */
 export function notSold(catalog: Catalog, words: string[]): string {
@@ -52,11 +83,23 @@ export function notSold(catalog: Catalog, words: string[]): string {
     ...new Set(
       [...catalog.dishes.values()]
         .map((d) => baseName(d.name))
-        .concat([...catalog.restaurants.values()].flatMap((r) => [r.cuisine, r.name])),
+        .concat([...catalog.restaurants.values()].flatMap((r) => [r.cuisine, r.name]))
+        .concat(WISH_WORDS),
     ),
   ].join(" ");
   const absent = words.filter((w) => !mentions(known, w));
   return absent.length ? `No dish on Twiggy is called ${phrase(absent)}.` : "";
+}
+
+/** Why nobody can cook this for the user right now, if it is sold on Twiggy but no open kitchen in the city has it. */
+export function notHere(catalog: Catalog, city: string, words: string[]): string {
+  const sells = (r: Restaurant) => catalog.menus.get(r.id)!.some((d) => words.every((w) => mentions(wordsOf(d, r), w)));
+  const kitchens = words.length ? [...catalog.restaurants.values()].filter(sells) : [];
+  const here = kitchens.filter((r) => r.city === city);
+  if (!kitchens.length || here.some((r) => r.is_open)) return "";
+  return here.length
+    ? `Every kitchen in ${city} that makes ${phrase(words)} is closed right now.`
+    : `No kitchen in ${city} makes ${phrase(words)}.`;
 }
 
 export const baseName = (name: string) => name.replace(/ \((Combo|Large|Regular|Special)\)$/, "");
@@ -125,7 +168,7 @@ function example(catalog: Catalog, tokens: string[]): Dish | undefined {
 }
 
 function similarity(dish: Dish, restaurant: Restaurant, eta: number, want: Wanted, catalog: Catalog): number {
-  const text = `${dish.name} ${restaurant.cuisine}`;
+  const text = wordsOf(dish, restaurant);
   let score = want.tokens.reduce((n, t) => n + (mentions(text, t) ? 3 : isNear(t, dish.name) ? 2 : 0), 0);
   if (want.cuisine && restaurant.cuisine.toLowerCase().includes(want.cuisine)) score += 2;
   if (want.restaurant_id === restaurant.id) score += 1;
@@ -145,7 +188,7 @@ function similarity(dish: Dish, restaurant: Restaurant, eta: number, want: Wante
 /** Plain statements of what the user would be giving up. */
 function tradeOffs({ dish, restaurant, eta }: Candidate, want: Wanted): string[] {
   const out: string[] = [];
-  const missing = want.tokens.filter((t) => !mentions(`${dish.name} ${restaurant.cuisine}`, t));
+  const missing = want.tokens.filter((t) => !mentions(wordsOf(dish, restaurant), t));
   if (missing.length) out.push(`not ${phrase(missing)}`);
   if (want.cuisine && !restaurant.cuisine.toLowerCase().includes(want.cuisine))
     out.push(`${restaurant.cuisine}, not ${want.cuisine}`);

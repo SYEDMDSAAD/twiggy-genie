@@ -1,5 +1,8 @@
 // Time of day and weather, for suggestions that fit the moment.
+import { searchRestaurants } from "../domain/catalog";
 import { CITIES, istMinutes } from "../domain/geo";
+import type { User } from "../domain/types";
+import { parseRequest } from "./request";
 
 const cache = new Map<string, { at: number; weather: Promise<string | null> }>();
 
@@ -73,4 +76,24 @@ export function ideasFor(moment: { part_of_day: string; weather: string | null }
     { label: "Fastest to you", search: { sort_by: "eta" } },
     { label: "Easy on the wallet", search: { sort_by: "price" } },
   ]; // the last two always find something
+}
+
+/** Things to say on the start screen, each tried on the menus first: of every line, the first one that finds food right now. */
+export async function examplesFor(user: User, part_of_day: string): Promise<string[]> {
+  const meal = ["breakfast", "lunch", "dinner"].includes(part_of_day) ? part_of_day : "khana";
+  const lines = [
+    ["Something spicy under ₹300 in 30 minutes", "Something spicy under ₹500"],
+    [`Kuch halka sa ${meal}, jaldi`, "Kuch meetha, jaldi"],
+    ["Biryani for two", "Kadai paneer for two", "Masala dosa for two", "Idli sambar for two"],
+  ];
+  const works = async (words: string) =>
+    (await searchRestaurants(user, { ...parseRequest(words).search, limit: 1 })).total_matches > 0;
+  const examples: string[] = [];
+  for (const line of lines)
+    for (const words of line)
+      if (await works(words)) {
+        examples.push(words);
+        break;
+      }
+  return examples;
 }

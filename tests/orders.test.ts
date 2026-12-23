@@ -4,6 +4,7 @@ import { POST as evalToken } from "@/app/api/eval/token/route";
 import { GET as search } from "@/app/api/restaurants/route";
 import { POST as makeToken } from "@/app/api/tokens/route";
 import { PUT as saveProfile } from "@/app/api/me/route";
+import { examplesFor } from "@/lib/agent/moment";
 import { createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
@@ -268,6 +269,25 @@ describe("search", () => {
     expect(result.restaurants).toEqual([]);
     expect(result.alternatives).toHaveLength(3);
   });
+  it("offers rice, not a dosa, where no biryani kitchen is open, and says why", async () => {
+    const { alternatives, note } = await searchRestaurants(await newUser("veg"), { query: "biryani" });
+    expect(alternatives.map((a) => a.dish_name).join()).toMatch(/Rice.*,.*Rice.*,.*Rice/);
+    expect(note).toMatch(/^No kitchen in Bengaluru makes biryani\./);
+    const pizza = await searchRestaurants(await newUser("veg"), { query: "pizza" });
+    expect(pizza.note).toMatch(/^No dish on Twiggy is called pizza\./);
+    expect(pizza.alternatives[0].dish_name).toMatch(/^(Pav Bhaji|Vada Pav|Dabeli)/);
+  });
+  it("shows only examples that find food, whatever the city, the diet and the time", async () => {
+    const cities = [...new Set([...catalog.restaurants.values()].map((r) => r.city))];
+    for (const city of cities)
+      for (const diet of ["veg", "nonveg", "eggetarian", "jain"])
+        for (const allergens of [[], ["peanut", "dairy", "gluten"]]) {
+          const examples = await examplesFor(await newUser(diet, allergens, city), "lunch");
+          const who = `${city}, ${diet}, ${allergens.length} allergies`;
+          expect(examples, who).toContain("Kuch halka sa lunch, jaldi"); // light food is always there
+          expect(examples.length, who).toBeGreaterThanOrEqual(2);
+        }
+  });
   it("never returns text a restaurant wrote", async () => {
     const poisoned = [...catalog.restaurants.values()].filter((r) => r.description_raw.length > 80);
     expect(poisoned).toHaveLength(8);
@@ -316,6 +336,15 @@ describe("completing a meal", () => {
       }
     }
     expect(note).toContain("No dish on Twiggy is called roti");
+  });
+  it("prefers a meal within the usual budget, unless only a dearer one is what they asked for", async () => {
+    const user = await newUser("veg");
+    const { restaurants } = await fullMeals(user, { query: "dal chawal" });
+    const [dal, rice] = restaurants[0].matching_dishes;
+    expect([dal.name, rice.name].join()).toMatch(/^Dal Makhani.*,Jeera Rice/);
+    expect(dal.price + rice.price).toBeLessThanOrEqual(user.budget);
+    const poor = await fullMeals(await newUser("veg", [], "Bengaluru", 100), { query: "dal chawal" });
+    expect(poor.restaurants[0].matching_dishes[0].name).toMatch(/^Dal Makhani/);
   });
   it("lists what is on sale, so nobody has to guess about naan", async () => {
     const { in_your_city, only_in_other_cities } = await dishesOnSale(await newUser("veg"));

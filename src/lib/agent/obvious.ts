@@ -1,4 +1,6 @@
 // Some messages leave nothing to interpret. Code handles those steps before the model speaks, so they work every time.
+import { joined } from "../domain/catalog";
+import { OFTEN_ASKED } from "../domain/pivot";
 import { spell } from "./cards";
 import { N, num } from "./numbers";
 import type { ToolCall } from "./types";
@@ -55,8 +57,17 @@ export function newQuantity(message: string, inCart: Item[]): number | undefined
 
 const MORE =
   /\b((?:any |some |show |tell |give )?(?:me )?(?:more|other|different|another|new)\b.{0,30}\b(?:options?|choices?|dish(?:es)?|items?|suggestions?)|options? different|something (?:else|different)|anything else|what else|kuch aur|aur (?:dikhao|batao))\b/i;
-const MAIN_WITH_STAPLE =
-  /\b(?:something|anything|food|dish|main|curry|sabzi)\b.{0,40}\b(?:with|and|saath)\b.{0,30}\b(?:roti|rotis|naan|naans|rice|chawal|paratha|chapati)\b/i;
+const STAPLES = "rotis?|naans?|rice|chawal|paratha|chapati";
+const HOME_FOOD = "daa?l|rajma|kadhi|sab[zj]i";
+/** "Something spicy with roti and rice", or a meal that has its own name, such as dal chawal. */
+const MAIN_WITH_STAPLE = new RegExp(
+  `\\b(?:something|anything|food|dish|main|curry|sabzi)\\b.{0,40}\\b(?:with|and|saath)\\b.{0,30}\\b(?:${STAPLES})\\b|` +
+    `\\b(?:${HOME_FOOD}) (?:${STAPLES})\\b|\\b(?:${STAPLES}) (?:${HOME_FOOD})\\b`,
+  "i",
+);
+/** The whole message asks what there is. */
+const WHAT_IS_THERE =
+  /^(?:(?:please|can i see|show me|show|see|the|your|full|pura|poora) )*menu(?: (?:please|dikhao|dikha do|batao|kya hai))*[?.!]*$|^what (?:all )?(?:do|can) (?:you|i) (?:have|sell|offer|serve|get|order|eat)(?: here| today| now)?[?.!]*$|^kya(?: kya)? (?:hai|milega|milta hai)(?: yahan)?[?.!]*$/i;
 const SPICY = /spicy|teekha|hot\b/i;
 const add = (dish_id: string, quantity = 1): ToolCall => ({
   id: `code_add_${Date.now()}`,
@@ -159,12 +170,13 @@ export interface Situation {
 
 export function obviousCalls(s: Situation): ToolCall[] {
   const { message, inCart } = s;
+  if (!inCart.length && WHAT_IS_THERE.test(message.trim())) return [search({})]; // so the answer names real dishes
   if (MAIN_WITH_STAPLE.test(message)) {
-    const staples = message.toLowerCase().match(/\b(roti|naan|rice|chawal|paratha|chapati)/g) ?? [];
+    const foods = message.toLowerCase().match(new RegExp(`\\b(?:${STAPLES}|${HOME_FOOD})\\b`, "g")) ?? [];
     return [
       search({
         meal: "full",
-        query: [...new Set(staples)].join(" ").replace("chawal", "rice"),
+        query: [...new Set(foods)].join(" "),
         ...(SPICY.test(message) && { min_spice: 3 }),
       }),
     ];
@@ -209,21 +221,11 @@ export function statedLimit(said: string[]): number | undefined {
   return undefined;
 }
 
-// Foods people often ask for. Each is checked against the real list of dishes, so nothing here claims that a food is missing.
-const FOODS =
-  "roti naan chapati phulka kulcha tandoori pizza burger pasta momo sushi sandwich samosa shawarma fries soup cake icecream kebab tikka rajma palak poha uttapam vada idli dosa thali raita lassi coffee tea chai coke juice mutton fish egg taco burrito ramen steak maggi pakora paratha".split(
-    " ",
-  );
-/** Foods named in the message that no restaurant on Twiggy sells. */
+/** Foods named in the message that no restaurant on Twiggy sells. Each is checked against the real list of dishes. */
 export function notSoldWords(message: string, allDishes: string[]): string[] {
-  const words = new Set(
-    message
-      .toLowerCase()
-      .replace(/ice cream/g, "icecream")
-      .match(/[a-z]+/g) ?? [],
-  );
+  const words = new Set(joined(message).match(/[a-z]+/g) ?? []);
   const names = allDishes.join(" ").toLowerCase();
-  return FOODS.filter((f) => (words.has(f) || words.has(`${f}s`)) && !names.includes(f)).map((f) =>
+  return OFTEN_ASKED.filter((f) => (words.has(f) || words.has(`${f}s`)) && !names.includes(f)).map((f) =>
     f === "icecream" ? "ice cream" : f,
   );
 }

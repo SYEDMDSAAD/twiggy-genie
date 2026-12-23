@@ -100,7 +100,7 @@ const DOSA = { dish_id: "D0001" }; // Mysore Masala Dosa, vegetarian, ₹343
 describe("ordering", () => {
   it("prints the bill after every change to the cart, without the model asking for it", async () => {
     const user = await person();
-    const reply = await user.say("surprise me", [["add_to_cart", DOSA]], ASK);
+    const reply = await user.say("something crispy", [["add_to_cart", DOSA]], ASK);
     expect(reply.steps).toEqual(["add_to_cart", "preview_order"]);
     expect(reply.preview).toMatchObject({ total: 343, item_count: 1 });
     expect(reply.linesLeft).toBe(0);
@@ -138,11 +138,11 @@ describe("ordering", () => {
   });
   it("adds the price to a question that leaves it out", async () => {
     const user = await person();
-    const vague = await user.say("surprise me", [["add_to_cart", DOSA]], ASK);
+    const vague = await user.say("something crispy", [["add_to_cart", DOSA]], ASK);
     expect(vague.text).toMatch(/^Shall I place the order\? That's 1 × Mysore Masala Dosa.* for ₹343, in about \d+ minutes\.$/);
     expect((await user.say("yes")).steps).toEqual(["place_order"]);
     const exact = "The Mysore Masala Dosa is ₹343. Shall I place the order?";
-    expect((await user.say("surprise me", [["add_to_cart", DOSA]], exact)).text).toBe(exact);
+    expect((await user.say("something crispy", [["add_to_cart", DOSA]], exact)).text).toBe(exact);
     // ₹3430 isn't ₹343, and now there are two in the cart.
     const wrong = await user.say("mujhe kuch bhi mangwa do", [["add_to_cart", DOSA]], "₹3430. Order kar doon?");
     expect(wrong.text).toMatch(/^₹3430\. Order kar doon\? Yani 2 × Mysore Masala Dosa.*, ₹686, lagbhag \d+ minute mein\.$/);
@@ -286,14 +286,14 @@ describe("ordering", () => {
   it("doesn't take a yes to another question as a yes to the order", async () => {
     const user = await person();
     const question = "Shall I add a Medu Vada too?";
-    expect((await user.say("surprise me", [["add_to_cart", DOSA]], question)).text).toBe(question);
+    expect((await user.say("something crispy", [["add_to_cart", DOSA]], question)).text).toBe(question);
     const reply = await user.say("yes", "Adding it.");
     expect(reply.steps).toEqual([]);
     expect(await user.orders()).toEqual([]);
   });
   it("takes a yes only for what was asked, even if the model wants to order", async () => {
     const user = await person();
-    await user.say("surprise me", [["add_to_cart", DOSA]], "Shall I add a Medu Vada too?");
+    await user.say("something crispy", [["add_to_cart", DOSA]], "Shall I add a Medu Vada too?");
     const yes = await user.say("yes", [["place_order", { confirmation_id: "cnf_x" }]], "Which size of Medu Vada?");
     expect(yes.steps).toEqual(["place_order NO_CLEAR_YES"]);
     expect(await user.orders()).toEqual([]);
@@ -354,7 +354,7 @@ describe("food rules said in the chat", () => {
       "I can't add that.",
     );
     expect(reply.saved_rules).toEqual(["peanut allergy"]);
-    expect(reply.steps).toEqual(["add_to_cart ALLERGEN_VIOLATION"]);
+    expect(reply.steps).toEqual(["search_restaurants", "add_to_cart ALLERGEN_VIOLATION"]);
     expect((await user.now()).allergens).toEqual(["peanut"]);
   });
   it("makes the diet stricter, but never looser", async () => {
