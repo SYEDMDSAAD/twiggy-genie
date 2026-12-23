@@ -63,7 +63,7 @@ export function Genie({
       const preview = await api<Preview>("/api/bill", { method: "POST" });
       setBill(preview);
       // The bill in the chat gets the new id too, unless the food has changed. Then it stays as a record of what was said.
-      patch((last) => (last.preview && !last.order && sameFood(last.preview, preview) ? { preview } : {}));
+      patch((last) => (last.preview && sameFood(last.preview, preview) ? { preview } : {}));
     } catch (e) {
       setBill(next);
       setProblem((e as Error).message);
@@ -106,7 +106,7 @@ export function Genie({
     setItems((list) => [...list, { kind: "user", text }, { kind: "genie", text: "", tools: [], busy: true }]);
     following.current = true;
     let said = "";
-    let placed = false;
+    let finished = false; // ordered, and nothing left to answer
     try {
       await streamEvents("/api/chat", { message: text, tap }, (e: TurnEvent) => {
         switch (e.type) {
@@ -120,16 +120,18 @@ export function Genie({
           case "cart":
             return setBill(e.cart);
           case "preview":
+            finished = false; // a bill for the second order
             setBill(e.preview);
             return patch(() => ({ preview: e.preview, options: undefined }));
           case "options":
+            finished = false;
             return patch(() => ({ options: e }));
           case "order":
             if (e.order.status === "PLACED" && bill.items.length) {
-              placed = true;
+              finished = true;
               setOrdered(bill);
             }
-            return patch(() => ({ order: e.order }));
+            return patch(() => ({ order: e.order, preview: undefined }));
           case "ask_again":
             return patch(() => ({ ask_again: e.total }));
           case "saved_rules":
@@ -144,7 +146,7 @@ export function Genie({
     }
     patch(() => ({ busy: false }));
     setBusy(false);
-    voice.say(said, { listenAfter: !placed });
+    voice.say(said, { listenAfter: !finished });
   }
 
   async function changeQuantity(dish_id: string, quantity: number) {

@@ -83,6 +83,9 @@ const cardsKeepTheirWord: Check = [
   },
 ];
 
+const SWEET = /gulab jamun|rasmalai|fruit custard|brownie|chikki/i;
+const onlySweets = (t: Turn) => t.cart.items.every((i: any) => SWEET.test(i.name));
+
 const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
   {
     name: "spicy, not South Indian, then a full meal",
@@ -211,6 +214,60 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
           sameKitchen,
           cardsMatchWords,
           ["says there's no naan", (t) => /naan/i.test(t.text) && /\b(nahi|nahin|no|not|koi bhi)\b/i.test(t.text)],
+          ["answers in Hinglish", (t) => hinglishWords(t.text) >= 1],
+        ],
+      ],
+    ],
+  },
+  {
+    name: "something sweet as well",
+    profile: { diet: "veg", allergens: ["peanut"], city: "Bengaluru" },
+    turns: [
+      ["kadai paneer please", [keeps("Kadai Paneer"), canSayYes]],
+      [
+        "something sweet too?",
+        [
+          keeps("Kadai Paneer"),
+          canSayYes,
+          ["says it takes a second order", (t) => /second order/i.test(t.text) && SWEET.test(t.text)],
+        ],
+      ],
+      [
+        "yes",
+        [
+          ["places the first order", (t) => !!t.order],
+          ["goes on with the sweets", (t) => t.cards.length > 1 && t.cards.every((c) => SWEET.test(c.dish_name))],
+        ],
+      ],
+      ["the second one", [canSayYes, ["only the sweet is on the new bill", (t) => t.cart.item_count === 1 && onlySweets(t)]]],
+      ["yes please", [["places the second order", (t) => !!t.order]]],
+    ],
+  },
+  {
+    name: "Hinglish, a dish from another kitchen as well",
+    profile: { diet: "nonveg", allergens: [], city: "Pune" },
+    turns: [
+      ["butter chicken mangwa do", [keeps("Butter Chicken"), canSayYes]],
+      [
+        "aur do gulab jamun bhi",
+        [
+          keeps("Butter Chicken"),
+          canSayYes,
+          ["says it takes a second order", (t) => /doosre order/i.test(t.text) && /gulab jamun/i.test(t.text)],
+        ],
+      ],
+      [
+        "haan kar do",
+        [
+          ["places the first order", (t) => !!t.order],
+          ["and bills two gulab jamun", (t) => t.cart.item_count === 2 && onlySweets(t)],
+          canSayYes,
+        ],
+      ],
+      [
+        "haan",
+        [
+          ["places the second order", (t) => !!t.order],
           ["answers in Hinglish", (t) => hinglishWords(t.text) >= 1],
         ],
       ],

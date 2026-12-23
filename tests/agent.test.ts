@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { callTool, misspelled } from "@/lib/agent/call";
-import { CardDeck } from "@/lib/agent/cards";
-import { gatePlaceOrder, isYes, namesOtherDish, yesIsForTheBill } from "@/lib/agent/gate";
+import { CardDeck, type Card } from "@/lib/agent/cards";
+import { asAnswer, gatePlaceOrder, isYes, namesOtherDish, yesIsForTheBill } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
 import { withinDailyLimit } from "@/lib/agent/limits";
 import {
@@ -18,7 +18,7 @@ import {
   statedLimit,
   unkeptClaim,
 } from "@/lib/agent/obvious";
-import { askToOrder } from "@/lib/agent/phrases";
+import { askToOrder, nowTheSecond, offerSecond } from "@/lib/agent/phrases";
 import { refusedCuisines, withoutRefusals } from "@/lib/agent/refused";
 import { clearSearch, isVague, parseRequest, platesOfOneDish } from "@/lib/agent/request";
 import { spokenText } from "@/lib/agent/speech";
@@ -130,6 +130,20 @@ describe("gate", () => {
     }));
 });
 
+describe("asAnswer", () => {
+  const offer = { text: "Shall I place the first order now: 1 × Dal, ₹99?", second: { dishes: [], quantity: 1 } };
+  it.each(["yes, place the first order", "yes, that first", "ok do it first", "haan pehla order kar do", "हाँ पहले यह"])(
+    "%s",
+    (said) => {
+      expect(isYes(asAnswer(said, offer))).toBe(true);
+      expect(isYes(asAnswer(said, { text: "Which one?" }))).toBe(false); // there it can mean the first card
+    },
+  );
+  it.each(["yes, but first the dessert", "first the dessert", "haan pehle meetha", "no, the dessert first"])("%s", (said) =>
+    expect(isYes(asAnswer(said, offer))).toBe(false),
+  );
+});
+
 describe("what a yes is for", () => {
   const asked = { text: "₹272. Shall I place the order?" };
   const offer = { text: "Jeera Rice with it?", options: { items: [] } };
@@ -173,6 +187,8 @@ describe("backup parser", () => {
     expect(clear("Hello, I want something really spicy to eat")).toEqual({ min_spice: 4 });
     expect(clear("something mild, but no Chinese")).toEqual({ max_spice: 1 }); // turn.ts leaves Chinese out of every search
     expect(clear("what about some chinese food")).toEqual({ query: "chinese" });
+    for (const sweet of ["something sweet too?", "add a dessert as well", "Kuch thanda meetha bhi milega?", "any dessert?"])
+      expect(clear(sweet), sweet).toEqual({ query: "dessert" });
     for (const anything of ["surprise me", "kuch bhi chalega", "you choose"]) expect(clear(anything), anything).toEqual({});
     for (const unclear of [
       "something nice",
@@ -435,6 +451,17 @@ describe("steps that need no model", () => {
       earlier: [],
       ...more,
     }).map((c) => c.args);
+  it("doesn't empty the cart for a dish they want as well", () => {
+    const onScreen = [{ dish_id: "D2", name: "Schezwan Fried Rice", restaurant: "Royal Co 19" }];
+    const at = (kitchen: string, message: string) => plan(message, { onScreen, inCart: [paneer], kitchen });
+    expect(at("Tadka Cafe 73", "add the schezwan fried rice too")).toEqual([{ meal: "for_cart", query: "Schezwan Fried Rice" }]);
+    expect(at("Royal Co 19", "add the schezwan fried rice too")).toMatchObject([{ dish_id: "D2" }]);
+    expect(at("Tadka Cafe 73", "add the schezwan fried rice")).toMatchObject([{ dish_id: "D2", replace_cart: true }]);
+    const choosing = (message: string) =>
+      plan(message, { earlier: onScreen, inCart: [paneer], kitchen: "Tadka Cafe 73", second: true });
+    expect(choosing("schezwan fried rice")).toEqual([{ meal: "for_cart", query: "Schezwan Fried Rice" }]);
+    expect(choosing("just the schezwan fried rice")).toEqual([]); // "just" changes the plan, so the model reads it
+  });
   it("searches again when a cuisine is refused, for the same wish or the new one", () => {
     const lastSearch = { min_spice: 3, max_price: 300, limit: 6 };
     expect(plan("no I don't want to eat South Indian", { lastSearch })).toEqual([{ min_spice: 3, max_price: 300 }]);
@@ -677,6 +704,21 @@ describe("sentences that code writes", () => {
       expect(asksToOrder(text)).toBe(true);
       for (const part of ["2 × Masala Dosa", "Dosa Express 1", "₹686", "₹186", "22", "mustard", "Chaat Hub 1"])
         expect(text).toContain(part);
+    },
+  );
+  it.each(["English", "Hinglish (Hindi in Latin letters)", "Hindi in Devanagari script"] as const)(
+    "offer a second order and ask for the first: %s",
+    (language) => {
+      const sweets = [
+        { dish_name: "Rasmalai (Large)", price: 124 },
+        { dish_name: "Gulab Jamun", price: 187 },
+      ] as Card[];
+      const text = offerSecond(sweets, bill, language);
+      expect(asksToOrder(text)).toBe(true);
+      for (const part of ["Rasmalai (Large)", "₹124", "Gulab Jamun", "₹187", "2 × Masala Dosa, ₹686"])
+        expect(text).toContain(part);
+      for (const part of ["Rasmalai (Large)", "₹124", "Gulab Jamun", "₹187", "?"])
+        expect(nowTheSecond(language, sweets)).toContain(part);
     },
   );
   it("reads a new quantity only when it can mean one dish", () => {

@@ -16,6 +16,18 @@ export function isYes(message: string): boolean {
   return YES.test(text) || /^(हाँ|हां|जी|ठीक है|कर दो|मंगा दो)/u.test(text);
 }
 
+/**
+ * The message as an answer to a bill. "Yes, that first" is a plain yes to "shall I place the first order now?". Anywhere else, "first"
+ * can mean the first card.
+ */
+export const asAnswer = (message: string, last?: LastReply) =>
+  last?.second
+    ? message.replace(
+        /\b(?:that|this|it) first\b|\b(?:the )?first (?:order|one)\b|\bpehla (?:order|wala)\b|\bpehle (?:yeh?|woh?|wahi)\b|पहला (?:ऑर्डर|वाला)|पहले (?:यह|ये|वह|वो|वही)/giu,
+        " ",
+      )
+    : message;
+
 export type Gate = { allow: true; args: Record<string, unknown> } | { allow: false; code: string; message: string };
 
 const base = (name: string) =>
@@ -39,7 +51,7 @@ export function namesOtherDish(message: string, waiting: string[], allDishes: st
   return false;
 }
 
-type LastReply = Partial<Pick<GenieReply, "text" | "options" | "ask_again">>;
+type LastReply = Partial<Pick<GenieReply, "text" | "options" | "ask_again" | "second">>;
 const THE_BILL = /\b(?:place|confirm) (?:the|my|this) order\b/i; // also what the button on the bill says
 const ORDERS_IT = /\b(?:place|confirm) (?:it|order)\b|\border (?:it|this|that|what|now|please|kar|kr|place|de)\b|[ऑआ]र्डर/i;
 

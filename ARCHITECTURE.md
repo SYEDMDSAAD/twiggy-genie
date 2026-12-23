@@ -95,6 +95,8 @@ Code also picks the reply language. Left alone, the models often answered Englis
 
 Some messages have one sensible reading: a tap on a dish card, "the second one", "kadai paneer please", "make it two", or a plain yes to the bill. Code runs these through the same MCP tools and writes the reply itself, in the user's language. They take about a second or less and work the same way every time. That matters most by voice, where "doosra wala" replaces the tap. If every word of a new request is clear, as in "something spicy under 300 in 30 minutes", code also runs the search, and the model only chooses. If it chose one dish for a request that wanted one, code asks for the yes as well. After any change to the cart, code also prints the new bill, so a bill on screen is always checked and ready.
 
+One order comes from one kitchen, so "something sweet too?" next to a curry can't join the cart. Code makes a second order of it: it names the sweets, asks for a yes to the curry, places it, and goes straight on with the sweet, which gets its own bill and its own yes.
+
 Small models also forget, so code settles these before or after the model speaks:
 
 | Code | What it settles |

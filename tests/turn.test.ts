@@ -10,6 +10,7 @@ import { runTurn } from "@/lib/agent/turn";
 import type { Message, Model, Reply, TurnEvent } from "@/lib/agent/types";
 import { createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
+import { baseName } from "@/lib/domain/pivot";
 
 type Line = string | [tool: string, args?: object][];
 const script: Line[] = [];
@@ -132,6 +133,55 @@ describe("ordering", () => {
           : await user.say("the second one", "never said");
       expect(reply.preview!.items, how).toMatchObject([{ dish_id: second.dish_id, quantity: 2 }]);
     }
+  });
+  it("makes a second order of something sweet, and goes on with it after the yes to the first", async () => {
+    const user = await person();
+    await user.say("kadai paneer please", "never said");
+    const offer = await user.say("something sweet too?", "never said");
+    expect(offer.steps).toEqual(["search_restaurants", "preview_order"]);
+    expect(offer.preview!.items).toMatchObject([{ name: expect.stringContaining("Kadai Paneer") }]); // still there
+    expect(offer.options).toBeUndefined(); // one question at a time
+    expect(offer.text).toMatch(/^You can have .+ or .+ as a second order.+ Shall I place the first order now: 1 × Kadai Paneer/);
+    const sweets = offer.second!.dishes;
+    expect(sweets).toHaveLength(2);
+    const first = await user.say("yes", "never said");
+    expect(first.steps).toEqual(["place_order"]);
+    expect(await user.orders()).toEqual([{ total: offer.preview!.total }]);
+    expect(first.options!.items).toEqual(sweets);
+    expect(first.text).toMatch(/^Done! .+ Now the second order: which one, .+\?$/);
+    const second = await user.say("the first one", "never said");
+    expect(second.preview!.items).toMatchObject([{ dish_id: sweets[0].dish_id, quantity: 1 }]);
+    await user.say("yes", "never said");
+    expect(await user.orders()).toHaveLength(2);
+  });
+  it("puts a dish named for the second order on its own bill, which needs its own yes", async () => {
+    const user = await person();
+    await user.say("kadai paneer please", "never said");
+    const offer = await user.say("aur do rasmalai bhi", "never said");
+    expect(offer.steps).toEqual(["search_restaurants", "search_restaurants", "preview_order"]);
+    expect(offer.text).toMatch(/^Rasmalai.* mil jayega, lekin doosre order mein.+ Pehla order place kar doon: 1 × Kadai Paneer/);
+    const next = await user.say("haan pehla order kar do", "never said");
+    expect(next.steps).toEqual(["place_order", "add_to_cart", "preview_order"]);
+    expect(next.text).toMatch(/^Ho gaya! .+ Ab doosra order: .+ se 2 × Rasmalai/);
+    expect(next.text).not.toContain("kitchen se aata"); // nothing was thrown out
+    expect(next.order).toBeTruthy();
+    expect(next.preview!.items).toMatchObject([{ name: expect.stringContaining("Rasmalai"), quantity: 2 }]);
+    expect(await user.orders()).toHaveLength(1);
+    await user.say("haan", "never said");
+    expect(await user.orders()).toHaveLength(2);
+  });
+  it("keeps the second order in mind while the first changes, or needs another yes", async () => {
+    const user = await person();
+    await user.say("kadai paneer please", "never said");
+    const [, sweet] = (await user.say("something sweet too?", "never said")).second!.dishes;
+    const chosen = await user.say(baseName(sweet.dish_name), "never said");
+    expect(chosen.second!.dishes.map((d) => baseName(d.dish_name))).toEqual([baseName(sweet.dish_name)]);
+    expect((await user.say("make it two", "never said")).preview!.items).toMatchObject([{ quantity: 2 }]);
+    await pool.query("UPDATE confirmations SET expires_at = now() - interval '1 minute' WHERE user_id = $1", [user.id]);
+    expect((await user.say("yes", "never said")).steps).toEqual(["place_order CONFIRMATION_EXPIRED", "preview_order"]);
+    const next = await user.say("yes", "never said");
+    expect(next.steps).toEqual(["place_order", "add_to_cart", "preview_order"]);
+    expect(next.preview!.items).toMatchObject([{ name: expect.stringContaining(baseName(sweet.dish_name)), quantity: 1 }]);
   });
   it("searches again by itself when they turn down a cuisine", async () => {
     const user = await person();

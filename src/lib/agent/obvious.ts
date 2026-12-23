@@ -83,7 +83,8 @@ const search = (args: Record<string, any>): ToolCall => ({ id: `code_search_${Da
 export const keepsCart = (message: string, inCart: string[]) =>
   !REFUSE.test(message) && inCart.some((name) => spell(message).includes(base(name)));
 
-const ALSO = /^(?:and|aur)\b|\b(as well|also|too|bhi|add|extra|along with (?:it|this|that))\b/i;
+const TOO = /^(?:and|aur)\b|\b(as well|also|too|bhi|along with (?:it|this|that))\b/i;
+const ALSO = new RegExp(`${TOO.source}|\\b(add|extra)\\b`, "i");
 /** Dishes on sale that a text names, leaving out the ones in the cart. "Mysore Masala Dosa" isn't also "Masala Dosa". */
 export function namedDishes(text: string, dishNames: string[], inCart: string[]): string[] {
   let rest = spell(text);
@@ -198,6 +199,10 @@ export interface Situation {
   allDishes: string[];
   /** Dishes found earlier in the chat, newest last. */
   earlier: Item[];
+  /** The kitchen of the cart. */
+  kitchen?: string;
+  /** Genie has just offered dishes for a second order, so naming one doesn't mean "instead". */
+  second?: boolean;
   /** Filters of the last ordinary search, reused when the user wants other results. */
   lastSearch?: Record<string, any>;
 }
@@ -230,12 +235,16 @@ export function obviousCalls(s: Situation): ToolCall[] {
   // The server would refuse it, so look straight away for the closest dish they do eat. A "no" then always comes with an offer.
   const wrong = offDiet(message, s.diet, s.allDishes);
   if (wrong) return [search({ query: wrong, ...(SPICY.test(message) && { min_spice: 3 }) })];
-  const dish = acceptedDish(message, s.onScreen, inCart) ?? acceptedDish(message, [], s.earlier.toReversed());
+  const accepted = acceptedDish(message, s.onScreen, inCart) ?? acceptedDish(message, [], s.earlier.toReversed());
+  // "The dosa too" must not empty a cart from another kitchen. `turn.ts` makes a second order of it.
+  const asWell = TOO.test(message) || (s.second && !/\b(just|only|instead|sirf)\b/i.test(message));
+  const dish = accepted && s.kitchen && asWell && accepted.restaurant !== s.kitchen ? undefined : accepted;
   const calls = dish ? [add(dish.dish_id, inCart.find((i) => i.dish_id === dish.dish_id)?.quantity)] : [];
   const text = spell(message);
   // "And one jeera rice as well": look for it in the kitchen they are ordering from, so its id is at hand.
   const extras = namedDishes(message, s.dishNames, [...inCart.map((i) => i.name), ...(dish ? [dish.name] : [])]);
   const both =
+    asWell ||
     ALSO.test(message) ||
     keepsCart(
       message,
@@ -275,7 +284,7 @@ export function notSoldWords(message: string, allDishes: string[]): string[] {
 /** "Would you like to place this order?" needs an order card to say yes to. */
 export const asksToOrder = (reply: string) =>
   /\?/.test(reply) &&
-  /\b(?:place|confirm) (?:this |the |your |that |an )?order\b|\b(?:shall|should) i order\b|\border (?:ko )?(?:(?:place|confirm) )?(?:kar|kr)(?=\s|ein\b|oo?n\b|un\b)|[ऑआ]र्डर/i.test(
+  /\b(?:place|confirm) (?:this |the |your |that |an )?(?:first )?order\b|\b(?:shall|should) i order\b|\border (?:ko )?(?:(?:place|confirm) )?(?:kar|kr)(?=\s|ein\b|oo?n\b|un\b)|[ऑआ]र्डर/i.test(
     reply,
   );
 

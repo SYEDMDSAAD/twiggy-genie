@@ -1,6 +1,6 @@
 import type { CartView } from "../domain/cart";
 import type { OrderView, Preview } from "../domain/orders";
-import type { Options } from "./cards";
+import type { Card, Options } from "./cards";
 import type { Language } from "./language";
 
 export interface ToolCall {
@@ -99,6 +99,13 @@ export interface GenieReply {
   ask_again?: number;
   /** Food rules saved from this message. */
   saved_rules?: string[];
+  /** What they also want from another kitchen. A yes to the bill in this reply goes on with it. */
+  second?: SecondOrder;
+}
+/** Dishes to choose from, and how many plates. One order is one kitchen, so they need an order of their own. */
+export interface SecondOrder {
+  dishes: Card[];
+  quantity: number;
 }
 
 /** Events streamed to the browser during a turn. */

@@ -2,12 +2,13 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { tightenRules } from "../auth";
 import type { CartView } from "../domain/cart";
+import { roleOf } from "../domain/meal";
 import { baseName } from "../domain/pivot";
 import type { User } from "../domain/types";
 import { callTool, misspelled } from "./call";
-import { CardDeck, type Card } from "./cards";
+import { CardDeck, kindsIn, type Card } from "./cards";
 import { type Conversation, loadConversation, offeredBefore, saveConversation } from "./conversation";
-import { gatePlaceOrder, isYes, namesOtherDish, yesIsForTheBill } from "./gate";
+import { asAnswer, gatePlaceOrder, isYes, namesOtherDish, yesIsForTheBill } from "./gate";
 import { languageOf } from "./language";
 import { models } from "./models";
 import { getMoment } from "./moment";
@@ -29,12 +30,12 @@ import {
   statedLimit,
   unkeptClaim,
 } from "./obvious";
-import { askForAWish, askToOrder, kitchenChanged, missingPrice, orderPlaced } from "./phrases";
+import { askForAWish, askToOrder, kitchenChanged, missingPrice, nowTheSecond, offerSecond, orderPlaced } from "./phrases";
 import { CUISINES, refusedCuisines, withoutRefusals } from "./refused";
-import { clearSearch, isVague, parseRequest, platesOfOneDish } from "./request";
+import { clearSearch, isVague, parseRequest, platesOfOneDish, understood } from "./request";
 import { statedRules } from "./stated";
 import { forModel, summarise } from "./summary";
-import type { Context, GenieReply, Message, Pending, Reply, ToolCall, ToolSpec, TurnEvent } from "./types";
+import type { Context, GenieReply, Message, Pending, Reply, SecondOrder, ToolCall, ToolSpec, TurnEvent } from "./types";
 
 const MAX_STEPS = 8;
 const OLD_BILL = ["CONFIRMATION_EXPIRED", "CART_CHANGED"]; // refusals that only need a new bill and a new yes
@@ -177,6 +178,7 @@ class Turn {
       (await this.yesToTheBill()) ??
       this.noWishYet() ??
       (await this.oneDishByName()) ??
+      (await this.somethingSweetToo()) ??
       (await this.searchAhead())
     );
   }
@@ -198,16 +200,59 @@ class Turn {
         : { dish_id: cart.items[0].dish_id, quantity, mode: "set" },
     );
     await this.printBill();
+    if (!chosen) this.shown.second = this.lastReply?.second; // two of the first, and the second is still to come
     return this.sayWhatHappened();
   }
 
   /** "Haan kar do", when a bill from an earlier turn is waiting. */
   private async yesToTheBill(): Promise<boolean | undefined> {
-    const { message } = this.input;
+    const message = asAnswer(this.input.message, this.lastReply);
     if (!this.answered || !isYes(message) || namesOtherDish(message, this.waiting, this.dishes.all)) return undefined;
     if (yesIsForTheBill(message, this.lastReply)) await this.decide("place_order");
     await this.printBill(); // only if the old bill can't be ordered any more
+    const second = this.lastReply?.second;
+    if (second && this.shown.order) return this.startSecondOrder(second);
+    this.shown.second = second; // the first order needs one more yes
     return this.sayWhatHappened(); // any other yes, such as "yes, add the rice", is for the model to read
+  }
+
+  /** Dessert kitchens make nothing else, so next to a curry something sweet is always a second order. */
+  private async somethingSweetToo(): Promise<boolean | undefined> {
+    if (!this.inCart.length || this.inCart.some((name) => roleOf(name) === "sweet")) return undefined;
+    const wish = understood(this.input.message, [...this.dishes.all, ...CUISINES]);
+    return wish?.query === "dessert" ? this.offerSecondOrder(wish) : undefined;
+  }
+
+  /**
+   * They also want something the kitchen of the cart doesn't make, and one order is one kitchen. So say what there is, and ask for a
+   * yes to the first order. False if nothing suits them, which the model explains.
+   */
+  private async offerSecondOrder(wish: Record<string, unknown>, quantity = 1): Promise<boolean> {
+    const found = await this.decide("search_restaurants", wish);
+    const dishes = kindsIn(found?.restaurants ?? []).slice(0, 2);
+    if (!dishes.length) return false;
+    this.needsBill = true;
+    await this.printBill();
+    if (!this.shown.preview) return false;
+    this.shown.second = { dishes, quantity };
+    return this.reply(offerSecond(dishes, this.shown.preview, this.context.language));
+  }
+
+  /** The first order is placed, so go on with the second. A single dish goes on a bill straight away, and still needs its own yes. */
+  private async startSecondOrder({ dishes, quantity }: SecondOrder): Promise<boolean> {
+    const { language, profile } = this.context;
+    const done = orderPlaced(this.shown.order!, language);
+    if (dishes.length > 1) {
+      this.send({ type: "options", kind: "matches", items: dishes });
+      return this.reply(`${done} ${nowTheSecond(language, dishes)}`);
+    }
+    await this.decide("add_to_cart", { dish_id: dishes[0].dish_id, quantity, mode: "set" });
+    await this.printBill();
+    const bill = this.shown.preview;
+    if (!bill) return this.reply(done); // that kitchen has just closed, for example
+    return this.reply(
+      `${done} ${nowTheSecond(language)} ${askToOrder(bill, language, { unchecked: profile.unverified_allergens })}`,
+    );
   }
 
   /** "I'm hungry" as a first message. Someone who then says "anything" wants Genie to choose, not to ask again. */
@@ -245,6 +290,8 @@ class Turn {
       dishNames: this.dishes.here,
       allDishes: this.dishes.all,
       earlier: dishesFound(conversation),
+      kitchen: context.cart.restaurant?.name,
+      second: !!this.lastReply?.second,
       lastSearch: pastSearches(conversation).findLast((args) => !args.meal),
     });
     if (calls.length) this.history.push({ role: "assistant", text: "", calls });
@@ -253,9 +300,15 @@ class Turn {
     if (withoutRefusals(message) !== message && calls.length === 1 && found?.total_matches)
       this.plates = platesOfOneDish(message);
     // "And one jeera rice": if the kitchen of the cart has it, that is an order and needs no second question.
-    const inKitchen = calls.at(-1)?.args.meal === "for_cart" ? found?.restaurants[0]?.matching_dishes : undefined;
-    const extras = orderedByName(message, inKitchen ?? [], this.inCart);
+    const kitchen = calls.at(-1)?.args.meal === "for_cart" ? found?.restaurants[0] : undefined;
+    const inKitchen: { id: string; name: string }[] = kitchen?.matching_dishes ?? [];
+    const extras = orderedByName(message, inKitchen, this.inCart);
     for (const extra of extras) await this.decide("add_to_cart", { ...extra, mode: "set" });
+    const [missing, ...others] = namedDishes(message, this.dishes.here, [...this.inCart, ...inKitchen.map((d) => d.name)]);
+    if (kitchen && calls[0].args.query && missing && !others.length) {
+      const [wanted] = orderedByName(message, [{ id: "", name: missing }], []);
+      return this.offerSecondOrder({ query: missing }, wanted?.quantity);
+    }
     await this.printBill();
     if (extras.length && onlyOrders(message, this.inCart)) return this.sayWhatHappened();
     const newChat = !context.cart.items.length && !context.on_screen.length;
@@ -444,7 +497,13 @@ class Turn {
     this.send({ type: "tool", id: call.id, name: call.name, args });
     const gate =
       call.name === "place_order"
-        ? gatePlaceOrder(this.answered, this.input.message, this.lastReply, this.waiting, this.dishes.all)
+        ? gatePlaceOrder(
+            this.answered,
+            asAnswer(this.input.message, this.lastReply),
+            this.lastReply,
+            this.waiting,
+            this.dishes.all,
+          )
         : undefined;
     const { ok, data } =
       gate && !gate.allow
@@ -574,6 +633,7 @@ class Turn {
         break;
       case "order":
         shown.order = event.order;
+        delete shown.preview; // a bill after this one is for the next order
         break;
       case "ask_again":
         shown.ask_again = event.total;

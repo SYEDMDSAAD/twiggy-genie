@@ -112,10 +112,13 @@ export function Reply({
           )}
         </div>
       )}
-      {/* The button belongs to one bill. If the cart has changed since, this card is only a record. */}
-      {reply.preview && !reply.order && (
-        <BillCard bill={reply.preview} live={live && reply.preview.confirmation_id === billId} onSend={onSend} />
+      {reply.order && (
+        <div className="mt-3">
+          <Tracker order={reply.order} fresh={live || reply.busy} />
+        </div>
       )}
+      {/* The button belongs to one bill. If the cart has changed since, this card is only a record. */}
+      {reply.preview && <BillCard bill={reply.preview} live={live && reply.preview.confirmation_id === billId} onSend={onSend} />}
       {reply.ask_again && live && (
         <div className="mt-3 flex flex-wrap gap-2">
           <button className="btn-main" onClick={() => onSend(`${PLACE_ORDER} for ${rupees(reply.ask_again!)}`, {})}>
@@ -127,11 +130,6 @@ export function Reply({
         </div>
       )}
       {reply.options && !reply.busy && <DishCards options={reply.options} disabled={!live} onSend={onSend} />}
-      {reply.order && (
-        <div className="mt-3">
-          <Tracker order={reply.order} fresh={live || reply.busy} />
-        </div>
-      )}
     </li>
   );
 }

@@ -1,7 +1,10 @@
 // What Genie says when a step leaves nothing to decide. Code writes these lines, so they are instant and always match the bill.
 import type { OrderView, Preview } from "../domain/orders";
+import type { Card } from "./cards";
 import type { Language } from "./language";
 
+const offers = (dishes: Card[], or: string, price = " ₹") =>
+  dishes.map((d) => `${d.dish_name}${price}${d.price}`).join(` ${or} `);
 const list = (items: { quantity: number; name: string }[]) => items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
 
 /** One order is one kitchen, so a dish from another one empties the cart first. Nobody should have to notice that themselves. */
@@ -48,6 +51,25 @@ export function missingPrice(reply: string, bill: Preview, language: Language): 
   if (language.startsWith("Hindi")) return `यानी ${list(bill.items)}, ₹${total}, लगभग ${minutes} मिनट में।`;
   if (language.startsWith("Hinglish")) return `Yani ${list(bill.items)}, ₹${total}, lagbhag ${minutes} minute mein.`;
   return `That's ${list(bill.items)} for ₹${total}, in about ${minutes} minutes.`;
+}
+
+/** They also want something from another kitchen. So: what there is, why it takes a second order, and the question for the first. */
+export function offerSecond(dishes: Card[], bill: Preview, language: Language): string {
+  const first = `${list(bill.items)}, ₹${bill.total}`;
+  if (language.startsWith("Hindi"))
+    return `${offers(dishes, "या")} मिल जाएगा, लेकिन दूसरे ऑर्डर में, क्योंकि एक ऑर्डर एक ही किचन से आता है। क्या मैं पहला ऑर्डर कर दूँ: ${first}?`;
+  if (language.startsWith("Hinglish"))
+    return `${offers(dishes, "ya")} mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: ${first}?`;
+  return `You can have ${offers(dishes, "or", " for ₹")}, but as a second order, because one order comes from one kitchen. Shall I place the first order now: ${first}?`;
+}
+
+/** The first order is placed. This leads over to the second, which is one dish on a new bill or a choice between `dishes`. */
+export function nowTheSecond(language: Language, dishes: Card[] = []): string {
+  if (language.startsWith("Hindi"))
+    return dishes.length ? `अब दूसरा ऑर्डर: ${offers(dishes, "या")}, कौन सा चाहिए?` : "अब दूसरा ऑर्डर:";
+  if (language.startsWith("Hinglish"))
+    return dishes.length ? `Ab doosra order: ${offers(dishes, "ya")}, kaun sa chahiye?` : "Ab doosra order:";
+  return dishes.length ? `Now the second order: which one, ${offers(dishes, "or", " for ₹")}?` : "Now the second order:";
 }
 
 export function orderPlaced({ restaurant, eta_minutes: minutes }: OrderView, language: Language): string {

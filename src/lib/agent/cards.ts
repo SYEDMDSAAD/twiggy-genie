@@ -36,6 +36,14 @@ export const spell = (s: string) => s.toLowerCase().replace(/chill?[iy]/g, "chil
 /** A dish without its size: "Kadai Paneer (Combo)" is a kadai paneer. */
 const dishOf = (name: string) => spell(baseName(name));
 
+/** One card for each kind of dish in a search result, best match first. */
+export function kindsIn(restaurants: any[]): Card[] {
+  const kinds = new Map<string, Card>();
+  for (const r of restaurants)
+    for (const d of r.matching_dishes) if (!kinds.has(dishOf(d.name))) kinds.set(dishOf(d.name), card(d, r));
+  return [...kinds.values()];
+}
+
 export class CardDeck {
   private seen = new Map<string, Card>();
   private last?: Options;
