@@ -2,6 +2,7 @@
 // live link keeps working. It uses the same tools and the same gate, only with less understanding.
 import { queryTokens } from "../domain/catalog";
 import { isYes } from "./gate";
+import { PAIR } from "./obvious";
 import type { Context, Message, Model, Reply, ToolCall } from "./types";
 
 const NUMBERS: Record<string, number> = { one: 1, ek: 1, two: 2, do: 2, couple: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, paanch: 5, six: 6, ten: 10, das: 10 };
@@ -39,7 +40,6 @@ export function parseRequest(text: string): Parsed {
   return { search, quantity, hasSignal: diet || Object.keys(search).length > 0 };
 }
 
-const PAIR = /\b(along with|goes? with|go well|complete (?:my|the) meal|meal is complete|side dish|ke saath|saath mein)\b/;
 const ZERO = { input: 0, output: 0 };
 const say = (text: string): Reply => ({ text, calls: [], usage: ZERO, model: "rules" });
 const call = (name: string, args: Record<string, any> = {}): Reply =>

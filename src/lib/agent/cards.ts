@@ -10,7 +10,7 @@ export interface Options { kind: "matches" | "alternatives"; items: Card[] }
 const card = (d: any, r: any): Card => ({ kind: "match", dish_id: d.id, dish_name: d.name, restaurant_id: r.id, restaurant_name: r.name, price: d.price, spice_level: d.spice_level, eta_minutes: d.eta_minutes, trade_offs: [] });
 
 /** Models write both "chili" and "chilli". */
-const spell = (s: string) => s.toLowerCase().replace(/chill?[iy]/g, "chilli");
+export const spell = (s: string) => s.toLowerCase().replace(/chill?[iy]/g, "chilli");
 
 export class CardDeck {
   private seen = new Map<string, Card>();

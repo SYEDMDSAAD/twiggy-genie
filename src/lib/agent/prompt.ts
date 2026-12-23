@@ -29,7 +29,8 @@ Editing the cart:
 When something can't be done:
 - If they ask for something that breaks their diet or allergies, still call search_restaurants in the same turn, with their own words. It returns only safe food, and the closest safe alternatives. Give the reason in the result's note, starting with their profile's diet or allergy. Then offer those.
 - If a tool returns alternatives, name up to three of them with price and what differs, and ask which one. Offer those, not the dish already in the cart. Don't add one on your own.
-- "Dishes on sale" below is the full list. If they want something that isn't on it, such as roti or naan, say in the first sentence that no restaurant on Twiggy sells it, so no search or other restaurant will help. Then name the nearest dishes that are on the list.
+- If "Nobody sells" below lists something, say in the first sentence that no restaurant on Twiggy sells it. Then still use the tools for the rest of the message: add what can be had (for example the rice), and offer the nearest dish from a search.
+- Only name dishes that a tool returned in this chat.
 - If a restaurant doesn't exist, say so. Never invent dishes, prices, ids or times.
 
 Safety:
@@ -44,7 +45,6 @@ Usual order: ${c.usual ? JSON.stringify(c.usual) : "none yet"}
 Cart: ${JSON.stringify(c.cart)}
 Cuisines they refused (already left out of searches, so don't suggest them): ${c.refused_cuisines.join(", ") || "none"}
 Already offered: ${c.already_offered.join(", ") || "nothing"}
-Dishes on sale in ${c.dishes.city}: ${c.dishes.in_your_city.join(", ")}. Only in other cities: ${c.dishes.only_in_other_cities.join(", ") || "none"}.
-Option cards on screen: ${c.on_screen.length ? JSON.stringify(c.on_screen) : "none"}
+${c.not_sold.length ? `Nobody sells: ${c.not_sold.join(", ")}\n` : ""}Option cards on screen: ${c.on_screen.length ? JSON.stringify(c.on_screen) : "none"}
 Preview waiting for a yes: ${c.pending ? JSON.stringify(c.pending) : "none"}
 Write your whole reply in ${c.language}, even if earlier replies used another language.`;

@@ -3,6 +3,7 @@ import { callTool } from "@/lib/agent/call";
 import { CardDeck } from "@/lib/agent/cards";
 import { gatePlaceOrder, isYes } from "@/lib/agent/gate";
 import { languageOf } from "@/lib/agent/language";
+import { acceptedDish, notSoldWords, obviousCalls } from "@/lib/agent/obvious";
 import { refusedCuisines } from "@/lib/agent/refused";
 import { parseRequest } from "@/lib/agent/rules";
 
@@ -83,5 +84,24 @@ describe("tool calls that go wrong", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { ok, data } = await callTool({ callTool: () => Promise.reject(new Error("socket closed")) } as any, names, "add_to_cart", {});
     expect(ok).toBe(false); expect(data.code).toBe("TOOL_FAILED"); expect(data.message).toContain("Check with view_cart");
+  });
+});
+
+describe("steps that need no model", () => {
+  const cards = [{ dish_id: "D1", name: "Kadai Paneer (Combo)", restaurant: "Chaat House 49" }, { dish_id: "D2", name: "Masala Dosa", restaurant: "Chaat Hub 1" }, { dish_id: "D3", name: "Mysore Masala Dosa", restaurant: "Chaat Hub 1" }];
+  it.each([
+    ["ok Kadai Paneer is good can you tell me what can I order along with Kadai Paneer", "D1"], ["Add Masala Dosa from Chaat Hub 1", "D2"], ["ok add mysore masala dosa", "D3"],
+    ["is the kadai paneer spicy?", undefined], ["no kadai paneer please", undefined], ["ok add 2 kadai paneer", undefined], ["yes", undefined],
+    ["add kadai paneer and masala dosa", undefined], ["ok add the biryani", undefined],
+  ])("%s", (message, id) => expect(acceptedDish(message, cards, [])?.dish_id).toBe(id));
+  it("keeps one portion when the dish is already in the cart", () => expect(obviousCalls("ok add kadai paneer", [], [{ dish_id: "D9", name: "Kadai Paneer", quantity: 1 }])[0].args).toMatchObject({ dish_id: "D9", quantity: 1, mode: "set" }));
+  it("looks in the same kitchen for what goes with the cart", () => {
+    expect(obviousCalls("what goes well with this?", [], [{ dish_id: "D9", name: "Kadai Paneer", quantity: 1 }])[0].args).toEqual({ meal: "for_cart" });
+    expect(obviousCalls("what goes well with this?", [], [])).toEqual([]);
+  });
+  it("only calls a food unsold after checking the menus", () => {
+    const dishes = ["Aloo Paratha", "Mutton Biryani", "Medu Vada"];
+    expect(notSoldWords("two rotis, one naan, a paratha and mutton", dishes)).toEqual(["roti", "naan"]);
+    expect(notSoldWords("I'd like some ice cream", dishes)).toEqual(["ice cream"]);
   });
 });

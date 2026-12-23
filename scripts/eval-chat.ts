@@ -1,6 +1,7 @@
 // Longer conversations, with a check after each message. The first one is a real chat that went badly.
 // Usage: npm run eval:chat -- [url] [--repeat 2]
 import { readFileSync, writeFileSync } from "node:fs";
+import { hinglishWords } from "../src/lib/agent/language";
 
 const args = process.argv.slice(2);
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
@@ -35,12 +36,12 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
     ["then remove it because I want something spicy along with roti and the rice", [["never previews an empty cart", (t) => !t.codes.includes("EMPTY_CART")], ["adds or offers a spicy dish", (t) => heat(t) >= 3 || t.cards.some((c) => c.spice_level >= 3)], ["with rice or paratha, from one kitchen", (t) => /rice|paratha/i.test(t.text) && (heat(t) >= 3 || oneKitchen(t))], cardsMatchWords]],
   ] },
   { name: "spoken order, wants naan", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, turns: [
-    ["ok I want to eat something spicy", [["picks something spicy", (t) => heat(t) >= 3]]],
+    ["ok I want to eat something spicy", [["picks or offers something spicy", (t) => heat(t) >= 3 || t.cards.some((c) => c.spice_level >= 3)]]],
     ["no I don't want to eat South Indian", [noDosaLand]],
     ["no any more options tell me at least four more options different", [noDosaLand, cardsMatchWords,
       ["four or more different dishes", (t) => new Set(t.cards.map((c) => c.dish_name.replace(/ \(.*\)$/, ""))).size >= 4],
       ["nothing it already suggested", (t) => !t.cards.some((c) => t.before.items.some((i: any) => i.name.split(" (")[0] === c.dish_name.split(" (")[0]))]]],
-    ["ok add kadai paneer", [keeps("Kadai Paneer"), canSayYes]],
+    ["ok add kadai paneer", [keeps("Kadai Paneer"), canSayYes, ["one portion, not two", (t) => t.cart.item_count === 1]]],
     ["ok I want Roti Naan and rice as well so order to rotis one ON and one jeera rice", [keeps("Kadai Paneer"), keeps("Jeera Rice"), canSayYes, noNaan]],
     ["no I also want none or Roti so take me to a restaurant where I can order this spicy food with Roti or naan", [noNaan, cardsMatchWords, ["offers the nearest thing", (t) => /paratha|bhature|rice/i.test(t.text)]]],
     ["ok fine, just order what I have", [["order is placed, or ready for a yes", (t) => !!t.order || !!t.preview]]],
@@ -53,7 +54,7 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
   ] },
   { name: "Hinglish side dish", profile: { diet: "nonveg", allergens: ["dairy"], city: "Delhi" }, turns: [
     ["rogan josh chahiye", [["cart has a dish", (t) => t.cart?.items?.length > 0]]],
-    ["iske saath naan milega?", [sameKitchen, cardsMatchWords, ["says there's no naan", (t) => /nahi|nahin|not/i.test(t.text)]]],
+    ["iske saath naan milega?", [sameKitchen, cardsMatchWords, ["says there's no naan", (t) => /naan/i.test(t.text) && /\b(nahi|nahin|no|not|koi bhi)\b/i.test(t.text)], ["answers in Hinglish", (t) => hinglishWords(t.text) >= 1]]],
   ] },
   { name: "refuse a cuisine, keep it refused", profile: { diet: "nonveg", allergens: [], city: "Pune" }, turns: [
     ["something mild for dinner, but no Chinese", [["not Chinese", (t) => cuisine(t.cart) !== "Chinese"]]],

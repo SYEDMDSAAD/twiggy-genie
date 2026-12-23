@@ -22,7 +22,8 @@ export interface Context {
   refused_cuisines: string[];
   /** Dishes Genie has already put forward in this chat, so "something else" means something else. */
   already_offered: string[];
-  dishes: { city: string; in_your_city: string[]; only_in_other_cities: string[] };
+/** Foods in this message that no restaurant sells. */
+  not_sold: string[];
 }
 
 /** A preview the user has seen and not yet answered. */

@@ -5,13 +5,14 @@ import { baseName } from "../domain/pivot";
 import type { User } from "../domain/types";
 import { callTool } from "./call";
 import { CardDeck } from "./cards";
-import { gatePlaceOrder } from "./gate";
+import { gatePlaceOrder, isYes } from "./gate";
 import { geminiModel } from "./gemini";
 import { languageOf } from "./language";
 import { getMoment } from "./moment";
+import { notSoldWords, obviousCalls } from "./obvious";
 import { refusedCuisines } from "./refused";
 import { rulesModel } from "./rules";
-import type { Context, Message, Model, Pending, Reply, TurnEvent } from "./types";
+import type { Context, Message, Model, Pending, Reply, ToolCall, TurnEvent } from "./types";
 
 const MAX_STEPS = 8;
 const HISTORY_LIMIT = 40;
@@ -58,7 +59,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
     const language = languageOf(said);
     const refused = refusedCuisines(said);
     const cardsNow = conversation.timeline.findLast((t) => t.kind === "genie")?.options?.items ?? [];
-    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language, on_screen: onScreen(cardsNow), refused_cuisines: refused, already_offered: offered(conversation.timeline), dishes };
+    const context: Context = { profile, usual, cart, moment, pending: conversation.pending, language, on_screen: onScreen(cardsNow), refused_cuisines: refused, already_offered: offered(conversation.timeline), not_sold: notSoldWords(message, [...dishes.in_your_city, ...dishes.only_in_other_cities]) };
 
     const answered = conversation.pending;       // the preview this message may be replying to
     let pending: Pending | null = answered;      // what will be waiting when the turn ends
@@ -81,6 +82,53 @@ export async function runTurn({ user, token, message, emit, signal }: {
     };
 
     let used = queue[0].name;
+    const execute = async (call: ToolCall) => {
+      const began = performance.now();
+      let args = Object.fromEntries(Object.entries(call.args).filter(([, v]) => v !== undefined));
+      if (!names.includes(call.name)) { // the model's own slip, so it isn't shown to the user
+        console.warn(`${used} called an unknown tool: ${call.name.slice(0, 60)}`);
+        history.push({ role: "tool", id: call.id, name: call.name, ...(await callTool(mcp, names, call.name, args)) });
+        return;
+      }
+      // Two things the user already told us, so they don't depend on the model's memory.
+      if (call.name === "search_restaurants" && refused.length) args.exclude_cuisines = [...new Set([...(Array.isArray(args.exclude_cuisines) ? args.exclude_cuisines : []), ...refused])];
+      if (call.name === "add_to_cart" && cardsNow.some((c: any) => c.dish_id === args.dish_id)) args.replace_cart = true; // they chose a card, so a cart from another kitchen can go
+      send({ type: "tool", id: call.id, name: call.name, args });
+      let ok = false;
+      let data: any;
+      const gate = call.name === "place_order" ? gatePlaceOrder(call, answered, message) : undefined;
+      if (gate && !gate.allow) data = { code: gate.code, message: gate.message };
+      else {
+        if (gate?.allow) args = gate.args;
+        ({ ok, data } = await callTool(mcp, names, call.name, args));
+      }
+
+      if (ok && call.name === "add_to_cart") { pending = null; send({ type: "cart", cart: data }); }
+      if (ok && call.name === "preview_order") {
+        pending = { confirmation_id: data.confirmation_id, total: data.total, stage: "first" };
+        send({ type: "cart", cart: data });
+        send({ type: "preview", preview: data });
+      }
+      if (ok && call.name === "place_order") {
+        pending = null;
+        send({ type: "cart", cart: { restaurant: null, items: [], item_count: 0, total: 0, eta_minutes: null, default_budget: user.budget, over_budget_by: 0 } });
+      }
+      if (ok && ["place_order", "track_order", "cancel_order"].includes(call.name)) send({ type: "order", order: data });
+      if (data.code === "HIGH_VALUE_CONFIRMATION_REQUIRED" && pending) pending = { ...pending, stage: "second" };
+      if (ok && ["add_to_cart", "view_cart", "preview_order"].includes(call.name)) inCart = data.items.map((i: any) => i.name);
+      deck.add(call.name, ok, data);
+
+      send({ type: "tool_done", id: call.id, ok, code: data.code, ms: Math.round(performance.now() - began), summary: summarise(call.name, ok, data) });
+      history.push({ role: "tool", id: call.id, name: call.name, ok, data: call.name === "search_restaurants" && ok ? compactSearch(data) : data });
+    };
+
+    // Steps with only one sensible reading, such as tapping a card, don't wait for the model.
+    const obvious = answered && isYes(message) ? [] : obviousCalls(message, context.on_screen, cart.items);
+    if (obvious.length) {
+      history.push({ role: "assistant", text: "", calls: obvious });
+      for (const call of obvious) await execute(call);
+    }
+
     for (let step = 0; step < MAX_STEPS; step++) {
       let reply: Reply | undefined;
       while (!reply) {
@@ -101,46 +149,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
       history.push({ role: "assistant", text: reply.text, calls: reply.calls, raw: reply.raw });
       if (!reply.calls.length) break;
 
-      // One at a time, because each step can change the cart.
-      for (const call of reply.calls) {
-        const began = performance.now();
-        let args = Object.fromEntries(Object.entries(call.args).filter(([, v]) => v !== undefined));
-        if (!names.includes(call.name)) { // the model's own slip, so it isn't shown to the user
-          console.warn(`${used} called an unknown tool: ${call.name.slice(0, 60)}`);
-          history.push({ role: "tool", id: call.id, name: call.name, ...(await callTool(mcp, names, call.name, args)) });
-          continue;
-        }
-        // Two things the user already told us, so they don't depend on the model's memory.
-        if (call.name === "search_restaurants" && refused.length) args.exclude_cuisines = [...new Set([...(Array.isArray(args.exclude_cuisines) ? args.exclude_cuisines : []), ...refused])];
-        if (call.name === "add_to_cart" && cardsNow.some((c: any) => c.dish_id === args.dish_id)) args.replace_cart = true; // they chose a card, so a cart from another kitchen can go
-        send({ type: "tool", id: call.id, name: call.name, args });
-        let ok = false;
-        let data: any;
-        const gate = call.name === "place_order" ? gatePlaceOrder(call, answered, message) : undefined;
-        if (gate && !gate.allow) data = { code: gate.code, message: gate.message };
-        else {
-          if (gate?.allow) args = gate.args;
-          ({ ok, data } = await callTool(mcp, names, call.name, args));
-        }
-
-        if (ok && call.name === "add_to_cart") { pending = null; send({ type: "cart", cart: data }); }
-        if (ok && call.name === "preview_order") {
-          pending = { confirmation_id: data.confirmation_id, total: data.total, stage: "first" };
-          send({ type: "cart", cart: data });
-          send({ type: "preview", preview: data });
-        }
-        if (ok && call.name === "place_order") {
-          pending = null;
-          send({ type: "cart", cart: { restaurant: null, items: [], item_count: 0, total: 0, eta_minutes: null, default_budget: user.budget, over_budget_by: 0 } });
-        }
-        if (ok && ["place_order", "track_order", "cancel_order"].includes(call.name)) send({ type: "order", order: data });
-        if (data.code === "HIGH_VALUE_CONFIRMATION_REQUIRED" && pending) pending = { ...pending, stage: "second" };
-        if (ok && ["add_to_cart", "view_cart", "preview_order"].includes(call.name)) inCart = data.items.map((i: any) => i.name);
-        deck.add(call.name, ok, data);
-
-        send({ type: "tool_done", id: call.id, ok, code: data.code, ms: Math.round(performance.now() - began), summary: summarise(call.name, ok, data) });
-        history.push({ role: "tool", id: call.id, name: call.name, ok, data: call.name === "search_restaurants" && ok ? compactSearch(data) : data });
-      }
+      for (const call of reply.calls) await execute(call); // one at a time, because each step can change the cart
     }
     if (!text) send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
     // "Shall I place the order?" only works if there is a preview to say yes to. If the model changed the cart and forgot, do it here.

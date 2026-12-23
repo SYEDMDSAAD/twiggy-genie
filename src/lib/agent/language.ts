@@ -1,7 +1,7 @@
 export type Language = "English" | "Hinglish (Hindi in Latin letters)" | "Hindi in Devanagari script";
 
 // Words that are common in Hinglish and aren't English words or dish names.
-const HINGLISH = /\b(hai|hain|haan|nahi|nahin|kuch|kya|karo|kardo|kar do|kar dein|karein|chahiye|mujhe|mera|mere|meri|aap|aapka|aapke|bhai|yaar|wala|wali|wale|andar|teekha|theek|thoda|zyada|accha|acha|jaldi|bhookh|khana|dikhao|batao|mangwao|manga|gaya|liye|aur|dhundo|abhi|kitna|kitne|mein)\b/gi;
+const HINGLISH = /\b(hai|hain|haan|nahi|nahin|kuch|kya|karo|kardo|kar do|kar dein|karein|chahiye|mujhe|mera|mere|meri|aap|aapka|aapke|bhai|yaar|wala|wali|wale|andar|teekha|theek|thoda|zyada|accha|acha|jaldi|bhookh|khana|dikhao|batao|mangwao|manga|gaya|liye|aur|dhundo|abhi|kitna|kitne|mein|iske|uske|saath|milega|milegi|milta|bhi|koi|yeh|woh|hoga|wahi|lao|bolo)\b/gi;
 
 export const hinglishWords = (text: string) => text.match(HINGLISH)?.length ?? 0;
 
