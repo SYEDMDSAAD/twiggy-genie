@@ -1,6 +1,6 @@
 import { pool, rows } from "../db";
 import { distanceKm, etaMinutes, withinHours } from "./geo";
-import { isSafe, parseAllergens, violations } from "./policy";
+import { isSafe, parseAllergens, violations, type Eater } from "./policy";
 import { excluded, notSold, pivot, type Alternative } from "./pivot";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
@@ -145,7 +145,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     alternatives = pivot(catalog, user, eater, { tokens, cuisine, ...wanted });
     note = closedMatch
       ? `${closedMatch.name} matches but is closed, so it can't take orders.`
-      : `Nothing in ${user.city} matches every filter and your profile.`;
+      : blockedByProfile(catalog, user, eater, tokens) ?? `Nothing in ${user.city} matches every filter and your profile.`;
     const gap = notSold(catalog, tokens);
     if (gap) note += ` ${gap}`;
     if (alternatives.length) note += " These alternatives are safe for you, but tell the user what differs before adding one.";
@@ -157,6 +157,15 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     profile_applied: { diet: user.diet, allergens: eater.allergens, default_budget: user.budget },
     alternatives, ...(note && { note }),
   };
+}
+
+/** The real reasons, when the user's own diet or allergies rule a dish out. Says whether it is on sale nearby too. */
+function blockedByProfile(catalog: Catalog, user: User, eater: Eater, tokens: string[]): string | undefined {
+  if (!tokens.length) return undefined;
+  const named = [...catalog.dishes.values()].filter((d) => tokens.every((t) => d.name.toLowerCase().includes(t)));
+  if (!named.length || named.some((d) => isSafe(d, eater))) return undefined;
+  const nearby = named.some((d) => { const r = catalog.restaurants.get(d.restaurant_id)!; return r.city === user.city && r.is_open; });
+  return `The user's profile rules this out: ${violations(named[0], eater)[0].message} ${nearby ? `It is on sale in ${user.city} for others.` : `No open restaurant in ${user.city} has it either.`}`;
 }
 
 export async function getMenu(user: User, restaurantId: string, onlySafe = false) {

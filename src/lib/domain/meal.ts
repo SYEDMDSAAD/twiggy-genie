@@ -28,8 +28,10 @@ export function wantedRoles(inCart: Role[]): Role[] {
 export async function pairWithCart(user: User, input: SearchInput) {
   const cart = await loadCart(pool, user);
   if (!cart.restaurant) {
+    const why = "The cart is empty, so there is nothing to match yet.";
+    if (!input.query) return { city: user.city, total_matches: 0, restaurants: [], profile_applied: { diet: user.diet, allergens: user.allergens, default_budget: user.budget }, alternatives: [], note: `${why} Ask which dish they mean.` };
     const found = await searchRestaurants(user, input);
-    return { ...found, note: `The cart is empty, so this is a normal search.${found.note ? ` ${found.note}` : ""}` };
+    return { ...found, note: `${why} This is a normal search.${found.note ? ` ${found.note}` : ""}` };
   }
   const { restaurant } = cart;
   const catalog = await getCatalog();

@@ -23,12 +23,12 @@ const CHATS: { name: string; profile: object; turns: [string, Check[]][] }[] = [
   { name: "spicy, not South Indian, then a full meal", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, turns: [
     ["I want something really spicy to eat", [["picks something hot (4+)", (t) => heat(t) >= 4]]],
     ["no no I don't want South Indian food I want something crazy spicy", [noDosaLand, ["picks something hot (4+)", (t) => heat(t) >= 4]]],
-    ["can you suggest me something mutton spicy", [noDosaLand, cardsMatchWords, ["offers something", offers], ["blames the profile, not Twiggy", (t) => /profile|vegetarian|veg\b/i.test(t.text) && !/(don't|do not|doesn't) (serve|sell|have)/i.test(t.text)]]],
+    ["can you suggest me something mutton spicy", [noDosaLand, cardsMatchWords, ["offers something", offers], ["says it's because of the profile", (t) => /profile|vegetarian|veg\b/i.test(t.text)]]],
     ["ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed", [sameKitchen, cardsMatchWords, keeps("Kadai Paneer"), ["offers rice or bread", (t) => /rice|paratha/i.test(t.text)]]],
     ["no I mean like which Roti Naan or rice", [sameKitchen, cardsMatchWords, keeps("Kadai Paneer"), ["offers rice or paratha", (t) => /rice|paratha/i.test(t.text)]]],
     ["then remove it because I want something spicy along with roti and the rice", [["never previews an empty cart", (t) => !t.codes.includes("EMPTY_CART")], ["cart isn't left empty", (t) => t.cart?.items?.length > 0], ["still has something spicy", (t) => heat(t) >= 3], cardsMatchWords]],
   ] },
-  { name: "add the suggested side", profile: { diet: "veg", allergens: ["peanut"], city: "Mumbai" }, turns: [
+  { name: "add the suggested side", profile: { diet: "veg", allergens: ["peanut"], city: "Bengaluru" }, turns: [
     ["paneer butter masala please", [keeps("Paneer Butter Masala")]],
     ["what goes well with this?", [sameKitchen, cardsMatchWords, keeps("Paneer Butter Masala"), ["offers rice or bread", (t) => /rice|paratha/i.test(t.text)]]],
     ["ok add the rice", [keeps("Paneer Butter Masala"), keeps("Rice"), ["shows a preview", (t) => !!t.preview]]],

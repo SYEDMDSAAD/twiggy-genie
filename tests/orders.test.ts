@@ -190,6 +190,16 @@ describe("completing a meal", () => {
   it("is a normal search when the cart is empty", async () => {
     const result = await pairWithCart(await newUser("veg"), { query: "dosa" });
     expect(result.restaurants.length).toBeGreaterThan(0);
+    const nothing = await pairWithCart(await newUser("veg"), {});
+    expect(nothing.restaurants).toEqual([]); expect(nothing.note).toContain("cart is empty");
+  });
+  it("gives the real reason when the user's own profile rules a dish out", async () => {
+    const veg = await searchRestaurants(await newUser("veg"), { query: "mutton spicy" });
+    expect(veg.note).toContain("The user's profile rules this out");
+    expect(veg.note).toContain("No open restaurant in Bengaluru has it either");
+    expect(veg.alternatives).toHaveLength(3);
+    const gone = await searchRestaurants(await newUser("nonveg"), { query: "sushi" });
+    expect(gone.note).toContain("No dish on Twiggy is called sushi");
   });
   it("respects a cuisine the user turned down, in matches and in alternatives", async () => {
     const user = await newUser("veg");
