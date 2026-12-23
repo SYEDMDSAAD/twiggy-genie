@@ -162,40 +162,70 @@ class Turn {
     return turn;
   }
 
-  /** Steps with only one sensible reading don't wait for the model. Returns true if they were all this turn needed. */
+  /**
+   * Steps with only one sensible reading don't wait for the model. Each case returns true if that was all this turn needed,
+   * false if the model has to go on from there, and undefined if the message isn't that case.
+   */
   async doTheObvious(): Promise<boolean> {
-    const { message, tap } = this.input;
-    const { answered, context, conversation } = this;
-    const quantity = newQuantity(message, context.cart.items);
-    if (tap?.dish_id || quantity) {
-      await this.decide(
-        "add_to_cart",
-        tap?.dish_id
-          ? { dish_id: tap.dish_id, quantity: 1, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
-          : { dish_id: context.cart.items[0].dish_id, quantity, mode: "set" },
-      );
-      await this.printBill();
-      return this.sayWhatHappened();
-    }
-    if (answered && isYes(message) && !namesOtherDish(message, this.waiting, this.dishes.all)) {
-      if (this.askedToOrder()) await this.decide("place_order");
-      await this.printBill(); // only if the old bill can't be ordered any more
-      return this.sayWhatHappened(); // any other yes, such as "yes, add the rice", is for the model to read
-    }
-    // Only for a first message: someone who then says "anything" wants Genie to choose, not to ask again.
-    if (!conversation.timeline.length && !context.cart.items.length && isVague(message))
-      return this.reply(askForAWish(context.language));
-    const wanted = context.cart.items.length ? undefined : plainOrder(message, this.dishes.here);
-    if (wanted) {
-      const { limit } = this.known; // it covers the whole order
-      const max_price = limit && Math.floor(limit / wanted.quantity);
-      const found = await this.decide("search_restaurants", { query: wanted.name, max_price });
-      const best = found?.restaurants[0]?.matching_dishes[0];
-      if (!best) return false; // the search came back with alternatives, and the model explains them
-      await this.decide("add_to_cart", { dish_id: best.id, quantity: wanted.quantity, mode: "set" });
-      await this.printBill();
-      return this.sayWhatHappened();
-    }
+    return (
+      (await this.tapOrNewQuantity()) ??
+      (await this.yesToTheBill()) ??
+      this.noWishYet() ??
+      (await this.oneDishByName()) ??
+      (await this.searchAhead())
+    );
+  }
+
+  /** A tap on a dish card, or "make it two". */
+  private async tapOrNewQuantity(): Promise<boolean | undefined> {
+    const { items } = this.context.cart;
+    const dish_id = this.input.tap?.dish_id;
+    const quantity = newQuantity(this.input.message, items);
+    if (!dish_id && !quantity) return undefined;
+    await this.decide(
+      "add_to_cart",
+      dish_id
+        ? { dish_id, quantity: 1, mode: "set", replace_cart: true } // they moved on from a cart in another kitchen
+        : { dish_id: items[0].dish_id, quantity, mode: "set" },
+    );
+    await this.printBill();
+    return this.sayWhatHappened();
+  }
+
+  /** "Haan kar do", when a bill from an earlier turn is waiting. */
+  private async yesToTheBill(): Promise<boolean | undefined> {
+    const { message } = this.input;
+    if (!this.answered || !isYes(message) || namesOtherDish(message, this.waiting, this.dishes.all)) return undefined;
+    if (this.askedToOrder()) await this.decide("place_order");
+    await this.printBill(); // only if the old bill can't be ordered any more
+    return this.sayWhatHappened(); // any other yes, such as "yes, add the rice", is for the model to read
+  }
+
+  /** "I'm hungry" as a first message. Someone who then says "anything" wants Genie to choose, not to ask again. */
+  private noWishYet(): boolean | undefined {
+    const { cart, language } = this.context;
+    const first = !this.conversation.timeline.length && !cart.items.length;
+    return first && isVague(this.input.message) ? this.reply(askForAWish(language)) : undefined;
+  }
+
+  /** "Kadai paneer please", with nothing in the cart yet. */
+  private async oneDishByName(): Promise<boolean | undefined> {
+    const wanted = this.context.cart.items.length ? undefined : plainOrder(this.input.message, this.dishes.here);
+    if (!wanted) return undefined;
+    const { limit } = this.known; // it covers the whole order
+    const max_price = limit && Math.floor(limit / wanted.quantity);
+    const found = await this.decide("search_restaurants", { query: wanted.name, max_price });
+    const best = found?.restaurants[0]?.matching_dishes[0];
+    if (!best) return false; // the search came back with alternatives, and the model explains them
+    await this.decide("add_to_cart", { dish_id: best.id, quantity: wanted.quantity, mode: "set" });
+    await this.printBill();
+    return this.sayWhatHappened();
+  }
+
+  /** Any other message: run the search it clearly needs, so the model starts with the results. */
+  private async searchAhead(): Promise<boolean> {
+    const { message } = this.input;
+    const { context, conversation } = this;
     const calls = obviousCalls({
       message,
       diet: context.profile.diet,
@@ -216,7 +246,7 @@ class Turn {
     for (const extra of extras) await this.decide("add_to_cart", { ...extra, mode: "set" });
     await this.printBill();
     if (extras.length && onlyOrders(message, this.inCart)) return this.sayWhatHappened();
-    // A fresh request always starts with a search. If every word of it is clear, the model needn't spend a second asking for one.
+    // "Something spicy under 300" in a new chat: every word is clear, so the model needn't spend a second asking for a search.
     const fresh = !calls.length && !context.cart.items.length && !context.on_screen.length;
     const clear = fresh && clearSearch(message, [...this.dishes.all, ...CUISINES]);
     if (clear && (await this.decide("search_restaurants", clear))?.total_matches) this.plates = platesOfOneDish(message);
