@@ -32,6 +32,20 @@ const MAIN_WITH_STAPLE = /\b(?:something|anything|food|dish|main|curry|sabzi)\b.
 const add = (dish_id: string, quantity = 1): ToolCall => ({ id: `code_add_${Date.now()}`, name: "add_to_cart", args: { dish_id, quantity, mode: "set", replace_cart: true } }); // "set", so agreeing twice doesn't order two
 const search = (args: Record<string, any>): ToolCall => ({ id: `code_search_${Date.now()}`, name: "search_restaurants", args });
 
+const ALSO = /\b(as well|also|too|bhi|add|extra|along with (?:it|this|that))\b/i;
+/** Dishes on sale that a text names, leaving out the ones in the cart. "Mysore Masala Dosa" isn't also "Masala Dosa". */
+export function namedDishes(text: string, dishNames: string[], inCart: string[]): string[] {
+  let rest = spell(text);
+  const have = new Set(inCart.map(base));
+  const out: string[] = [];
+  for (const name of [...dishNames].sort((a, b) => b.length - a.length)) {
+    if (!rest.includes(base(name))) continue;
+    rest = rest.replaceAll(base(name), " ");
+    if (!have.has(base(name))) out.push(name);
+  }
+  return out;
+}
+
 export interface Situation {
   message: string; onScreen: Item[]; inCart: Item[]; alreadyOffered: string[]; dishNames: string[];
   /** Dishes found earlier in the chat, newest last. */
@@ -52,8 +66,11 @@ export function obviousCalls(s: Situation): ToolCall[] {
   }
   const dish = acceptedDish(message, s.onScreen, inCart) ?? acceptedDish(message, [], s.earlier.toReversed());
   const calls = dish ? [add(dish.dish_id, inCart.find((i) => i.dish_id === dish.dish_id)?.quantity)] : [];
-  // "What goes with X?" is about the cart only if X is in it.
   const text = spell(message);
+  // "And one jeera rice as well": look for it in the kitchen they are ordering from, so its id is at hand.
+  const extras = namedDishes(message, s.dishNames, [...inCart.map((i) => i.name), ...(dish ? [dish.name] : [])]);
+  if ((dish || inCart.length) && extras.length && ALSO.test(message)) return [...calls, search({ meal: "for_cart", query: extras.join(" ") })];
+  // "What goes with X?" is about the cart only if X is in it.
   const aboutAnother = !dish && s.dishNames.some((n) => text.includes(base(n)) && !inCart.some((i) => base(i.name) === base(n)));
   if (PAIR.test(message) && (dish || inCart.length) && !aboutAnother) calls.push(search({ meal: "for_cart" }));
   return calls;
@@ -80,10 +97,11 @@ export function notSoldWords(message: string, allDishes: string[]): string[] {
 
 const CLAIMS_ADDED = /\b(?:i'?ve|i have|have been|has been|i) (?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
 /**
- * The reply says a dish was added, but no tool added anything. Returns the one dish it can mean, if that dish is from
+ * The reply says a dish was added, but no tool added anything ("claimsAdded"). Returns the one dish it can mean, if that dish is from
  * the kitchen already in the cart, so the claim can be made true. "unclear" means the user has to be told otherwise.
  */
+export const claimsAdded = (reply: string) => CLAIMS_ADDED.test(reply);
 export function unkeptClaim(reply: string, addedThisTurn: boolean, named: { dish_id: string; restaurant_id: string }[], cartRestaurant: string | undefined): { dish_id: string } | "unclear" | undefined {
   if (addedThisTurn || !CLAIMS_ADDED.test(reply)) return undefined;
-  return named.length === 1 && cartRestaurant === named[0].restaurant_id ? { dish_id: named[0].dish_id } : named.length ? "unclear" : undefined;
+  return named.length === 1 && cartRestaurant === named[0].restaurant_id ? { dish_id: named[0].dish_id } : "unclear";
 }

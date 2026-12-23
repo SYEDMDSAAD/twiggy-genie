@@ -9,7 +9,7 @@ import { gatePlaceOrder, isYes, namesOtherDish } from "./gate";
 import { geminiModel } from "./gemini";
 import { languageOf } from "./language";
 import { getMoment } from "./moment";
-import { notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "./obvious";
+import { claimsAdded, namedDishes, notSoldWords, obviousCalls, statedLimit, unkeptClaim } from "./obvious";
 import { refusedCuisines } from "./refused";
 import { rulesModel } from "./rules";
 import type { Context, Message, Model, Pending, Reply, ToolCall, TurnEvent } from "./types";
@@ -85,7 +85,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
     };
 
     let used = queue[0].name;
-    const execute = async (call: ToolCall) => {
+    const execute = async (call: ToolCall, remember = true) => {
       const began = performance.now();
       let args = Object.fromEntries(Object.entries(call.args).filter(([, v]) => v !== undefined));
       if (!names.includes(call.name)) { // the model's own slip, so it isn't shown to the user
@@ -123,7 +123,7 @@ export async function runTurn({ user, token, message, emit, signal }: {
       deck.add(call.name, ok, data);
 
       send({ type: "tool_done", id: call.id, ok, code: data.code, ms: Math.round(performance.now() - began), summary: summarise(call.name, ok, data) });
-      history.push({ role: "tool", id: call.id, name: call.name, ok, data: call.name === "search_restaurants" && ok ? compactSearch(data) : data });
+      if (remember) history.push({ role: "tool", id: call.id, name: call.name, ok, data: call.name === "search_restaurants" && ok ? compactSearch(data) : data });
     };
 
     // Steps with only one sensible reading, such as tapping a card, don't wait for the model.
@@ -163,6 +163,10 @@ export async function runTurn({ user, token, message, emit, signal }: {
     if (!text) send({ type: "text", delta: "I couldn't finish that. Could you say it another way?" });
     // Never let "I've added it" stand when nothing was added.
     const added = shown.tools.some((t: any) => t.name === "add_to_cart" && t.ok);
+    if (!added && !shown.order && claimsAdded(text) && inCart.length && !deck.named(text, inCart).length) {
+      const query = namedDishes(text, dishes.in_your_city, inCart).join(" "); // it may never have searched for the dish
+      if (query) await execute({ id: `code_find_${Date.now()}`, name: "search_restaurants", args: { meal: "for_cart", query } }, false);
+    }
     const claim = shown.order ? undefined : unkeptClaim(text, added, deck.named(text, inCart), cart.restaurant?.id);
     if (claim === "unclear") send({ type: "text", delta: "\n\n(Your cart hasn't changed yet. Tap a dish to add it.)" });
     else if (claim) {

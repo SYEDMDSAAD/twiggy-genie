@@ -104,6 +104,11 @@ describe("steps that need no model", () => {
     expect(plan("what goes well with kadai paneer?", { inCart: [{ dish_id: "D8", name: "Schezwan Fried Rice", quantity: 1 }] })).toEqual([]);
   });
   it("adds a dish from earlier in the chat, then pairs it", () => expect(plan("ok Kadai Paneer is good, what can I order along with it", { earlier: [{ dish_id: "D9", name: "Kadai Paneer", restaurant: "Tadka Cafe 73" }] })).toMatchObject([{ dish_id: "D9" }, { meal: "for_cart" }]));
+  it("looks up another dish in the kitchen of the cart", () => {
+    expect(plan("ok I want Roti Naan and rice as well so order to rotis one ON and one jeera rice", { inCart: [paneer] })).toEqual([{ meal: "for_cart", query: "Jeera Rice" }]);
+    expect(plan("add kadai paneer and jeera rice", { inCart: [paneer] })).toMatchObject([{ dish_id: "D9", quantity: 1, mode: "set" }, { meal: "for_cart", query: "Jeera Rice" }]);
+    expect(plan("ok I want jeera rice as well")).toEqual([]);
+  });
   it("searches for a main with rice or bread", () => {
     expect(plan("then remove it because I want something spicy along with roti and the rice", { inCart: [paneer] })).toEqual([{ meal: "full", query: "roti rice", min_spice: 3 }]);
     expect(plan("chicken biryani and raita rice")).toEqual([]);
@@ -120,6 +125,7 @@ describe("steps that need no model", () => {
     expect(unkeptClaim("I've added Jeera Rice", true, [rice], "R1")).toBeUndefined();
     expect(unkeptClaim("Should I add Jeera Rice?", false, [rice], "R1")).toBeUndefined();
     expect(unkeptClaim("I've added Jeera Rice", false, [rice], "R2")).toBe("unclear");
+    expect(unkeptClaim("I've added Jeera Rice", false, [], "R1")).toBe("unclear"); // never silently wrong
   });
   it("remembers a price limit for a few messages", () => {
     expect(statedLimit(["a dessert under ₹150", "the first one"])).toBe(150);
