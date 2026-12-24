@@ -27,7 +27,10 @@ It is one Next.js app. Genie is a normal MCP client of our own server. It has no
 | `src/lib/domain/cart.ts`, `orders.ts` | Cart changes, preview, confirmation, placing |
 | `src/lib/domain/catalog.ts`, `pivot.ts` | Search and Smart Pivot |
 | `src/lib/domain/simulator.ts`, `geo.ts` | Order status, distance, ETA, opening hours |
-| `src/lib/domain/tables.ts` | Group planning |
+| `src/lib/domain/tables.ts` | Family Order: planning, everyone's dishes, one bill |
+| `src/lib/domain/pass.ts` | Twiggy Pass: may this assistant order without asking? |
+| `src/lib/domain/rescue.ts` | Dinner Rescue: the search for a replacement. Pure |
+| `src/lib/oauth.ts`, `src/lib/push.ts` | One-link sign-in for assistants, and notifications |
 | `src/lib/mcp/` | Tool schemas and the MCP server |
 | `src/lib/agent/turn.ts`, `gate.ts` | One chat turn from message to reply, and the "did they say yes" gate |
 | `src/lib/agent/moment.ts` | The start screen: ideas for the hour and the weather, and examples that were tried first |
@@ -39,7 +42,9 @@ It is one Next.js app. Genie is a normal MCP client of our own server. It has no
 - `users` 1–n `tokens` (sessions, MCP and eval tokens; only SHA-256 hashes are stored)
 - `users` 1–1 `carts` 1–n `cart_items` n–1 `dishes` n–1 `restaurants`
 - `users` 1–n `confirmations` 1–1 `orders` 1–n `order_items` (names and prices copied at purchase)
-- `tool_calls` (every MCP call), `conversations` (chat history and the waiting preview), `tables` and `table_members`
+- `users` 1–n `passes` (connected assistants) 1–n `tokens`, `orders` and `tool_calls`
+- `tables` 1–n `table_members` 1–n `table_items`, and `tables` 1–1 `orders`
+- `tool_calls` (every MCP call), `conversations` (chat history and the waiting preview), `oauth_clients`, `oauth_codes`, `push_subscriptions`
 
 The database enforces what it can: a cart line must be 1 to 50, and `orders.confirmation_id` is unique, so one approval can't create two orders even if the code had a bug.
 
@@ -53,7 +58,7 @@ A yes to an old or changed bill is never an order. Genie answers it with a new b
 
 Above ₹2,000 the first `place_order` is always refused and that refusal is recorded. Only a later call can succeed, so a client can't claim the second yes in advance.
 
-**Limit:** for an outside assistant, the server can't know that a person really read the preview. It can only force the two steps and say clearly what comes next: the preview starts with "nothing is ordered yet" and a ready question for the user. In Genie we control the chat, so `gate.ts` adds the missing part: the preview must be from an earlier turn, and the user's own message must be a plain yes in English, Hindi or Hinglish. The yes must also be for the bill, not for "Shall I add rice?". Two of three signs have to agree: Genie just asked for the order, the message itself says "order it", and nothing else is on offer. The confirmation id comes from our record, not from the model.
+**Limit:** for an outside assistant with a bare test token, the server can't know that a person really read the preview. (Assistants that people connect have a pass, see below.) It can only force the two steps and say clearly what comes next: the preview starts with "nothing is ordered yet" and a ready question for the user. In Genie we control the chat, so `gate.ts` adds the missing part: the preview must be from an earlier turn, and the user's own message must be a plain yes in English, Hindi or Hinglish. The yes must also be for the bill, not for "Shall I add rice?". Two of three signs have to agree: Genie just asked for the order, the message itself says "order it", and nothing else is on offer. The confirmation id comes from our record, not from the model.
 
 ## Guardrails
 
@@ -122,12 +127,41 @@ Browsers turn speech into text for free, but their own voices sound harsh. Genie
 
 When a request can't be met, code scores every open, safe dish in the city against it: shared words, cuisine, spice and price. It returns the closest, the cheapest and the fastest, each with what the user gives up. A table of foods people often ask for says what comes close, so pizza leads to Pav Bhaji, and biryani to rice dishes where no biryani kitchen is open. The real reason comes along: your food rules, nobody sells it, no kitchen in this city makes it, or they are all closed. Diet, allergies and city are never relaxed. A stated price or time is relaxed only if nothing fits it.
 
-## Group tables
+## Twiggy Pass
 
-Each friend stays a separate user with their own rules, cart and yes. The planner only finds kitchens where everyone has a dish, ranked by the least happy person. A shared cart would need an exception to "never break the diet", so we avoided one. Friends never see each other's allergies.
+A confirmation id proves that a bill was made. It doesn't prove that a person saw it. So an assistant that a person connects gets a pass, and `place_order` asks one pure function, `whyAsk()`: may it order this now, or is there a reason to ask the person first?
+
+It asks if the pass has no limit yet, if the bill is above the limit, if the day's total would pass twice the limit, if it ordered alone in the last 30 minutes, if an allergy can't be checked, or above ₹2,000. The last-30-minutes and daily rules are what stop a large order split into small ones. The pass row is locked while deciding, so two orders at once can't both fit.
+
+If the answer is "ask", the confirmation is marked and waits 30 minutes. The person's tap goes through the same `placeOrder`, so the bill must still match its fingerprint. That is why an assistant can't swap the food while the person decides.
+
+- **Trust goes up only by a tap.** After three approvals in a row the server offers the dearest of those bills, at most ₹500. The browser sends only "accept", never an amount.
+- **It comes down by itself.** A refusal, or any call that only a person may make, puts the pass back to asking every time. `requirePerson()` does this in one place for food rules, passes, approvals and tokens.
+- **Test tokens have no pass**, so the contract of the brief is unchanged.
+
+Why no form with hours, cuisines and daily limits? Few people would fill it in, and each setting is one more thing to get wrong. Two starting choices and what the person really approves say enough.
+
+**Signing in.** `/mcp` answers a call without a token with 401 and the address of its sign-in description. The assistant registers, the person says yes on our page, and a one-time code (one minute, PKCE, one use) becomes a token for a day and a refresh token that changes on each use. The page shows where the person is sent, because an app can call itself anything.
+
+## Family Order
+
+Each friend stays a separate user with their own rules. A table holds everyone's dishes, and each dish is checked against the person who eats it, when it is chosen, when the bill is printed and when it is ordered. So one shared bill needs no exception to "never break the diet". The bill's fingerprint covers all friends and their rules: if anyone changes anything, the host has to see a new bill. The receipt says that a dish doesn't fit someone, never why.
+
+## Dinner Rescue
+
+`findRescue()` looks for one other open kitchen where every lost line has a replacement that is safe for its eater and not dearer per plate. The same dish wins, then the same cuisine, a similar spice level and a short wait. If no kitchen can replace everything, it says so instead of offering half a meal.
+
+The offer has a key that names the kitchen, dishes, quantities and price. The yes sends that key back, and the server works the offer out again and compares. Then it is an ordinary order with its own preview, checks and confirmation id. An assistant sees the offer in `track_order` and needs the normal steps.
+
+The demo button plays the kitchen. Nothing cancels at random, so tests give the same result every time.
+
+## Notifications
+
+A push message is empty. It wakes the installed app, which asks `/api/notice` what is new, signed in as the person. The push services of Google, Apple or Mozilla never learn what anybody eats, and we need no encryption library. The server only sends to known push services, so a made-up address can't point it at our own network.
 
 ## Trade-offs
 
+- **One waiting approval at a time.** A person has one cart, so a second assistant that changes it makes the first approval worthless. That is safe, but two assistants at once get in each other's way.
 - **Refusals look up alternatives after the transaction ends.** Doing it inside meant each request held one database connection while waiting for another, and 20 refusals at once locked up the whole server. A test now sends 20 together.
 - **Order status from the clock.** Status is worked out from the time since the order was placed. There are no timers to lose in a restart. A real kitchen would send events instead.
 - **Menu in memory for a minute.** 3,000 dishes are quick to filter in code. Cart and order steps always read the database. At a million dishes this would become a search index.

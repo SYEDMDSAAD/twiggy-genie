@@ -234,7 +234,8 @@ export async function searchRestaurants(user: User, input: SearchInput) {
       (closedMatch
         ? `${closedMatch.name} matches but is closed, so it can't take orders.`
         : `Nothing in ${user.city} matches every filter and your profile.`);
-    if (alternatives.length) note += " The dishes in alternatives are safe, and each one lists how it differs.";
+    if (alternatives.length)
+      note += ` Safe dishes that come close: ${alternatives.map((a) => `${a.dish_name} for ₹${a.price}`).join(", ")}.`;
   }
   if (untracked.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${untracked.join(", ")}.`;
 

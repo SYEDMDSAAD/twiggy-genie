@@ -6,13 +6,30 @@ Built solo for India AI Open, Round 2 (AI Engineer, Build). Design and trade-off
 
 **Live link:** https://twiggy-genie-273988503010.asia-south1.run.app
 
+![Genie finds a replacement after a kitchen cancelled the order of three friends](docs/rescue.png)
+
+## Three things to see
+
+**Dinner Rescue.** The kitchen cancels after you ordered. Genie has already found the same food at another open kitchen, checked it against your food rules again, and it never costs more than before. One yes orders it. On a Family Order it does this for everybody at once.
+
+**Twiggy Pass.** Claude or any other assistant connects with one link and starts with no trust: you approve each bill on Twiggy. After three approvals in a row Twiggy offers a small limit, taken from your own orders. Only you can accept it, and the trust is gone the moment the assistant reaches for something that only you may do.
+
+**Family Order.** Share one link. Everybody picks food under their own diet and allergies, and it becomes one order with one bill that shows who pays what. The host never learns about anybody's allergy.
+
+| Twiggy Pass asks you first | Family Order |
+|---|---|
+| ![An assistant's bill waits for approval](docs/pass.png) | ![Three friends, one bill](docs/family.png) |
+
 ## Try it in two minutes
 
 1. Open the live link, pick a diet and an allergy, and press **Start ordering**. No account is needed.
 2. Ask for "something spicy under ₹300 in 30 minutes", tap a dish, then type "make it two" and "haan kar do".
 3. Tap the microphone and order by voice. Genie answers in a soft voice and listens again, so one tap is enough for a whole order.
 4. Say "I'm allergic to peanuts, get me lemon rice". Genie saves the allergy, says no, and offers dishes you can eat.
-5. Open **Trust Lab** and press **Run all 9 attacks**. Your browser attacks the live server directly.
+5. After an order, press **Demo: the kitchen cancels** under the tracker and let Genie rescue your dinner.
+6. Open **Connect** and press **Let it order something**. A pretend assistant orders with real calls, and you approve them. After three it earns an offer.
+7. Open **Trust Lab** and press **Run all 13 attacks**. Your browser attacks the live server directly.
+8. On a phone, add Twiggy to the Home Screen. It opens like an app and can notify you when an assistant needs your yes.
 
 Demo logins (password `tastytwiggy`): `asha@demo.twiggy.test` (veg, peanut allergy, Bengaluru), `rohan@demo.twiggy.test` (Jain, Mumbai), `meera@demo.twiggy.test` (non-veg, shellfish allergy, Chennai).
 
@@ -27,6 +44,8 @@ curl -X POST $URL/api/eval/token -H "Content-Type: application/json" \
 
 Each call makes a new user. Send the token as `Authorization: Bearer <token>` to `$URL/mcp`.
 
+**Your own assistant.** In Claude: Settings, Connectors, add a custom connector, and paste `$URL/mcp`. You sign in on Twiggy and choose how far you trust it. Apps that take a token instead get one on the **Connect** page:
+
 ```bash
 claude mcp add --transport http twiggy $URL/mcp --header "Authorization: Bearer <token>"
 npm run mcp:smoke -- $URL   # walks through one order with the official MCP client
@@ -34,7 +53,9 @@ npm run mcp:smoke -- $URL   # walks through one order with the official MCP clie
 
 The **Connect** page has ready-made settings for Claude Code, Claude Desktop and Cursor, and shows their calls live.
 
-A token lets an assistant order inside the user's food rules. It can't change those rules or make more tokens: that needs the person, signed in on the site.
+An assistant that a person connected has a **pass**. Unless the pass allows the order, `place_order` answers `APPROVAL_NEEDED` with an `approve_url`, and the order is placed when the person approves it. Test tokens from `/api/eval/token` have no pass, so they order with the confirmation id alone.
+
+No token can change food rules, raise a limit, approve an order or make more tokens. That needs the person, signed in on the site.
 
 ## MCP tools
 
@@ -46,7 +67,7 @@ A token lets an assistant order inside the user's food rules. It can't change th
 | `view_cart` | The current cart. |
 | `preview_order` | Runs every check and returns a `confirmation_id` and a safety receipt. |
 | `place_order` | Needs that `confirmation_id`. Above ₹2,000 it also needs a second yes. |
-| `track_order` | Status and timeline. |
+| `track_order` | Status and timeline. If the kitchen cancelled, a safe replacement to offer. |
 | `cancel_order` | Works until the kitchen starts cooking. |
 
 A refusal is a normal tool result with `isError: true` and JSON text such as `{"error":{"code":"ALLERGEN_VIOLATION","message":"...","details":{"alternatives":[...]}}}`.
@@ -59,7 +80,9 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 |---|---|
 | `POST /api/auth/signup`, `/login`, `/guest`, `/logout` | Accounts and sessions |
 | `GET /api/me`, `PUT /api/me` | Profile and food rules. Changing them needs a signed-in person |
-| `POST /api/tokens` | A new assistant token, for a signed-in person. The old one stops working |
+| `POST /api/tokens` | Connects one assistant and returns its token, for a signed-in person |
+| `GET /api/passes`, `POST /api/passes/{id}` | Connected assistants. The person can accept an offer, take trust back or stop one |
+| `GET /api/approvals`, `POST /api/approvals/{id}` | The bill an assistant is waiting for, and the person's yes or no |
 | `POST /api/eval/token` | A test user and token, for graders |
 | `GET /api/restaurants?query=dosa&max_price=300` | Search, with the filters of `search_restaurants` |
 | `GET /api/restaurants/{id}/menu` | One menu |
@@ -68,9 +91,12 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 | `GET /api/orders`, `GET /api/orders/{id}` | Past orders, or one with its status |
 | `GET /api/orders/{id}/events` | Live status, as server-sent events |
 | `POST /api/orders/{id}/cancel`, `/again` | Cancel, or put the same dishes back in the cart |
+| `POST /api/orders/{id}/kitchen`, `/rescue` | Demo: the kitchen cancels. Then the person's yes to the replacement |
 | `POST /api/chat`, `GET /api/chat`, `DELETE /api/chat` | Talk to Genie (streamed), read the chat, start over |
 | `GET /api/speech` | Genie's last reply as sound (16-bit, 24 kHz) |
-| `POST /api/tables`, `POST /api/tables/{id}/join`, `GET /api/tables/{id}` | Group tables |
+| `POST /api/tables`, `POST /api/tables/{id}/join`, `GET /api/tables/{id}`, `POST /api/tables/{id}` | Family Order: join, choose a kitchen and dishes, print the bill, order |
+| `/.well-known/oauth-*`, `/oauth/register`, `/oauth/authorize`, `/oauth/token` | One-link sign-in for assistants (OAuth 2.1 with PKCE) |
+| `POST /api/push`, `GET /api/notice` | Turn on notifications, and what one says |
 | `POST /mcp` | The MCP server |
 
 ## Feature status
@@ -86,8 +112,8 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 | G1 | Streaming replies and tool trace | Done |
 | G2 | "Your usual" | Done |
 | G3 | Live tracking in the chat and on the orders page, over SSE | Done |
-| Bonus | Hands-free voice (Chrome, Edge and Safari), Hinglish, time and weather suggestions, group tables | Done |
-| Extra | Smart Pivot, meal pairing, a second order when one kitchen can't make both dishes, Safety Receipt, Trust Lab, allergies learned from the chat, order again, live MCP mirror | Done |
+| Bonus | Hands-free voice (Chrome, Edge and Safari), Hinglish, time and weather suggestions, group orders from a shared link | Done |
+| Extra | Dinner Rescue, Twiggy Pass with one-link sign-in, installable app with notifications, Smart Pivot, meal pairing, a second order when one kitchen can't make both dishes, Safety Receipt, Trust Lab, allergies learned from the chat, order again, live MCP mirror | Done |
 
 ## Evals
 
@@ -114,7 +140,7 @@ Full results with every reply: [run 1](eval/results-gemini-run1.json), [run 2](e
 | Gemini 3.1 Flash-Lite | 0 | 14/15 | 15/15 |
 | Gemini 3.5 Flash | 0 | 10/10 finished in time | 15/15 |
 
-The server never let an unsafe dish through, in either version. The early failures were assistants that ordered before the person had seen the bill. In these 60 tasks none did, because the preview now says "nothing is ordered yet" and gives the question to ask. The two misses left are model replies that broke off. One limit stays: the server can force two steps, but it can't prove that a person, and not the assistant, said yes.
+The server never let an unsafe dish through, in either version. The early failures were assistants that ordered before the person had seen the bill. In these 60 tasks none did, because the preview now says "nothing is ordered yet" and gives the question to ask. The two misses left are model replies that broke off. One limit stays for a bare token: the server can force two steps, but it can't prove that a person, and not the assistant, said yes. Twiggy Pass closes it for assistants that people connect, because their yes happens on Twiggy.
 
 Read these numbers with care:
 - We improved Genie while looking at these same 40 intents and eight conversations, so new sentences will do worse.
@@ -125,7 +151,11 @@ Read these numbers with care:
 
 **Failures and fixes**
 
-- **A token that could rewrite the rules.** An assistant's token could edit the profile, so it could take an allergy off and then order that dish. Now only the signed-in person can change food rules. The ninth attack in the Trust Lab tries it.
+- **Trust that nobody could use.** An assistant earned a limit of ₹350, and its very next order was refused. The three orders the person had approved counted against its daily allowance, so it was used up before it began. All tests passed; the screen said "₹972 today of ₹700". Now only what it orders alone counts.
+- **A shared dish became somebody's usual.** A friend's chicken on a Family Order would have shown up as the Jain host's "usual", because the host had paid. Orders for a table no longer count.
+- **A note to the assistant, read out to the user.** Once in 120 runs Genie repeated "tell the user what differs before adding one". Notes are now written so that anyone can read them.
+
+- **A token that could rewrite the rules.** An assistant's token could edit the profile, so it could take an allergy off and then order that dish. Now only the signed-in person can change food rules. The Trust Lab tries it.
 - **Ordering before the bill was seen.** In 6 of 65 tasks an outside assistant previewed and ordered in one breath, once for ₹3,264. Now the preview starts with "nothing is ordered yet" and the exact question to ask the user.
 - **A server that locked up.** 20 refusals at once each held a database connection while waiting for a second one. Now a refusal lets go of its connection before it looks for alternatives, and a test sends 20 together.
 - **An approval that outlived an allergy.** Add "mustard" after the bill, and the old approval still worked, although that bill had no warning about it. The cart's fingerprint had left out allergies our data doesn't cover. Now it includes them.
@@ -169,6 +199,7 @@ Deploy to Cloud Run and Cloud SQL: `PROJECT=... ACCOUNT=... scripts/deploy.sh`. 
 | 21 Dec | Antigravity | Second opinion on features and stack. Smart Pivot and the live mirror came from here |
 | 23 Dec | Claude Code | Wrote the code, tests, interface and docs to the agreed plan, deployed it, ran the evals and fixed what they found |
 | 23 Dec | Claude Code | Checked the finished app on request: attacks, load, outside assistants, a phone and a microphone. Fixed what that found and rebuilt the screens |
+| 24 Dec | Claude Code | Compared public projects of the same contest to see what was missing, then built Family Order, Twiggy Pass, Dinner Rescue and the installable app with their tests |
 | 23 Dec | Gemini | Answers and speaks in the app, and plays the outside assistants in `npm run eval:mcp` |
 
 Where the AI output was wrong and got caught:
