@@ -1,7 +1,7 @@
 import { pool, rows } from "../db";
 import { distanceKm, etaMinutes, withinHours } from "./geo";
 import { eaterFor, isSafe, mentions, violations, type Eater } from "./policy";
-import { baseName, excluded, notHere, notSold, pivot, wordsOf, type Alternative } from "./pivot";
+import { baseName, excluded, NOT_A_MEAL, notHere, notSold, pivot, wordsOf, type Alternative } from "./pivot";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
 export interface Catalog {
@@ -151,13 +151,6 @@ function withoutRestaurantName(tokens: string[], r: Restaurant): string[] {
   return shared.length >= 2 && !numberDiffers ? tokens.filter((t) => !name.includes(t)) : tokens;
 }
 
-/** Good next to a meal or between two, but not what anyone means by "dinner". */
-const NOT_A_MEAL = new Set(
-  "Jeera Rice, Medu Vada, Fish Fry, Sprouts Chaat, Pani Puri, Bhel Puri, Dabeli, Vada Pav, Gulab Jamun, Rasmalai, Fruit Custard, Chocolate Brownie, Peanut Chikki".split(
-    ", ",
-  ),
-);
-
 export async function searchRestaurants(user: User, input: SearchInput) {
   const catalog = await getCatalog();
   const wanted = { ...input };
@@ -241,7 +234,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
       (closedMatch
         ? `${closedMatch.name} matches but is closed, so it can't take orders.`
         : `Nothing in ${user.city} matches every filter and your profile.`);
-    if (alternatives.length) note += " These alternatives are safe for you, but tell the user what differs before adding one.";
+    if (alternatives.length) note += " The dishes in alternatives are safe, and each one lists how it differs.";
   }
   if (untracked.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${untracked.join(", ")}.`;
 

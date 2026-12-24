@@ -100,6 +100,12 @@ describe("search", () => {
     expect(alternatives[0].trade_offs).toEqual(["not ice cream"]);
     expect(note).toContain("No dish on Twiggy is called ice cream.");
   });
+  it("offers a meal, not a sweet, when no Chinese dish is free of soy, and the note can be read out", async () => {
+    const found = await searchRestaurants(await newUser("nonveg", ["soy"], "Pune"), { cuisine: "Chinese", max_price: 400 });
+    if (found.restaurants.length) return; // the menu may have one
+    expect(found.alternatives.map((a) => a.dish_name).join()).not.toMatch(/Gulab|Rasmalai|Brownie|Custard|Chikki/);
+    expect(found.note).not.toMatch(/tell the user/i);
+  });
   it("never offers Fish Fry to someone allergic to fish, though the menu lists no allergen for it", async () => {
     const user = await newUser("nonveg", ["fish allergy"], "Mumbai");
     const fish = find("Mumbai", (d, r) => d.name.startsWith("Fish Fry") && r.is_open);

@@ -104,6 +104,13 @@ export function notHere(catalog: Catalog, city: string, words: string[]): string
 
 export const baseName = (name: string) => name.replace(/ \((Combo|Large|Regular|Special)\)$/, "");
 
+/** Good next to a meal or between two, but not what anyone means by "dinner". */
+export const NOT_A_MEAL = new Set(
+  "Jeera Rice, Medu Vada, Fish Fry, Sprouts Chaat, Pani Puri, Bhel Puri, Dabeli, Vada Pav, Gulab Jamun, Rasmalai, Fruit Custard, Chocolate Brownie, Peanut Chikki".split(
+    ", ",
+  ),
+);
+
 export function pivot(catalog: Catalog, user: User, eater: Eater, want: Wanted): Alternative[] {
   // "Prawn curry" may be off the table, but knowing it is hot seafood helps to find the next best thing.
   want = { ...want, near: want.near ?? example(catalog, want.tokens) };
@@ -172,6 +179,8 @@ function similarity(dish: Dish, restaurant: Restaurant, eta: number, want: Wante
   let score = want.tokens.reduce((n, t) => n + (mentions(text, t) ? 3 : isNear(t, dish.name) ? 2 : 0), 0);
   if (want.cuisine && restaurant.cuisine.toLowerCase().includes(want.cuisine)) score += 2;
   if (want.restaurant_id === restaurant.id) score += 1;
+  // "Chinese, but no soy" wants another meal, not a sweet. Someone who asked for something sweet still gets one.
+  if (!score && NOT_A_MEAL.has(baseName(dish.name)) && !(want.near && NOT_A_MEAL.has(baseName(want.near.name)))) score -= 3;
   if (want.near) {
     if (catalog.restaurants.get(want.near.restaurant_id)!.cuisine === restaurant.cuisine) score += 2;
     if (want.near.veg_type === dish.veg_type) score += 0.5;
