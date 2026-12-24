@@ -13,7 +13,17 @@ import { CITIES } from "@/lib/domain/geo";
 import { fullMeals, pairWithCart, roleOf } from "@/lib/domain/meal";
 import { cancelOrder, orderAgain, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
 import { violations } from "@/lib/domain/policy";
-import { createTable, joinTable, planTable, viewTable } from "@/lib/domain/tables";
+import {
+  acceptSuggestion,
+  chooseDish,
+  chooseKitchen,
+  createTable,
+  joinTable,
+  placeTable,
+  planTable,
+  previewTable,
+  viewTable,
+} from "@/lib/domain/tables";
 import type { Dish, Restaurant, User } from "@/lib/domain/types";
 
 const CITY_NAMES = Object.keys(CITIES);
@@ -248,6 +258,84 @@ describe("group tables", () => {
         expect(dish.restaurant_id).toBe(plan.restaurant.id);
       }
     }
+  });
+  /** A table of a Jain host and two friends, with a kitchen that works for all three. */
+  async function seated() {
+    const [host, friend, third] = [
+      await newUser("jain", [], "Mumbai"),
+      await newUser("nonveg", ["peanut"], "Mumbai"),
+      await newUser("veg", ["dairy", "sesame"], "Mumbai"),
+    ];
+    const id = await createTable(host);
+    await joinTable(id, friend);
+    await joinTable(id, third);
+    await chooseKitchen(id, host, planTable(catalog, [host, friend, third])[0].restaurant.id);
+    return { id, host, friend, third };
+  }
+  const seenBy = async (id: string, user: User) => {
+    const view = await viewTable(id, user);
+    if (!view.joined) throw new Error("not at the table");
+    return view;
+  };
+
+  it("makes one order with one bill, split by who eats what", async () => {
+    const { id, host, friend, third } = await seated();
+    const before = await seenBy(id, host);
+    expect(before.members.every((m) => m.items.length === 1 && !m.chosen)).toBe(true);
+    await acceptSuggestion(id, friend);
+    const bill = await previewTable(id, host);
+    expect(bill.safety_receipt.find((c) => c.name === "Not confirmed")).toBeTruthy();
+    await placeTable(id, host, bill);
+    const after = await seenBy(id, third);
+    expect(after.order).toMatchObject({ status: "PLACED", total: bill.total });
+    expect(after.members.reduce((n, m) => n + m.share, 0)).toBe(bill.total);
+    expect((await trackOrder(host)).total).toBe(bill.total);
+    expect(await code(placeTable(id, host, bill))).toBe("TABLE_ORDERED");
+    expect(await code(chooseDish(id, friend, after.members[1].items[0].dish_id, 2))).toBe("TABLE_ORDERED");
+    // A friend's chicken must not become the Jain host's "usual", or go into the host's own cart.
+    expect(await usualOrder(host)).toBeNull();
+    expect(await code(orderAgain(host, after.order!.id))).toBe("TABLE_ORDER");
+  });
+  it("checks each dish against the person who eats it, and lets only the host order", async () => {
+    const { id, host, friend, third } = await seated();
+    const kitchen = (await seenBy(id, host)).kitchen!.id;
+    const menu = catalog.menus.get(kitchen)!;
+    const unsafe = menu.find((d) => d.allergens.includes("dairy"));
+    if (unsafe) expect(await code(chooseDish(id, third, unsafe.id, 1))).toBe("ALLERGEN_VIOLATION");
+    expect(await code(chooseDish(id, friend, find("Pune", () => true).id, 1))).toBe("DISH_NOT_FOUND");
+    expect(await code(previewTable(id, friend))).toBe("HOST_ONLY");
+    expect(await code(chooseKitchen(id, friend, kitchen))).toBe("HOST_ONLY");
+    expect(await code(previewTable(id, await newUser()))).toBe("NOT_AT_TABLE");
+  });
+  it("throws the bill away when a friend changes their food or their rules after it was printed", async () => {
+    const { id, host, friend } = await seated();
+    const bill = await previewTable(id, host);
+    const mine = (await seenBy(id, friend)).members[1].items[0].dish_id;
+    await chooseDish(id, friend, mine, 2);
+    expect(await code(placeTable(id, host, bill))).toBe("CART_CHANGED");
+    const again = await previewTable(id, host);
+    await pool.query("UPDATE users SET unverified_allergens = '{mustard}' WHERE id = $1", [friend.id]);
+    expect(await code(placeTable(id, host, again))).toBe("CART_CHANGED");
+    // The two kinds of bill can't stand in for each other.
+    expect(await code(placeOrder(host, again))).toBe("EMPTY_CART");
+  });
+  it("orders once when the host taps twice at the same moment, and asks twice above ₹2,000", async () => {
+    const { id, host } = await seated();
+    const bill = await previewTable(id, host);
+    const taps = await Promise.all([1, 2, 3].map(() => code(placeTable(id, host, bill))));
+    expect(taps.filter((t) => t === "OK")).toHaveLength(1);
+    const big = await seated();
+    await chooseDish(big.id, big.friend, (await seenBy(big.id, big.friend)).members[1].items[0].dish_id, 40);
+    const large = await previewTable(big.id, big.host);
+    expect(await code(placeTable(big.id, big.host, { ...large, confirm_high_value: true }))).toBe(
+      "HIGH_VALUE_CONFIRMATION_REQUIRED",
+    );
+    expect(await code(placeTable(big.id, big.host, { ...large, confirm_high_value: true }))).toBe("OK");
+  });
+  it("never tells the host about a friend's allergy, not even on the bill", async () => {
+    const { id, host } = await seated();
+    const seen = JSON.stringify([await viewTable(id, host), await previewTable(id, host)]);
+    for (const word of ["dairy", "peanut", "sesame"]) expect(seen).not.toContain(word);
   });
   it("shows friends no allergies, and strangers nothing", async () => {
     const [host, friend, stranger] = [await newUser("veg", ["soy"]), await newUser("nonveg"), await newUser()];

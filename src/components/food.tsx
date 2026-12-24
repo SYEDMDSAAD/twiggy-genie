@@ -59,7 +59,7 @@ export function CheckLine({ checks }: { checks: Check[] }) {
   );
 }
 
-const stepButton = "h-9 w-9 rounded border border-line text-base hover:bg-steel disabled:opacity-40";
+export const stepButton = "h-9 w-9 rounded border border-line text-base hover:bg-steel disabled:opacity-40";
 
 /** The live cart, printed as a bill. With a preview it also carries the safety receipt, and once ordered it gets stamped. */
 export function Bill({
@@ -230,6 +230,22 @@ const STEPS = [
 ] as const;
 export const isFinished = (order: OrderView) => order.status === "DELIVERED" || order.status === "CANCELLED";
 
+export function Progress({ status }: { status: string }) {
+  const at = STEPS.findIndex(([key]) => key === status);
+  return (
+    <ol className="mt-3 grid grid-cols-5 gap-1.5" role="status">
+      {STEPS.map(([key, label], i) => (
+        <li key={key} aria-current={i === at ? "step" : undefined} className={i <= at ? "" : "text-ink-2"}>
+          <span
+            className={`block h-1.5 rounded-full ${i < at || status === "DELIVERED" ? "bg-leaf" : i === at ? "working bg-marigold-2" : "bg-steel-2"}`}
+          />
+          <span className={`mt-1 block text-[13px] leading-tight sm:text-sm ${i === at ? "font-semibold" : ""}`}>{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Follows an order live over SSE. The browser reconnects by itself if the connection drops. */
 export function Tracker({ order: initial, fresh, children }: { order: OrderView; fresh?: boolean; children?: React.ReactNode }) {
   const [order, setOrder] = useState(initial);
@@ -247,7 +263,6 @@ export function Tracker({ order: initial, fresh, children }: { order: OrderView;
     return () => source.close();
   }, [initial]);
 
-  const at = STEPS.findIndex(([key]) => key === order.status);
   return (
     <section className="rounded-lg border border-line bg-paper p-4" aria-label={`Order from ${order.restaurant.name}`}>
       <div className="flex items-start justify-between gap-4">
@@ -264,18 +279,7 @@ export function Tracker({ order: initial, fresh, children }: { order: OrderView;
           Cancelled
         </p>
       ) : (
-        <ol className="mt-3 grid grid-cols-5 gap-1.5" role="status">
-          {STEPS.map(([key, label], i) => (
-            <li key={key} aria-current={i === at ? "step" : undefined} className={i <= at ? "" : "text-ink-2"}>
-              <span
-                className={`block h-1.5 rounded-full ${i < at || order.status === "DELIVERED" ? "bg-leaf" : i === at ? "working bg-marigold-2" : "bg-steel-2"}`}
-              />
-              <span className={`mt-1 block text-[13px] leading-tight sm:text-sm ${i === at ? "font-semibold" : ""}`}>
-                {label}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <Progress status={order.status} />
       )}
       {!isFinished(order) && order.can_cancel && (
         <button className="mt-1 min-h-11 text-[15px] underline underline-offset-4" onClick={cancel}>

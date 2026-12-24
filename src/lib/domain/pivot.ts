@@ -1,6 +1,8 @@
 // Smart Pivot: when a request can't be met, offer up to three real alternatives instead of "sorry".
 // Diet, allergens, city and open kitchens are never relaxed. Only taste, price and time are.
 import type { Catalog } from "./catalog";
+import { baseName } from "./dish-name";
+export { baseName };
 import { etaMinutes } from "./geo";
 import { isSafe, mentions, type Eater } from "./policy";
 import type { Dish, Restaurant, User } from "./types";
@@ -101,8 +103,6 @@ export function notHere(catalog: Catalog, city: string, words: string[]): string
     ? `Every kitchen in ${city} that makes ${phrase(words)} is closed right now.`
     : `No kitchen in ${city} makes ${phrase(words)}.`;
 }
-
-export const baseName = (name: string) => name.replace(/ \((Combo|Large|Regular|Special)\)$/, "");
 
 /** Good next to a meal or between two, but not what anyone means by "dinner". */
 export const NOT_A_MEAL = new Set(

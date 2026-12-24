@@ -67,9 +67,15 @@ export function Orders({ orders }: { orders: { order: OrderView; when: string }[
                     {order.status === "CANCELLED" && <span className="text-chilli">, cancelled</span>}
                   </p>
                 </div>
-                <button className="btn-quiet" disabled={busy} onClick={() => again(order.order_id)}>
-                  Order again
-                </button>
+                {order.table_id ? (
+                  <Link className="btn-quiet" href={`/table/${order.table_id}`}>
+                    See the table
+                  </Link>
+                ) : (
+                  <button className="btn-quiet" disabled={busy} onClick={() => again(order.order_id)}>
+                    Order again
+                  </button>
+                )}
                 {problem?.id === order.order_id && (
                   <p role="alert" className="basis-full font-semibold text-chilli">
                     {problem.message}

@@ -79,6 +79,7 @@ const order = z.object({
   can_cancel: z.boolean(),
   timeline: z.array(z.object({ status, at: z.string() })),
   safety_receipt: z.array(check),
+  table_id: z.string().nullable().describe("Set if this was a Family Order for a whole table"),
 });
 
 export interface Tool {

@@ -97,11 +97,13 @@ export function Start({ user, onSend, onRules }: { user: Profile; onSend: Send; 
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
         <div className="min-w-0 flex-1 basis-64">
-          <h2 className="text-xl font-bold">Eating with friends?</h2>
-          <p className="text-ink-2">Share a link, and find one kitchen that suits everyone.</p>
+          <h2 className="text-xl font-bold">Eating together?</h2>
+          <p className="text-ink-2">
+            Share a link. Everyone picks food that is safe for them, and it comes as one order with one bill.
+          </p>
         </div>
         <button className="btn-quiet" onClick={startTable}>
-          Start a table
+          Start a Family Order
         </button>
       </div>
     </section>

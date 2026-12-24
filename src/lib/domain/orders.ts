@@ -109,16 +109,7 @@ export async function previewOrder(user: User, now = new Date()) {
     const cart = await loadCart(db, user);
     assertOrderable(cart, user);
     const receipt = safetyReceipt(cart, user, now);
-    const id = newId("cnf");
-    const expires = new Date(now.getTime() + CONFIRMATION_MINUTES * 60_000);
-    await db.query("INSERT INTO confirmations (id, user_id, cart_hash, total, receipt, expires_at) VALUES ($1,$2,$3,$4,$5,$6)", [
-      id,
-      user.id,
-      cartHash(cart, user),
-      cart.total,
-      JSON.stringify(receipt),
-      expires,
-    ]);
+    const { id, expires } = await saveConfirmation(db, user, { hash: cartHash(cart, user), total: cart.total, receipt }, now);
     return {
       // First in the result, because this is where assistants went wrong: some ordered before the user had seen the bill.
       next_step:
@@ -134,7 +125,7 @@ export async function previewOrder(user: User, now = new Date()) {
   });
 }
 
-interface Confirmation {
+export interface Confirmation {
   id: string;
   cart_hash: string;
   receipt: Check[];
@@ -143,29 +134,101 @@ interface Confirmation {
   high_value_asked_at: Date | null;
 }
 
+/** Every order, for one person or for a table, needs a bill that was shown first. This writes that bill down. */
+export async function saveConfirmation(
+  db: Db,
+  user: User,
+  bill: { hash: string; total: number; receipt: Check[] },
+  now: Date,
+): Promise<{ id: string; expires: Date }> {
+  const id = newId("cnf");
+  const expires = new Date(now.getTime() + CONFIRMATION_MINUTES * 60_000);
+  await db.query("INSERT INTO confirmations (id, user_id, cart_hash, total, receipt, expires_at) VALUES ($1,$2,$3,$4,$5,$6)", [
+    id,
+    user.id,
+    bill.hash,
+    bill.total,
+    JSON.stringify(bill.receipt),
+    expires,
+  ]);
+  return { id, expires };
+}
+
+/** Takes a confirmation and holds it, or says why it doesn't count. */
+export async function takeConfirmation(db: Db, user: User, id: string, now: Date): Promise<Confirmation> {
+  const confirmation = await row<Confirmation>(db, "SELECT * FROM confirmations WHERE id = $1 AND user_id = $2 FOR UPDATE", [
+    id,
+    user.id,
+  ]);
+  // The same answer for a made-up id and for someone else's, so ids can't be probed.
+  if (!confirmation)
+    throw new DomainError(
+      "INVALID_CONFIRMATION",
+      "That confirmation id isn't valid. Call preview_order and show the user the result.",
+    );
+  if (confirmation.used_at) {
+    const order = await row<{ id: string }>(db, "SELECT id FROM orders WHERE confirmation_id = $1", [confirmation.id]);
+    throw new DomainError("CONFIRMATION_USED", "That confirmation id was already used. No second order was placed.", {
+      order_id: order?.id,
+    });
+  }
+  if (confirmation.expires_at <= now)
+    throw new DomainError("CONFIRMATION_EXPIRED", "That confirmation id has expired. Call preview_order again.");
+  return confirmation;
+}
+
+/** Above ₹2,000 the first try only marks that we asked. True means: stop here and ask the user again. */
+export async function mustAskAgain(db: Db, confirmation: Confirmation, total: number, agreedAgain = false): Promise<boolean> {
+  if (total <= HIGH_VALUE_LIMIT || (confirmation.high_value_asked_at && agreedAgain)) return false;
+  await db.query("UPDATE confirmations SET high_value_asked_at = COALESCE(high_value_asked_at, now()) WHERE id = $1", [
+    confirmation.id,
+  ]);
+  return true;
+}
+export const askAgain = (total: number) =>
+  new DomainError(
+    "HIGH_VALUE_CONFIRMATION_REQUIRED",
+    `Not placed yet: this order is ₹${total}, above ₹${HIGH_VALUE_LIMIT}, so the user has to agree a second time. End your turn now and ask them: "This order is ₹${total}. Are you sure?" Only after they answer yes, call place_order with the same confirmation_id and confirm_high_value: true.`,
+    { total, limit: HIGH_VALUE_LIMIT },
+  );
+
+/** Uses up the confirmation and writes the order. */
+export async function saveOrder(
+  db: Db,
+  user: User,
+  confirmation: Confirmation,
+  food: Pick<Cart, "restaurant" | "lines" | "total" | "eta_minutes">,
+  now: Date,
+  tableId: string | null = null,
+): Promise<string> {
+  const orderId = newId("ord");
+  await db.query("UPDATE confirmations SET used_at = now() WHERE id = $1", [confirmation.id]);
+  await db.query(
+    `INSERT INTO orders (id, user_id, restaurant_id, confirmation_id, total, eta_minutes, address, receipt, placed_at, table_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [
+      orderId,
+      user.id,
+      food.restaurant!.id,
+      confirmation.id,
+      food.total,
+      food.eta_minutes,
+      user.address,
+      JSON.stringify(confirmation.receipt),
+      now,
+      tableId,
+    ],
+  );
+  for (const { dish, quantity } of food.lines)
+    await db.query("INSERT INTO order_items VALUES ($1,$2,$3,$4,$5)", [orderId, dish.id, dish.name, dish.price, quantity]);
+  return orderId;
+}
+
 export async function placeOrder(user: User, input: { confirmation_id: string; confirm_high_value?: boolean }, now = new Date()) {
   const result = await tx(async (db) => {
     // Lock the cart first, then the confirmation. Every path uses this order, so requests can't deadlock.
     await lockCart(db, user.id);
-    const confirmation = await row<Confirmation>(db, "SELECT * FROM confirmations WHERE id = $1 AND user_id = $2 FOR UPDATE", [
-      input.confirmation_id,
-      user.id,
-    ]);
-    // The same answer for a made-up id and for someone else's, so ids can't be probed.
-    if (!confirmation)
-      throw new DomainError(
-        "INVALID_CONFIRMATION",
-        "That confirmation id isn't valid. Call preview_order and show the user the result.",
-      );
-    if (confirmation.used_at) {
-      const order = await row<{ id: string }>(db, "SELECT id FROM orders WHERE confirmation_id = $1", [confirmation.id]);
-      throw new DomainError("CONFIRMATION_USED", "That confirmation id was already used. No second order was placed.", {
-        order_id: order?.id,
-      });
-    }
-    if (confirmation.expires_at <= now)
-      throw new DomainError("CONFIRMATION_EXPIRED", "That confirmation id has expired. Call preview_order again.");
-
+    const confirmation = await takeConfirmation(db, user, input.confirmation_id, now);
     const cart = await loadCart(db, user);
     assertOrderable(cart, user);
     if (cartHash(cart, user) !== confirmation.cart_hash)
@@ -173,45 +236,13 @@ export async function placeOrder(user: User, input: { confirmation_id: string; c
         "CART_CHANGED",
         "The cart or profile changed after the preview. Call preview_order again and show the user the new total.",
       );
-
-    if (cart.total > HIGH_VALUE_LIMIT && !(confirmation.high_value_asked_at && input.confirm_high_value)) {
-      await db.query("UPDATE confirmations SET high_value_asked_at = COALESCE(high_value_asked_at, now()) WHERE id = $1", [
-        confirmation.id,
-      ]);
-      return { askAgain: cart.total }; // return, not throw: the "we asked" mark has to be saved
-    }
-
-    const orderId = newId("ord");
-    await db.query("UPDATE confirmations SET used_at = now() WHERE id = $1", [confirmation.id]);
-    await db.query(
-      `INSERT INTO orders (id, user_id, restaurant_id, confirmation_id, total, eta_minutes, address, receipt, placed_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [
-        orderId,
-        user.id,
-        cart.restaurant!.id,
-        confirmation.id,
-        cart.total,
-        cart.eta_minutes,
-        user.address,
-        JSON.stringify(confirmation.receipt),
-        now,
-      ],
-    );
-    for (const { dish, quantity } of cart.lines) {
-      await db.query("INSERT INTO order_items VALUES ($1,$2,$3,$4,$5)", [orderId, dish.id, dish.name, dish.price, quantity]);
-    }
+    // Returned, not thrown: the "we asked" mark has to be saved.
+    if (await mustAskAgain(db, confirmation, cart.total, input.confirm_high_value)) return { askAgain: cart.total };
+    const orderId = await saveOrder(db, user, confirmation, cart, now);
     await db.query("DELETE FROM cart_items WHERE user_id = $1", [user.id]);
     return { orderId };
   });
-
-  if ("askAgain" in result) {
-    throw new DomainError(
-      "HIGH_VALUE_CONFIRMATION_REQUIRED",
-      `Not placed yet: this order is ₹${result.askAgain}, above ₹${HIGH_VALUE_LIMIT}, so the user has to agree a second time. End your turn now and ask them: "This order is ₹${result.askAgain}. Are you sure?" Only after they answer yes, call place_order with the same confirmation_id and confirm_high_value: true.`,
-      { total: result.askAgain, limit: HIGH_VALUE_LIMIT },
-    );
-  }
+  if (result.orderId === undefined) throw askAgain(result.askAgain);
   return trackOrder(user, result.orderId, now);
 }
 
@@ -225,6 +256,7 @@ interface OrderRow {
   receipt: Check[];
   placed_at: Date;
   cancelled_at: Date | null;
+  table_id: string | null;
 }
 const ORDER_SQL = "SELECT o.*, r.name AS restaurant_name FROM orders o JOIN restaurants r ON r.id = o.restaurant_id";
 
@@ -248,6 +280,7 @@ async function orderView(db: Db, order: OrderRow, now: Date) {
     can_cancel: canCancel(status),
     timeline: timeline(order, now),
     safety_receipt: order.receipt,
+    table_id: order.table_id,
   };
 }
 
@@ -267,7 +300,10 @@ export async function listOrders(user: User, now = new Date()) {
 
 /** Puts an old order back in the cart, at today's prices and under today's food rules. */
 export async function orderAgain(user: User, orderId: string) {
-  return fillCart(user, (await trackOrder(user, orderId)).items);
+  const { items, table_id } = await trackOrder(user, orderId);
+  if (table_id)
+    throw new DomainError("TABLE_ORDER", "This was a Family Order. Start a new table, so everyone's food is checked again.");
+  return fillCart(user, items);
 }
 
 const canCancel = (status: OrderStatus) => status === "PLACED" || status === "ACCEPTED";
@@ -298,7 +334,7 @@ export async function usualOrder(user: User) {
     pool,
     `SELECT d.id AS dish_id, d.name, r.name AS restaurant_name, d.price, count(*)::int AS times, d.veg_type, d.jain_friendly, d.allergens
      FROM orders o JOIN order_items i ON i.order_id = o.id JOIN dishes d ON d.id = i.dish_id JOIN restaurants r ON r.id = d.restaurant_id
-     WHERE o.user_id = $1 AND o.cancelled_at IS NULL AND r.is_open AND r.city = $2
+     WHERE o.user_id = $1 AND o.cancelled_at IS NULL AND o.table_id IS NULL AND r.is_open AND r.city = $2
      GROUP BY d.id, r.id ORDER BY times DESC, max(o.placed_at) DESC LIMIT 5`,
     [user.id, user.city],
   );
