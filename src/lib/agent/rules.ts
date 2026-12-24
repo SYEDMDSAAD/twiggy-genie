@@ -144,6 +144,7 @@ function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]
           ? call("cancel_order", { order_id: d.order_id })
           : say(`That order is ${d.status.toLowerCase().replaceAll("_", " ")}, so it can't be cancelled now.`);
       }
+      if (d.rescue) return say(d.rescue.ask_user);
       return say(`Your order from ${d.restaurant.name} is ${d.status.toLowerCase().replaceAll("_", " ")}.`);
     case "view_cart":
       return say(

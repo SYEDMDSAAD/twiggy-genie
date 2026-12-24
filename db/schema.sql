@@ -175,3 +175,7 @@ CREATE TABLE IF NOT EXISTS oauth_codes (
 );
 ALTER TABLE tokens DROP CONSTRAINT IF EXISTS tokens_kind_check;
 ALTER TABLE tokens ADD CONSTRAINT tokens_kind_check CHECK (kind IN ('session','mcp','eval','refresh'));
+
+-- Dinner Rescue: the kitchen can drop out after an order. rescued_at makes sure one order is replaced only once.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancelled_by text CHECK (cancelled_by = 'kitchen'); -- null: the person
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS rescued_at timestamptz;

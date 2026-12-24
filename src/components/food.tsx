@@ -5,6 +5,7 @@ import type { Options } from "@/lib/agent/cards";
 import { api, rupees } from "@/lib/client";
 import type { CartView } from "@/lib/domain/cart";
 import type { Check, OrderView, Preview } from "@/lib/domain/orders";
+import { RescueCard } from "./rescue";
 
 /** The square mark that Indian food packaging must carry: green for veg, brown for egg and non-veg. */
 export function VegMark({ type }: { type?: string }) {
@@ -248,20 +249,28 @@ export function Progress({ status }: { status: string }) {
 
 /** Follows an order live over SSE. The browser reconnects by itself if the connection drops. */
 export function Tracker({ order: initial, fresh, children }: { order: OrderView; fresh?: boolean; children?: React.ReactNode }) {
+  const [start, setStart] = useState(initial); // a rescue starts a new order in the same place
   const [order, setOrder] = useState(initial);
   const [error, setError] = useState("");
-  const cancel = () =>
-    api<OrderView>(`/api/orders/${initial.order_id}/cancel`, { method: "POST" }).then(setOrder, (e) => setError(e.message));
+  const send = (action: "cancel" | "kitchen") =>
+    api<OrderView>(`/api/orders/${start.order_id}/${action}`, { method: "POST" }).then(setOrder, (e) => setError(e.message));
   useEffect(() => {
-    if (isFinished(initial)) return;
-    const source = new EventSource(`/api/orders/${initial.order_id}/events`);
+    if (isFinished(start) && start.cancelled_by !== "kitchen") return;
+    const source = new EventSource(`/api/orders/${start.order_id}/events`);
     source.onmessage = (e) => {
       const next: OrderView = JSON.parse(e.data);
       setOrder(next);
       if (isFinished(next)) source.close();
     };
     return () => source.close();
-  }, [initial]);
+  }, [start]);
+  const rescue = async (sure: boolean) => {
+    const next = await api<OrderView>(`/api/orders/${order.order_id}/rescue`, {
+      body: { key: order.rescue!.key, ...(sure && { confirm_high_value: true }) },
+    });
+    setOrder(next);
+    setStart(next);
+  };
 
   return (
     <section className="rounded-lg border border-line bg-paper p-4" aria-label={`Order from ${order.restaurant.name}`}>
@@ -275,16 +284,32 @@ export function Tracker({ order: initial, fresh, children }: { order: OrderView;
         {fresh && order.status !== "CANCELLED" && <span className="stamp stamping shrink-0 text-leaf lg:hidden">ORDERED</span>}
       </div>
       {order.status === "CANCELLED" ? (
-        <p className="mt-2 font-semibold text-chilli" role="status">
-          Cancelled
-        </p>
+        <>
+          <p className="mt-2 font-semibold text-chilli" role="status">
+            {order.cancelled_by === "kitchen" ? "The kitchen had to cancel. You pay nothing for this order." : "Cancelled"}
+          </p>
+          {order.rescue && <RescueCard rescue={order.rescue} onYes={rescue} />}
+          {order.rescued && <p className="mt-1 text-[15px]">You took Genie's replacement. It is in Your orders.</p>}
+          {order.cancelled_by === "kitchen" && order.table_id && (
+            <a href={`/table/${order.table_id}`} className="btn-main mt-3">
+              See what we found for the table
+            </a>
+          )}
+        </>
       ) : (
         <Progress status={order.status} />
       )}
-      {!isFinished(order) && order.can_cancel && (
-        <button className="mt-1 min-h-11 text-[15px] underline underline-offset-4" onClick={cancel}>
-          Cancel this order
-        </button>
+      {!isFinished(order) && (
+        <p className="mt-1 flex flex-wrap gap-x-5 text-[15px]">
+          {order.can_cancel && (
+            <button className="min-h-11 underline underline-offset-4" onClick={() => send("cancel")}>
+              Cancel this order
+            </button>
+          )}
+          <button className="min-h-11 text-ink-2 underline underline-offset-4" onClick={() => send("kitchen")}>
+            Demo: the kitchen cancels
+          </button>
+        </p>
       )}
       {error && (
         <p role="alert" className="mt-1 text-chilli">

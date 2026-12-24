@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, handledBy, rupees } from "@/lib/client";
 import { baseName } from "@/lib/domain/dish-name";
 import { Checks, Progress, stepButton, VegMark } from "./food";
+import { RescueCard } from "./rescue";
 import { dietName, ProfileFields, readProfile } from "./profile-form";
 
 export function Table({
@@ -145,11 +146,47 @@ export function Table({
         </div>
       )}
       {alert}
+      {table.order?.cancelled_by === "kitchen" && (
+        <section className="mt-8 max-w-xl rounded-lg border border-line bg-paper p-4">
+          <p className="font-semibold text-chilli" role="status">
+            The kitchen had to cancel. Nobody pays for that order.
+          </p>
+          {table.rescue && table.you_host && (
+            <RescueCard
+              rescue={table.rescue}
+              forWhom={table.rescue.for_whom}
+              onYes={async (sure) =>
+                setTable(
+                  await api(`/api/tables/${id}`, {
+                    body: { do: "rescue", key: table.rescue.key, ...(sure && { confirm_high_value: true }) },
+                  }),
+                )
+              }
+            />
+          )}
+          {table.rescue && !table.you_host && (
+            <p className="mt-1">
+              Genie found the food again at {table.rescue.restaurant.name}. {table.host} only has to say yes.
+            </p>
+          )}
+          {!table.rescue && (
+            <p className="mt-1">No other kitchen can replace all of it for the same price. Pick another kitchen below.</p>
+          )}
+        </section>
+      )}
       {ordered ? (
-        <Ordered table={table} />
+        <Ordered
+          table={table}
+          onKitchenCancels={() =>
+            act(async () => {
+              await api(`/api/orders/${table.order.id}/kitchen`, { method: "POST" });
+              await load();
+            })
+          }
+        />
       ) : (
         <>
-          {table.kitchen && (
+          {table.kitchen && !table.rescue && (
             <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_380px]">
               <YourFood key={table.kitchen.id} table={table} send={send} busy={busy} />
               <TableBill table={table} onError={setError} onOrdered={setTable} />
@@ -436,7 +473,7 @@ function TableBill({ table, onError, onOrdered }: { table: any; onError: (m: str
   );
 }
 
-function Ordered({ table }: { table: any }) {
+function Ordered({ table, onKitchenCancels }: { table: any; onKitchenCancels: () => void }) {
   const owing = table.members.filter((m: any) => !m.host && m.share > 0);
   const me = table.members.find((m: any) => m.you);
   return (
@@ -446,6 +483,11 @@ function Ordered({ table }: { table: any }) {
           {table.order.status === "DELIVERED" ? "Delivered. Enjoy your meal!" : "Ordered for everyone"}
         </h2>
         <Progress status={table.order.status} />
+        {table.you_host && table.order.status !== "DELIVERED" && (
+          <button className="mt-2 min-h-11 text-[15px] text-ink-2 underline underline-offset-4" onClick={onKitchenCancels}>
+            Demo: the kitchen cancels
+          </button>
+        )}
         <h3 className="mt-8 text-xl font-bold">Who pays what</h3>
         {table.you_host ? (
           <ul className="mt-2 grid gap-1">

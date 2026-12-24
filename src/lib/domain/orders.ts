@@ -1,10 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { pool, row, rows, tx, type Db } from "../db";
 import { cartView, fillCart, loadCart, lockCart, type Cart } from "./cart";
-import { hasUnexpectedText } from "./catalog";
+import { getCatalog, hasUnexpectedText } from "./catalog";
 import { distanceKm, withinHours } from "./geo";
 import { askReason, earnTrust, loseTrust, type Pass } from "./pass";
 import { HIGH_VALUE_LIMIT, violations } from "./policy";
+import { findRescue, rescueView, type RescueView } from "./rescue";
 import { statusAt, timeline, type OrderStatus } from "./simulator";
 import { DomainError, type User } from "./types";
 
@@ -336,11 +337,13 @@ interface OrderRow {
   cancelled_at: Date | null;
   table_id: string | null;
   pass_id: string | null;
+  cancelled_by: "kitchen" | null;
+  rescued_at: Date | null;
 }
 const ORDER_SQL = "SELECT o.*, r.name AS restaurant_name FROM orders o JOIN restaurants r ON r.id = o.restaurant_id";
 
 export type OrderView = Awaited<ReturnType<typeof orderView>>;
-async function orderView(db: Db, order: OrderRow, now: Date) {
+async function orderView(db: Db, order: OrderRow, user: User, now: Date) {
   const items = await rows<{ dish_id: string; name: string; price: number; quantity: number }>(
     db,
     "SELECT dish_id, name, price, quantity FROM order_items WHERE order_id = $1 ORDER BY dish_id",
@@ -360,7 +363,69 @@ async function orderView(db: Db, order: OrderRow, now: Date) {
     timeline: timeline(order, now),
     safety_receipt: order.receipt,
     table_id: order.table_id,
+    cancelled_by: order.cancelled_at ? (order.cancelled_by ?? ("user" as const)) : null,
+    rescued: !!order.rescued_at,
+    rescue: await rescueFor(order, items, user, now),
   };
+}
+
+const RESCUE_MINUTES = 60;
+/** What Genie offers when the kitchen dropped out. A table has its own rescue, because each friend's rules count there. */
+async function rescueFor(
+  order: OrderRow,
+  items: { dish_id: string; price: number; quantity: number }[],
+  user: User,
+  now: Date,
+): Promise<RescueView | null> {
+  if (order.cancelled_by !== "kitchen" || order.rescued_at || order.table_id) return null;
+  if (now.getTime() - order.cancelled_at!.getTime() > RESCUE_MINUTES * 60_000) return null;
+  const catalog = await getCatalog();
+  const lost = items.map((i) => ({ eater: user, dish: catalog.dishes.get(i.dish_id)!, quantity: i.quantity, price: i.price }));
+  const rescue = findRescue(catalog, user, lost);
+  return rescue && rescueView(rescue);
+}
+
+/** The kitchen drops out. In this demo a button does it; with real kitchens it would be their call to us. */
+export async function kitchenCancels(user: User, orderId: string, now = new Date()) {
+  await tx(async (db) => {
+    const order = await row<OrderRow>(db, `${ORDER_SQL} WHERE o.id = $1 AND o.user_id = $2 FOR UPDATE OF o`, [orderId, user.id]);
+    if (!order) throw new DomainError("ORDER_NOT_FOUND", "You have no order with that id.");
+    if (["DELIVERED", "CANCELLED"].includes(statusAt(order, now)))
+      throw new DomainError("CANNOT_CANCEL", "This order is already finished.");
+    await db.query("UPDATE orders SET cancelled_at = $2, cancelled_by = 'kitchen' WHERE id = $1", [orderId, now]);
+  });
+  return trackOrder(user, orderId, now);
+}
+
+/** The one yes. It orders exactly the replacement that was on screen, through the same preview and checks as any other order. */
+export async function acceptRescue(user: User, orderId: string, input: { key: string; confirm_high_value?: boolean }) {
+  const { rescue, rescued } = await trackOrder(user, orderId);
+  if (rescued) throw new DomainError("ALREADY_RESCUED", "This order was already replaced.");
+  if (!rescue || rescue.key !== input.key)
+    throw new DomainError("RESCUE_CHANGED", "That replacement isn't available any more. Look at the new one first.");
+  if (rescue.total > HIGH_VALUE_LIMIT && !input.confirm_high_value) throw askAgain(rescue.total);
+
+  // Taken before ordering, so two taps at the same moment can't order twice. Given back if the order fails.
+  const taken = await pool.query("UPDATE orders SET rescued_at = now() WHERE id = $1 AND rescued_at IS NULL", [orderId]);
+  if (!taken.rowCount) throw new DomainError("ALREADY_RESCUED", "This order was already replaced.");
+  const before = await loadCart(pool, user); // they may have started another meal meanwhile
+  const restore = () =>
+    fillCart(
+      user,
+      before.lines.map((l) => ({ dish_id: l.dish.id, quantity: l.quantity })),
+    ).catch(() => {});
+  try {
+    await fillCart(user, rescue.items);
+    const { confirmation_id, total } = await previewOrder(user);
+    if (total !== rescue.total) throw new DomainError("RESCUE_CHANGED", "The price just changed. Look at the new offer first.");
+    if (total > HIGH_VALUE_LIMIT) await placeOrder(user, { confirmation_id }).catch(() => {}); // their first yes; the next is the second
+    return await placeOrder(user, { confirmation_id, confirm_high_value: input.confirm_high_value });
+  } catch (e) {
+    await pool.query("UPDATE orders SET rescued_at = NULL WHERE id = $1", [orderId]);
+    throw e;
+  } finally {
+    await restore();
+  }
 }
 
 /** Without an id, returns the latest order. */
@@ -369,12 +434,12 @@ export async function trackOrder(user: User, orderId?: string, now = new Date())
     ? await row<OrderRow>(pool, `${ORDER_SQL} WHERE o.id = $1 AND o.user_id = $2`, [orderId, user.id])
     : await row<OrderRow>(pool, `${ORDER_SQL} WHERE o.user_id = $1 ORDER BY o.placed_at DESC LIMIT 1`, [user.id]);
   if (!order) throw new DomainError("ORDER_NOT_FOUND", orderId ? "You have no order with that id." : "You have no orders yet.");
-  return orderView(pool, order, now);
+  return orderView(pool, order, user, now);
 }
 
 export async function listOrders(user: User, now = new Date()) {
   const list = await rows<OrderRow>(pool, `${ORDER_SQL} WHERE o.user_id = $1 ORDER BY o.placed_at DESC LIMIT 20`, [user.id]);
-  return Promise.all(list.map((o) => orderView(pool, o, now)));
+  return Promise.all(list.map((o) => orderView(pool, o, user, now)));
 }
 
 /** Puts an old order back in the cart, at today's prices and under today's food rules. */

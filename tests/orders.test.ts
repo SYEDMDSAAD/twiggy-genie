@@ -11,10 +11,21 @@ import { addToCart, viewCart } from "@/lib/domain/cart";
 import { dishesOnSale, getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
 import { CITIES } from "@/lib/domain/geo";
 import { fullMeals, pairWithCart, roleOf } from "@/lib/domain/meal";
-import { cancelOrder, orderAgain, placeOrder, previewOrder, trackOrder, usualOrder } from "@/lib/domain/orders";
+import {
+  acceptRescue,
+  cancelOrder,
+  kitchenCancels,
+  orderAgain,
+  placeOrder,
+  previewOrder,
+  trackOrder,
+  usualOrder,
+} from "@/lib/domain/orders";
 import { violations } from "@/lib/domain/policy";
+import { findRescue } from "@/lib/domain/rescue";
 import {
   acceptSuggestion,
+  acceptTableRescue,
   chooseDish,
   chooseKitchen,
   createTable,
@@ -240,6 +251,80 @@ describe("orders belong to one user", () => {
   });
 });
 
+describe("dinner rescue", () => {
+  /** An order that the kitchen has just cancelled. */
+  async function lostOrder(quantity = 1, user?: User) {
+    const eater = user ?? (await newUser("veg", ["peanut"]));
+    const dish = find("Bengaluru", (d, r) => r.is_open && d.name.startsWith("Masala Dosa") && !violations(d, eater).length);
+    await addToCart(eater, { dish_id: dish.id, quantity });
+    const { confirmation_id } = await previewOrder(eater);
+    await placeOrder(eater, { confirmation_id }).catch(() => {});
+    const { order_id } = await placeOrder(eater, { confirmation_id, confirm_high_value: true }).catch(() => trackOrder(eater));
+    return { eater, dish, order: await kitchenCancels(eater, order_id) };
+  }
+
+  it("never offers anything unsafe, dearer, closed or incomplete, for any diet in any city", () => {
+    let found = 0;
+    let same = 0;
+    let tried = 0;
+    for (const city of CITY_NAMES)
+      for (const diet of ["veg", "jain", "eggetarian", "nonveg"] as const)
+        for (const allergens of [[], ["peanut"], ["dairy", "gluten"]]) {
+          const eater = { diet, allergens };
+          const eatable = [...catalog.dishes.values()].filter((d) => {
+            const r = catalog.restaurants.get(d.restaurant_id)!;
+            return r.city === city && r.is_open && !violations(d, eater).length;
+          });
+          for (const dish of eatable.filter((_, i) => i % 40 === 0)) {
+            tried++;
+            const { lat, lng } = CITIES[city];
+            const rescue = findRescue(catalog, { city, lat, lng }, [{ eater, dish, quantity: 2, price: dish.price }]);
+            if (!rescue) continue;
+            found++;
+            same += Number(rescue.picks[0].same);
+            expect(rescue.restaurant).toMatchObject({ city, is_open: true });
+            expect(rescue.restaurant.id).not.toBe(dish.restaurant_id);
+            expect(violations(rescue.picks[0].dish, eater)).toEqual([]);
+            expect(rescue.total).toBeLessThanOrEqual(dish.price * 2);
+            expect(rescue.picks[0].quantity).toBe(2);
+          }
+        }
+    console.log(`rescued ${found} of ${tried}, ${same} with the same dish`);
+    expect(found / tried).toBeGreaterThan(0.9);
+  });
+  it("replaces the order after one yes, only once, and gives back the cart they had", async () => {
+    const { eater, order } = await lostOrder();
+    expect(order).toMatchObject({ status: "CANCELLED", cancelled_by: "kitchen", rescued: false });
+    const other = find("Bengaluru", (d, r) => r.is_open && !violations(d, eater).length && !d.name.startsWith("Masala"));
+    await addToCart(eater, { dish_id: other.id, quantity: 3 });
+    const yes = { key: order.rescue!.key };
+    const taps = await Promise.allSettled([1, 2, 3].map(() => acceptRescue(eater, order.order_id, yes)));
+    const won = taps.filter((t) => t.status === "fulfilled");
+    expect(won).toHaveLength(1);
+    expect(won[0].value).toMatchObject({ status: "PLACED", total: order.rescue!.total });
+    expect((await viewCart(eater)).items).toMatchObject([{ dish_id: other.id, quantity: 3 }]);
+    expect(await trackOrder(eater, order.order_id)).toMatchObject({ rescued: true, rescue: null });
+    expect(await code(acceptRescue(eater, order.order_id, yes))).toBe("ALREADY_RESCUED");
+  });
+  it("orders only what was on screen, only for its owner, and asks twice above ₹2,000", async () => {
+    const { eater, order } = await lostOrder();
+    expect(await code(acceptRescue(eater, order.order_id, { key: "something else" }))).toBe("RESCUE_CHANGED");
+    expect(await code(acceptRescue(await newUser(), order.order_id, { key: order.rescue!.key }))).toBe("ORDER_NOT_FOUND");
+    expect(await code(kitchenCancels(eater, order.order_id))).toBe("CANNOT_CANCEL");
+    const large = await lostOrder(12);
+    const key = large.order.rescue!.key;
+    if (large.order.rescue!.total > 2000)
+      expect(await code(acceptRescue(large.eater, large.order.order_id, { key }))).toBe("HIGH_VALUE_CONFIRMATION_REQUIRED");
+    expect(await code(acceptRescue(large.eater, large.order.order_id, { key, confirm_high_value: true }))).toBe("OK");
+  });
+  it("offers nothing when the person cancelled it themselves", async () => {
+    const eater = await newUser();
+    await addToCart(eater, { dish_id: find("Bengaluru", (_, r) => r.is_open).id });
+    const placed = await placeOrder(eater, await previewOrder(eater));
+    expect(await cancelOrder(eater, placed.order_id)).toMatchObject({ cancelled_by: "user", rescue: null });
+  });
+});
+
 describe("group tables", () => {
   it("gives everyone a dish they may eat and can afford, from one open kitchen", async () => {
     const group = [
@@ -295,6 +380,21 @@ describe("group tables", () => {
     // A friend's chicken must not become the Jain host's "usual", or go into the host's own cart.
     expect(await usualOrder(host)).toBeNull();
     expect(await code(orderAgain(host, after.order!.id))).toBe("TABLE_ORDER");
+  });
+  it("rescues the whole table: everyone still gets safe food, and nobody pays more", async () => {
+    const { id, host, friend } = await seated();
+    await placeTable(id, host, await previewTable(id, host));
+    const before = await seenBy(id, host);
+    await kitchenCancels(host, before.order!.id);
+    const lost = await seenBy(id, host);
+    expect(lost.rescue!.for_whom).toHaveLength(3);
+    expect(await code(acceptTableRescue(id, friend, lost.rescue!))).toBe("HOST_ONLY");
+    const taps = await Promise.all([1, 2].map(() => code(acceptTableRescue(id, host, lost.rescue!))));
+    expect(taps.filter((t) => t === "OK")).toHaveLength(1);
+    const after = await seenBy(id, host);
+    expect(after.order).toMatchObject({ status: "PLACED", total: lost.rescue!.total });
+    expect(after.kitchen!.id).not.toBe(before.kitchen!.id);
+    after.members.forEach((m, i) => expect(m.share).toBeLessThanOrEqual(before.members[i].share));
   });
   it("checks each dish against the person who eats it, and lets only the host order", async () => {
     const { id, host, friend, third } = await seated();

@@ -7,6 +7,7 @@ import { etaMinutes, withinHours } from "./geo";
 import { askAgain, mustAskAgain, saveConfirmation, saveOrder, takeConfirmation, type Check } from "./orders";
 import { HIGH_VALUE_LIMIT, isSafe, MAX_QUANTITY } from "./policy";
 import { baseName, NOT_A_MEAL } from "./pivot";
+import { findRescue, rescueKey, rescueView, type Rescue } from "./rescue";
 import { statusAt } from "./simulator";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
@@ -82,7 +83,14 @@ interface Table {
   host: User;
   restaurant: Restaurant | null;
   seats: Seat[];
-  order: { id: string; total: number; eta_minutes: number; placed_at: Date; cancelled_at: Date | null } | null;
+  order: {
+    id: string;
+    total: number;
+    eta_minutes: number;
+    placed_at: Date;
+    cancelled_at: Date | null;
+    cancelled_by: string | null;
+  } | null;
 }
 
 /** Reads the whole table. With `hold`, nobody else can change it until the transaction ends. */
@@ -320,16 +328,55 @@ export async function placeTable(
   if (askedFor) throw askAgain(askedFor);
 }
 
+/** The kitchen dropped out: one other kitchen where every friend gets a safe replacement, for no more than their own share. */
+function rescueFor(catalog: Catalog, { host, seats, order }: Table): Rescue | null {
+  if (order?.cancelled_by !== "kitchen") return null;
+  const lost = seats.flatMap(({ user, lines }) =>
+    lines.map((l) => ({ eater: user, dish: l.dish, quantity: l.quantity, price: l.dish.price })),
+  );
+  return findRescue(catalog, host, lost);
+}
+
+/** The host's one yes. Everyone's food moves to the new kitchen, and the new bill passes the same checks as the first one. */
+export async function acceptTableRescue(id: string, user: User, input: { key: string; confirm_high_value?: boolean }) {
+  const catalog = await getCatalog();
+  const total = await changeTable(id, user, async (db, table) => {
+    hostOnly(table, user);
+    const rescue = rescueFor(catalog, table);
+    if (!rescue || rescueKey(rescue) !== input.key)
+      throw new DomainError("RESCUE_CHANGED", "That replacement isn't available any more. Look at the new one first.");
+    if (rescue.total > HIGH_VALUE_LIMIT && !input.confirm_high_value) throw askAgain(rescue.total);
+    await db.query("DELETE FROM table_items WHERE table_id = $1", [id]);
+    const eaters = table.seats.flatMap((s) => s.lines.map((l) => ({ eater: s.user.id, chosen: l.chosen })));
+    for (const [i, { dish, quantity, same }] of rescue.picks.entries())
+      // Two lost dishes can have the same replacement. Then one line has both quantities.
+      await db.query(
+        `INSERT INTO table_items VALUES ($1,$2,$3,$4,$5) ON CONFLICT (table_id, user_id, dish_id)
+           DO UPDATE SET quantity = LEAST(table_items.quantity + excluded.quantity, ${MAX_QUANTITY})`,
+        [id, eaters[i].eater, dish.id, quantity, eaters[i].chosen && same],
+      );
+    await db.query("UPDATE tables SET restaurant_id = $2, order_id = NULL WHERE id = $1", [id, rescue.restaurant.id]);
+    await db.query("UPDATE orders SET rescued_at = now() WHERE id = $1", [table.order!.id]);
+    return rescue.total;
+  });
+  const bill = await previewTable(id, user);
+  if (bill.total !== total) throw new DomainError("RESCUE_CHANGED", "Someone changed their food. Check the new bill first.");
+  if (total > HIGH_VALUE_LIMIT) await placeTable(id, user, bill).catch(() => {}); // their first yes; the next is the second
+  await placeTable(id, user, { ...bill, confirm_high_value: input.confirm_high_value });
+}
+
 /** What one member may see. Allergies are health information, so friends never see each other's. */
 export async function viewTable(id: string, viewer: User, now = new Date()) {
   const table = await loadTable(pool, id);
   const { host, seats, restaurant, order } = table;
   if (!seats.some((s) => s.user.id === viewer.id)) return { id, host: host.name, city: host.city, joined: false as const };
   const live = order && !order.cancelled_at;
+  const catalog = await getCatalog();
+  const rescue = rescueFor(catalog, table);
   const plans = live
     ? []
     : planTable(
-        await getCatalog(),
+        catalog,
         seats.map((s) => s.user),
       );
   const food = seats.some((s) => s.lines.length) ? asOneOrder(table) : null;
@@ -357,7 +404,12 @@ export async function viewTable(id: string, viewer: User, now = new Date()) {
     kitchen: restaurant && { id: restaurant.id, name: restaurant.name },
     total: food?.total ?? 0,
     eta_minutes: food?.eta_minutes ?? null,
-    order: order && { id: order.id, total: order.total, status: statusAt(order, now) },
+    order: order && { id: order.id, total: order.total, status: statusAt(order, now), cancelled_by: order.cancelled_by },
+    /** For the host's one yes. `for_whom` names the eater of each line. */
+    rescue: rescue && {
+      ...rescueView(rescue),
+      for_whom: seats.flatMap((s) => s.lines.map(() => (s.user.id === viewer.id ? "You" : s.user.name))),
+    },
     kitchens_that_work: plans.length,
     plans: plans.slice(0, 3).map((p) => ({
       restaurant_id: p.restaurant.id,

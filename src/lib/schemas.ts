@@ -15,6 +15,8 @@ export const passSchema = z.object({
   name: z.string().max(80).optional(),
   max_order: z.number().int().min(1).max(MOST_TRUST).nullable().default(null),
 });
+/** A yes to one exact replacement. The key names its kitchen, dishes and price. */
+export const rescueSchema = z.object({ key: z.string().max(2000), confirm_high_value: z.boolean().optional() });
 export const loginSchema = z.object({ email: z.email().max(200), password: z.string().min(8).max(200) });
 
 const missing = (value: unknown) => (value === null || value === "" ? undefined : value);

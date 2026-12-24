@@ -80,6 +80,32 @@ const order = z.object({
   timeline: z.array(z.object({ status, at: z.string() })),
   safety_receipt: z.array(check),
   table_id: z.string().nullable().describe("Set if this was a Family Order for a whole table"),
+  cancelled_by: z.enum(["user", "kitchen"]).nullable(),
+  rescued: z.boolean().describe("The kitchen cancelled, and the user already ordered a replacement"),
+  rescue: z
+    .object({
+      key: z.string(),
+      restaurant: z.object({ id: z.string(), name: z.string() }),
+      items: z.array(
+        z.object({
+          dish_id: z.string(),
+          name: z.string(),
+          veg_type: z.string(),
+          price: z.number(),
+          quantity: z.number(),
+          replaces: z.string(),
+          same_dish: z.boolean(),
+        }),
+      ),
+      total: z.number(),
+      saves: z.number().describe("How much less it costs than the lost order"),
+      eta_minutes: z.number(),
+      ask_user: z.string(),
+    })
+    .nullable()
+    .describe(
+      "Set if the kitchen cancelled: the closest safe replacement that costs no more. Put ask_user to the user. After a yes, add its items to the cart (replace_cart for the first one) and call preview_order.",
+    ),
 });
 
 export interface Tool {
@@ -254,7 +280,8 @@ export const TOOLS: Tool[] = [
   tool({
     name: "track_order",
     title: "Track order",
-    description: "Current status and timeline of an order. Without an id, returns the latest order.",
+    description:
+      "Current status and timeline of an order. Without an id, returns the latest order. If the kitchen cancelled it, `rescue` has a safe replacement to offer.",
     input: z.object({ order_id: z.string().max(80).optional() }),
     output: order,
     run: (user, input) => trackOrder(user, input.order_id),

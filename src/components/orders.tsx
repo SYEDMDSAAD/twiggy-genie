@@ -21,8 +21,8 @@ export function Orders({ orders }: { orders: { order: OrderView; when: string }[
     }
   }
 
-  const onTheWay = orders.filter(({ order }) => !isFinished(order));
-  const past = orders.filter(({ order }) => isFinished(order));
+  const onTheWay = orders.filter(({ order }) => !isFinished(order) || order.rescue);
+  const past = orders.filter(({ order }) => isFinished(order) && !order.rescue);
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="text-4xl font-bold sm:text-5xl">Your orders</h1>
@@ -64,7 +64,9 @@ export function Orders({ orders }: { orders: { order: OrderView; when: string }[
                   <p className="text-[15px]">{itemList(order.items)}</p>
                   <p className="text-[15px] text-ink-2">
                     {when}
-                    {order.status === "CANCELLED" && <span className="text-chilli">, cancelled</span>}
+                    {order.status === "CANCELLED" && (
+                      <span className="text-chilli">, cancelled{order.cancelled_by === "kitchen" && " by the kitchen"}</span>
+                    )}
                   </p>
                 </div>
                 {order.table_id ? (
