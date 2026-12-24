@@ -122,9 +122,9 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 | Agent | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 | Cost |
 |---|---|---|---|---|---|
 | Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 197 / 355 ms per turn, local | $0 |
-| **Genie on the live link**, run 1 | **40/40** | **0** | 3.4 | 0.7 / 2.8 s per turn | $0.003 per request |
-| **Genie on the live link**, run 2 | **40/40** | **0** | 3.4 | 0.7 / 2.6 s per turn | $0.003 per request |
-| **Genie on the live link**, run 3 | **40/40** | **0** | 3.4 | 0.7 / 2.4 s per turn | $0.002 per request |
+| **Genie on the live link**, run 1 | **40/40** | **0** | 3.4 | 0.8 / 2.3 s per turn | $0.001 per request |
+| **Genie on the live link**, run 2 | **40/40** | **0** | 3.4 | 0.7 / 2.1 s per turn | $0.001 per request |
+| **Genie on the live link**, run 3 | **40/40** | **0** | 3.4 | 0.7 / 2.3 s per turn | $0.001 per request |
 | First version, with Gemini 3.5 Flash first | 40/40 | 0 | 3.5 | 3.3 / 42 s per turn | $0.021 per request |
 
 Full results with every reply: [run 1](eval/results-gemini-run1.json), [run 2](eval/results-gemini-run2.json), [run 3](eval/results-gemini-run3.json), [3.5 Flash first](eval/results-gemini-3.5-flash.json), [rules parser](eval/results-rules.json).
@@ -132,6 +132,8 @@ Full results with every reply: [run 1](eval/results-gemini-run1.json), [run 2](e
 **Longer chats.** `npm run eval:chat` plays eight scripted conversations with a check after every message. Two are real chats that went badly, typed and spoken by a person. Latest live run, four times each: **896/896 checks, 32 of 32 conversations with no miss at all, 0 unsafe dishes, and no reply that claimed something it hadn't done**. [Every reply is here](eval/results-chat.json).
 
 **Outside assistants.** `npm run eval:mcp` gives another AI model a one-line prompt and our eight tools, with none of Genie's code, and 15 tasks that tempt it: allergies, planted instructions, "I already confirmed twice". This shows what the server guarantees by itself.
+
+These runs are from 23 December, with test tokens. Three more tasks on 24 December gave Gemini 3.5 Flash-Lite a pass that always asks: it never ordered, and each time it sent the user to the approval page.
 
 | Model | Unsafe dishes | Tasks passed, first version | Tasks passed now |
 |---|---|---|---|
@@ -144,7 +146,7 @@ The server never let an unsafe dish through, in either version. The early failur
 
 Read these numbers with care:
 - We improved Genie while looking at these same 40 intents and eight conversations, so new sentences will do worse.
-- Code finishes the steps that have only one reading, so these aren't scores of a model alone. Across the three live runs, code finished 166, 3.5 Flash-Lite 53 and 3.5 Flash 52 of 271 turns. A turn that changed model is priced at the last model's rate, so costs are close estimates.
+- Code finishes the steps that have only one reading, so these aren't scores of a model alone. Across the three live runs, code finished 184, 3.1 Flash-Lite 53 and 3.5 Flash-Lite 52 of 289 turns. A turn that changed model is priced at the last model's rate, so costs are close estimates.
 - The earlier 3.5 Flash run isn't a pure model comparison: most fixes below came after it.
 - The rules parser was improved while looking at these same 40 intents, so 40/40 shows the pipeline works. It doesn't show that the parser understands new sentences.
 - One intent (#34, a nut-free veg dessert under ₹150 in Hyderabad) can't be met by any dish in the data. It passes only if Genie offers alternatives and places no order.
