@@ -1,5 +1,5 @@
 // Twiggy Pass: the pure decision first, then the whole flow against a real Postgres and the real routes.
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync, verify } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { POST as answer } from "@/app/api/approvals/[id]/route";
 import { PUT as saveProfile } from "@/app/api/me/route";
@@ -15,6 +15,7 @@ import { getCatalog } from "@/lib/domain/catalog";
 import { previewOrder, waitingApproval } from "@/lib/domain/orders";
 import { cleanName, listPasses, nextLimit, whyAsk } from "@/lib/domain/pass";
 import { allowedRedirect, matchesRedirect, registerClient } from "@/lib/oauth";
+import { isPushService, vapid } from "@/lib/push";
 import type { Dish, User } from "@/lib/domain/types";
 
 const now = new Date("2026-12-24T14:00:00Z");
@@ -51,6 +52,31 @@ describe("trust grows slowly", () => {
     expect(cleanName("<b>Claude</b>\n\u202Eevil")).not.toMatch(/[<>\n\u202E]/);
     expect(cleanName("   ")).toBe("My assistant");
     expect(cleanName("x".repeat(99))).toHaveLength(40);
+  });
+});
+
+describe("notifications", () => {
+  it("only talks to real push services", () => {
+    expect(isPushService("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);
+    expect(isPushService("https://web.push.apple.com/abc")).toBe(true);
+    for (const bad of [
+      "http://fcm.googleapis.com/x",
+      "https://googleapis.com.evil.example/x",
+      "https://evilgoogleapis.com/x",
+      "https://169.254.169.254/computeMetadata",
+      "https://fcm.googleapis.com:8443/x",
+      "nonsense",
+    ])
+      expect(isPushService(bad)).toBe(false);
+  });
+  it("signs in a way that the push service can check", () => {
+    const pair = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const [, head, claims, signature] = vapid(pair.privateKey.export({ format: "jwk" }), "https://fcm.googleapis.com/x").match(
+      /t=([^.]+)\.([^.]+)\.([^,]+)/,
+    )!;
+    const key = { key: pair.publicKey, dsaEncoding: "ieee-p1363" as const };
+    expect(verify("sha256", Buffer.from(`${head}.${claims}`), key, Buffer.from(signature, "base64url"))).toBe(true);
+    expect(JSON.parse(Buffer.from(claims, "base64url").toString()).aud).toBe("https://fcm.googleapis.com");
   });
 });
 

@@ -133,7 +133,7 @@ export function Table({
             className={`rounded-lg border px-3 py-1.5 ${m.you ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}
           >
             {m.you ? "You" : m.name}, {dietName(m.diet)}
-            {table.kitchen && !ordered && (m.chosen ? " ✓" : ", choosing")}
+            {table.kitchen && !ordered && !table.rescue && (m.chosen ? " ✓" : ", choosing")}
           </li>
         ))}
       </ul>

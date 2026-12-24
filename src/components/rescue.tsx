@@ -29,7 +29,7 @@ export function RescueCard({
   };
   return (
     <div className="mt-3 rounded-lg border-2 border-leaf p-4">
-      <h3 className="text-xl font-bold">Dinner is saved</h3>
+      <h3 className="text-xl font-bold">Genie found your dinner again</h3>
       <p className="mt-0.5 text-[15px] text-ink-2">
         {rescue.items.every((i) => i.same_dish) ? "The same food" : "The closest food"} from {rescue.restaurant.name}, in about{" "}
         {rescue.eta_minutes} min. Checked again and safe{forWhom ? " for everyone" : " for you"}.

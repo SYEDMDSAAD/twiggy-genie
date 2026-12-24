@@ -31,6 +31,7 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=()" },
         ],
       },
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] }, // so an installed app gets updates
     ];
   },
 };

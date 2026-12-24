@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
-    "start": "cp -r .next/static .next/standalone/.next/ && PORT=${PORT:-3000} node --env-file-if-exists=.env.local .next/standalone/server.js",
+    "start": "cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/ && PORT=${PORT:-3000} node --env-file-if-exists=.env.local .next/standalone/server.js",
     "db:up": "docker compose up -d --wait",
     "db:setup": "tsx --env-file-if-exists=.env.local scripts/setup-db.ts",
     "test": "vitest run",

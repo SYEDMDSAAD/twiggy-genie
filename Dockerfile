@@ -10,6 +10,7 @@ WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=8080
 COPY --chown=node:node --from=build /app/.next/standalone ./
 COPY --chown=node:node --from=build /app/.next/static ./.next/static
+COPY --chown=node:node --from=build /app/public ./public
 # The same image can also create the tables: node setup-db.mjs
 COPY --chown=node:node --from=build /app/setup-db.mjs ./
 COPY --chown=node:node --from=build /app/db ./db

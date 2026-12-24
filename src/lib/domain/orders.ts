@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { pool, row, rows, tx, type Db } from "../db";
+import { notify } from "../push";
 import { cartView, fillCart, loadCart, lockCart, type Cart } from "./cart";
 import { getCatalog, hasUnexpectedText } from "./catalog";
 import { distanceKm, withinHours } from "./geo";
@@ -321,7 +322,10 @@ export async function placeOrder(
     await db.query("DELETE FROM cart_items WHERE user_id = $1", [user.id]);
     return { orderId };
   });
-  if (result.orderId === undefined) throw result.stop;
+  if (result.orderId === undefined) {
+    if (result.stop.code === "APPROVAL_NEEDED") await notify(user.id);
+    throw result.stop;
+  }
   return trackOrder(user, result.orderId, now);
 }
 
@@ -394,6 +398,7 @@ export async function kitchenCancels(user: User, orderId: string, now = new Date
       throw new DomainError("CANNOT_CANCEL", "This order is already finished.");
     await db.query("UPDATE orders SET cancelled_at = $2, cancelled_by = 'kitchen' WHERE id = $1", [orderId, now]);
   });
+  await notify(user.id);
   return trackOrder(user, orderId, now);
 }
 

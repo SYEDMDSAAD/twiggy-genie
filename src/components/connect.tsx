@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import type { PassView } from "@/lib/domain/pass";
 import { TrustChoice } from "./allow";
+import { Notify } from "./notify";
 import { Passes, Practice } from "./passes";
 
 interface Call {
@@ -67,6 +68,7 @@ export function Connect({ signedIn }: { signedIn: boolean }) {
             <p className="mt-1 text-ink-2">
               Each one earns your trust by itself. Only you can give more, and you can stop it any time.
             </p>
+            <Notify />
             <Passes passes={passes} onChange={loadPasses} />
           </>
         )}

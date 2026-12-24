@@ -179,3 +179,13 @@ ALTER TABLE tokens ADD CONSTRAINT tokens_kind_check CHECK (kind IN ('session','m
 -- Dinner Rescue: the kitchen can drop out after an order. rescued_at makes sure one order is replaced only once.
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancelled_by text CHECK (cancelled_by = 'kitchen'); -- null: the person
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS rescued_at timestamptz;
+
+-- Notifications. Only the address of the browser's push service is stored; the message itself is never sent through it.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS push_user ON push_subscriptions (user_id);
+-- The server's own signing key for notifications, made once on first use.
+CREATE TABLE IF NOT EXISTS server_keys (name text PRIMARY KEY, private_jwk jsonb NOT NULL);

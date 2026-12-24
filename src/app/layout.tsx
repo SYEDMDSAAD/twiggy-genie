@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Twiggy Genie: order food by asking",
   description:
     "Order food in plain words, from Twiggy or any MCP assistant. Every order is checked against your diet, allergies and budget.",
+  appleWebApp: { capable: true, title: "Twiggy", statusBarStyle: "black-translucent" },
 };
 export const viewport: Viewport = { themeColor: "#0f3029", width: "device-width", initialScale: 1 };
 

@@ -1,0 +1,78 @@
+"use client";
+// Turns on notifications for this device, and explains the extra step that an iPhone needs.
+import { useEffect, useState } from "react";
+import { api } from "@/lib/client";
+
+type State = "loading" | "off" | "on" | "blocked" | "install" | "unsupported";
+
+export function Notify() {
+  const [state, setState] = useState<State>("loading");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const ios = /iPhone|iPad/.test(navigator.userAgent);
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState(ios ? "install" : "unsupported");
+    if (Notification.permission === "denied") return setState("blocked");
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((r) => r.pushManager.getSubscription())
+      .then((s) => setState(s ? "on" : "off"))
+      .catch(() => setState("unsupported"));
+  }, []);
+
+  const turnOn = async () => {
+    setError("");
+    try {
+      if ((await Notification.requestPermission()) !== "granted") return setState("blocked");
+      const { key } = await api<{ key: string }>("/api/push");
+      const { pushManager } = await navigator.serviceWorker.ready;
+      const { endpoint } = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      await api("/api/push", { body: { endpoint } });
+      setState("on");
+    } catch (e) {
+      setError(`Couldn't turn them on: ${(e as Error).message}`);
+    }
+  };
+  const turnOff = async () => {
+    const subscription = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (subscription) {
+      await api("/api/push", { method: "DELETE", body: { endpoint: subscription.endpoint } }).catch(() => {});
+      await subscription.unsubscribe();
+    }
+    setState("off");
+  };
+
+  if (state === "loading" || state === "unsupported") return null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
+      {state === "off" && (
+        <>
+          <button className="btn-quiet" onClick={turnOn}>
+            Notify me on this device
+          </button>
+          <p className="min-w-0 flex-1 basis-52 text-ink-2">When an assistant needs your yes, or a kitchen cancels.</p>
+        </>
+      )}
+      {state === "on" && (
+        <p>
+          <span className="font-semibold text-leaf">✓ Notifications are on for this device.</span>{" "}
+          <button className="min-h-11 underline underline-offset-4" onClick={turnOff}>
+            Turn off
+          </button>
+        </p>
+      )}
+      {state === "blocked" && (
+        <p className="text-ink-2">Notifications are blocked. You can allow them for Twiggy in your browser's settings.</p>
+      )}
+      {state === "install" && (
+        <p className="text-ink-2">
+          For notifications on an iPhone, tap Share, then Add to Home Screen, and open Twiggy from there.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-chilli">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

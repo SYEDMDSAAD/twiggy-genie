@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, rupees } from "@/lib/client";
 import type { OrderView } from "@/lib/domain/orders";
+import { Notify } from "./notify";
 import { isFinished, itemList, Tracker } from "./food";
 
 /** Everything ordered so far, whether Genie or another assistant placed it. Orders still on the way update live. */
@@ -38,6 +39,7 @@ export function Orders({ orders }: { orders: { order: OrderView; when: string }[
       {onTheWay.length > 0 && (
         <section className="mt-6">
           <h2 className="text-xl font-bold">On the way</h2>
+          <Notify />
           <ul className="mt-2 grid gap-3">
             {onTheWay.map(({ order }) => (
               <li key={order.order_id}>
