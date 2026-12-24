@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MOST_TRUST } from "./domain/pass";
 
 export const profileSchema = z.object({
   name: z.string().trim().max(60).optional(),
@@ -8,6 +9,11 @@ export const profileSchema = z.object({
   area: z.string().max(40).optional(),
   address: z.string().max(200).optional(),
   budget: z.number().positive().max(100_000).optional(),
+});
+/** How a new assistant starts: null asks every time, a number is the most one order may cost without asking. */
+export const passSchema = z.object({
+  name: z.string().max(80).optional(),
+  max_order: z.number().int().min(1).max(MOST_TRUST).nullable().default(null),
 });
 export const loginSchema = z.object({ email: z.email().max(200), password: z.string().min(8).max(200) });
 
@@ -21,4 +27,6 @@ export const evalProfileSchema = profileSchema.extend({
     (value) => (typeof value === "string" ? value.split(",") : missing(value)),
     profileSchema.shape.allergens,
   ),
+  /** Only the Trust Lab sends this: the test token then behaves like an assistant that a person connected. */
+  pass: passSchema.optional(),
 });

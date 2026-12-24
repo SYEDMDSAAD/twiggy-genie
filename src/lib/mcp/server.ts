@@ -27,7 +27,11 @@ const jsonSchema = (schema: z.ZodType, io: "input" | "output") => {
 };
 
 /** One server object per request, already tied to one signed-in user. No session state is kept in memory. */
-export function createMcpServer(user: User, source: "genie" | "external") {
+export function createMcpServer(
+  user: User,
+  source: "genie" | "external",
+  { pass, origin }: { pass?: { id: string }; origin: string },
+) {
   const server = new Server(
     { name: "twiggy", title: "Twiggy food delivery", version: "1.0.0" },
     { capabilities: { tools: {}, resources: {} }, instructions: INSTRUCTIONS },
@@ -54,8 +58,9 @@ export function createMcpServer(user: User, source: "genie" | "external") {
     try {
       const parsed = tool.input.safeParse(args);
       if (!parsed.success) throw new DomainError("INVALID_ARGUMENTS", z.prettifyError(parsed.error));
-      result = tool.output.parse(await tool.run(user, parsed.data));
+      result = tool.output.parse(await tool.run(user, parsed.data, pass));
     } catch (e) {
+      if (e instanceof DomainError && e.code === "APPROVAL_NEEDED") e.details.approve_url = `${origin}/approve`;
       if (e instanceof DomainError)
         error = { code: e.code, message: e.message, ...(Object.keys(e.details).length && { details: e.details }) };
       else {
@@ -64,15 +69,19 @@ export function createMcpServer(user: User, source: "genie" | "external") {
       }
     }
     await pool
-      .query("INSERT INTO tool_calls (user_id, source, tool, args, ok, error_code, latency_ms) VALUES ($1,$2,$3,$4,$5,$6,$7)", [
-        user.id,
-        source,
-        tool.name,
-        JSON.stringify(args),
-        !error,
-        error?.code ?? null,
-        Math.round(performance.now() - started),
-      ])
+      .query(
+        "INSERT INTO tool_calls (user_id, source, tool, args, ok, error_code, latency_ms, pass_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
+        [
+          user.id,
+          source,
+          tool.name,
+          JSON.stringify(args),
+          !error,
+          error?.code ?? null,
+          Math.round(performance.now() - started),
+          pass?.id ?? null,
+        ],
+      )
       .catch((e) => console.error("Could not record tool call", e));
 
     // Refusals go in the text only. The official client checks structuredContent against the success

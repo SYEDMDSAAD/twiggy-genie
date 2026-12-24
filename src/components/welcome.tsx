@@ -25,7 +25,9 @@ export function Welcome({ cities }: { cities: Cities }) {
       await api(`/api/auth/${mode}`, {
         body: mode === "login" ? login : mode === "signup" ? { ...readProfile(form), ...login } : readProfile(form),
       });
-      location.reload();
+      // Back to where they came from, such as an assistant's sign-in page. Only ever to a page of this site.
+      const next = new URL(new URLSearchParams(location.search).get("next") ?? "/", location.origin);
+      location.assign(next.origin === location.origin ? next.pathname + next.search : "/");
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

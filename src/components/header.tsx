@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Approval } from "./approval";
 
 export function Logo() {
   return (
@@ -19,7 +20,7 @@ export function Logo() {
   );
 }
 
-export type Page = "order" | "orders" | "trust" | "connect";
+export type Page = "order" | "orders" | "trust" | "connect" | "approve";
 const LINKS = [
   ["order", "/", "Order"],
   ["orders", "/orders", "Your orders"],
@@ -29,31 +30,34 @@ const LINKS = [
 
 export function Header({ active, signedIn, children }: { active?: Page; signedIn: boolean; children?: React.ReactNode }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-6 bg-ink px-4 pt-1.5 text-white sm:px-6 sm:pb-1.5">
-      <Link href="/" className="py-1">
-        <Logo />
-      </Link>
-      <nav className="order-last -mx-3 flex w-[calc(100%+1.5rem)] sm:order-none sm:mx-0 sm:w-auto" aria-label="Main">
-        {LINKS.filter(([key]) => signedIn || key !== "orders").map(([key, href, label]) => (
-          <Link
-            key={key}
-            href={href}
-            aria-current={active === key ? "page" : undefined}
-            className="flex min-h-11 items-center border-b-3 border-transparent px-3 text-white/80 hover:text-white aria-[current]:border-marigold aria-[current]:font-semibold aria-[current]:text-white"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <div className="ml-auto flex items-center gap-1.5">
-        {children}
-        {!signedIn && active && active !== "order" && (
-          <Link href="/" className="btn-main px-4">
-            Start ordering
-          </Link>
-        )}
-      </div>
-    </header>
+    <>
+      <header className="flex flex-wrap items-center gap-x-6 bg-ink px-4 pt-1.5 text-white sm:px-6 sm:pb-1.5">
+        <Link href="/" className="py-1">
+          <Logo />
+        </Link>
+        <nav className="order-last -mx-3 flex w-[calc(100%+1.5rem)] sm:order-none sm:mx-0 sm:w-auto" aria-label="Main">
+          {LINKS.filter(([key]) => signedIn || key !== "orders").map(([key, href, label]) => (
+            <Link
+              key={key}
+              href={href}
+              aria-current={active === key ? "page" : undefined}
+              className="flex min-h-11 items-center border-b-3 border-transparent px-3 text-white/80 hover:text-white aria-[current]:border-marigold aria-[current]:font-semibold aria-[current]:text-white"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-1.5">
+          {children}
+          {!signedIn && active && active !== "order" && (
+            <Link href="/" className="btn-main px-4">
+              Start ordering
+            </Link>
+          )}
+        </div>
+      </header>
+      {signedIn && active !== "approve" && <Approval />}
+    </>
   );
 }
 

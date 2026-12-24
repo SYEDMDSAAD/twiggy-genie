@@ -9,8 +9,8 @@ export const GET = route(async (request) => {
   return Response.json({
     calls: await rows(
       pool,
-      `SELECT id::int, source, tool, args, ok, error_code, latency_ms, created_at FROM tool_calls
-      WHERE user_id = $1 AND id > $2 ORDER BY id DESC LIMIT 40`,
+      `SELECT c.id::int, c.source, p.name AS assistant, c.tool, c.args, c.ok, c.error_code, c.latency_ms, c.created_at
+      FROM tool_calls c LEFT JOIN passes p ON p.id = c.pass_id WHERE c.user_id = $1 AND c.id > $2 ORDER BY c.id DESC LIMIT 40`,
       [user.id, after],
     ),
   });

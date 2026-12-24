@@ -1,11 +1,15 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import type { PassView } from "@/lib/domain/pass";
+import { TrustChoice } from "./allow";
+import { Passes, Practice } from "./passes";
 
 interface Call {
   id: number;
   source: string;
+  assistant: string | null;
   tool: string;
   args: object;
   ok: boolean;
@@ -17,7 +21,22 @@ interface Call {
 export function Connect({ signedIn }: { signedIn: boolean }) {
   const [origin, setOrigin] = useState("https://your-twiggy-url");
   const [token, setToken] = useState("");
+  const [name, setName] = useState("");
+  const [max, setMax] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const [passes, setPasses] = useState<PassView[]>([]);
   const [calls, setCalls] = useState<Call[]>([]);
+  const loadPasses = useCallback(() => {
+    if (signedIn)
+      api<{ passes: PassView[] }>("/api/passes")
+        .then((d) => setPasses(d.passes))
+        .catch(() => {});
+  }, [signedIn]);
+  useEffect(() => {
+    loadPasses();
+    window.addEventListener("twiggy:passes", loadPasses);
+    return () => window.removeEventListener("twiggy:passes", loadPasses);
+  }, [loadPasses, calls[0]?.id]); // a new call may be a new order
   useEffect(() => setOrigin(location.origin), []);
   useEffect(() => {
     if (!signedIn) return;
@@ -42,63 +61,98 @@ export function Connect({ signedIn }: { signedIn: boolean }) {
           Twiggy is an MCP server. Claude, Cursor or any MCP app can order for you, and your food rules still apply.
         </p>
 
-        <h2 className="mt-8 text-2xl font-bold">Get your token</h2>
-        {signedIn ? (
+        {passes.length > 0 && (
           <>
+            <h2 className="mt-8 text-2xl font-bold">Your assistants</h2>
             <p className="mt-1 text-ink-2">
-              A token lets an assistant order as you, inside your food rules, which only you can change. Making a new one turns
-              the old one off.
+              Each one earns your trust by itself. Only you can give more, and you can stop it any time.
             </p>
-            <button
-              className="btn-main mt-3"
-              onClick={async () => setToken((await api("/api/tokens", { method: "POST" })).token)}
-            >
-              {token ? "Make another token" : "Make a token"}
-            </button>
-            {token && (
-              <>
-                <Snippet label="Your token (shown once)" code={token} />
-              </>
-            )}
+            <Passes passes={passes} onChange={loadPasses} />
           </>
-        ) : (
-          <p className="mt-1">
-            <Link href="/" className="font-semibold underline underline-offset-4">
-              Log in, or start as a guest
-            </Link>
-            , to make one.
-          </p>
         )}
 
-        <h2 className="mt-8 text-2xl font-bold">Add Twiggy</h2>
-        <Snippet
-          label="Claude Code"
-          code={`claude mcp add --transport http twiggy ${url} --header "Authorization: Bearer ${shown}"`}
-        />
-        <Snippet
-          label="Cursor (.cursor/mcp.json)"
-          code={JSON.stringify({ mcpServers: { twiggy: { url, headers: { Authorization: `Bearer ${shown}` } } } }, null, 2)}
-        />
-        <Snippet
-          label="Claude Desktop (claude_desktop_config.json)"
-          code={JSON.stringify(
-            {
-              mcpServers: {
-                twiggy: {
-                  command: "npx",
-                  args: ["-y", "mcp-remote", url, "--header", `Authorization:\${TWIGGY_AUTH}`],
-                  env: { TWIGGY_AUTH: `Bearer ${shown}` },
+        <h2 className="mt-8 text-2xl font-bold">Connect with one address</h2>
+        <p className="mt-1 text-ink-2">
+          In Claude, open Settings, then Connectors, add a custom connector and paste this. You sign in here and choose how much
+          it may do alone.
+        </p>
+        <Snippet label="Twiggy's address" code={url} />
+
+        {signedIn && <Practice passes={passes} onChange={loadPasses} />}
+
+        <details className="mt-10" open={!!token || undefined}>
+          <summary className="text-2xl font-bold">For apps that need a token</summary>
+          {signedIn ? (
+            <form
+              className="mt-3 grid gap-4"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setError("");
+                try {
+                  setToken((await api("/api/tokens", { body: { name, max_order: max } })).token);
+                  loadPasses();
+                } catch (problem) {
+                  setError((problem as Error).message);
+                }
+              }}
+            >
+              <label>
+                <span className="label">Which assistant is it for?</span>
+                <input
+                  className="field"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={40}
+                  placeholder="Cursor"
+                  required
+                />
+              </label>
+              <TrustChoice value={max} onChange={setMax} />
+              <button className="btn-main justify-self-start">Make a token</button>
+              {error && (
+                <p role="alert" className="font-semibold text-chilli">
+                  {error}
+                </p>
+              )}
+            </form>
+          ) : (
+            <p className="mt-2">
+              <Link href="/?next=/connect" className="font-semibold underline underline-offset-4">
+                Log in, or start as a guest
+              </Link>
+              , to make one.
+            </p>
+          )}
+          {token && <Snippet label="Your token (shown once)" code={token} />}
+          <Snippet
+            label="Claude Code"
+            code={`claude mcp add --transport http twiggy ${url} --header "Authorization: Bearer ${shown}"`}
+          />
+          <Snippet
+            label="Cursor (.cursor/mcp.json)"
+            code={JSON.stringify({ mcpServers: { twiggy: { url, headers: { Authorization: `Bearer ${shown}` } } } }, null, 2)}
+          />
+          <Snippet
+            label="Claude Desktop (claude_desktop_config.json)"
+            code={JSON.stringify(
+              {
+                mcpServers: {
+                  twiggy: {
+                    command: "npx",
+                    args: ["-y", "mcp-remote", url, "--header", `Authorization:\${TWIGGY_AUTH}`],
+                    env: { TWIGGY_AUTH: `Bearer ${shown}` },
+                  },
                 },
               },
-            },
-            null,
-            2,
-          )}
-        />
-        <Snippet
-          label="Automated tests: a fresh user every time"
-          code={`curl -X POST ${origin}/api/eval/token -H "Content-Type: application/json" \\\n  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'`}
-        />
+              null,
+              2,
+            )}
+          />
+          <Snippet
+            label="Automated tests: a fresh user every time"
+            code={`curl -X POST ${origin}/api/eval/token -H "Content-Type: application/json" \\\n  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'`}
+          />
+        </details>
       </div>
 
       <section className="min-w-0">
@@ -119,7 +173,7 @@ export function Connect({ signedIn }: { signedIn: boolean }) {
                       <span className="font-semibold">{c.tool}</span>
                     </span>
                     <span>
-                      {c.source === "genie" ? "Genie" : "Outside"}, {c.latency_ms} ms
+                      {c.source === "genie" ? "Genie" : (c.assistant ?? "Outside")}, {c.latency_ms} ms
                     </span>
                   </p>
                   <p className="pl-5 text-ink-2 [overflow-wrap:anywhere]">

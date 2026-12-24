@@ -89,7 +89,8 @@ export interface Tool {
   input: z.ZodObject;
   output: z.ZodObject;
   annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
-  run: (user: User, input: any) => Promise<object>;
+  /** `pass` is set when an outside assistant is calling. Only ordering and cancelling care about it. */
+  run: (user: User, input: any, pass?: { id: string }) => Promise<object>;
 }
 
 function tool<I extends z.ZodObject, O extends z.ZodObject>(t: {
@@ -100,7 +101,7 @@ function tool<I extends z.ZodObject, O extends z.ZodObject>(t: {
   output: O;
   writes?: boolean;
   destructive?: boolean;
-  run: (user: User, input: z.infer<I>) => Promise<z.infer<O>>;
+  run: (user: User, input: z.infer<I>, pass?: { id: string }) => Promise<z.infer<O>>;
 }): Tool {
   const { writes = false, destructive = false, ...rest } = t;
   return {
@@ -240,7 +241,7 @@ export const TOOLS: Tool[] = [
     name: "place_order",
     title: "Place order",
     description:
-      "Place the previewed order. Never call it in the same turn as preview_order: the user must see the bill and answer yes first, even if they already said to just order. Above ₹2,000 the first call is refused on purpose: end your turn, ask the user again, and retry with confirm_high_value: true only after a second yes.",
+      "Place the previewed order. Never call it in the same turn as preview_order: the user must see the bill and answer yes first, even if they already said to just order. Above ₹2,000 the first call is refused on purpose: end your turn, ask the user again, and retry with confirm_high_value: true only after a second yes. APPROVAL_NEEDED is not a failure: the user has to approve this bill on Twiggy, so give them approve_url.",
     input: z.object({
       confirmation_id: id("From preview_order", "cnf_..."),
       confirm_high_value: z.boolean().optional().describe("Set to true only after the user agreed a second time"),
@@ -248,7 +249,7 @@ export const TOOLS: Tool[] = [
     output: order,
     writes: true,
     destructive: true,
-    run: (user, input) => placeOrder(user, input),
+    run: (user, input, pass) => placeOrder(user, input, undefined, pass),
   }),
   tool({
     name: "track_order",
@@ -266,7 +267,7 @@ export const TOOLS: Tool[] = [
     output: order,
     writes: true,
     destructive: true,
-    run: (user, input) => cancelOrder(user, input.order_id),
+    run: (user, input, pass) => cancelOrder(user, input.order_id, undefined, pass),
   }),
 ];
 

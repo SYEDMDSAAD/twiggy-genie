@@ -14,6 +14,7 @@ const STATUS: Record<string, number> = {
   RESTAURANT_NOT_FOUND: 404,
   ORDER_NOT_FOUND: 404,
   TABLE_NOT_FOUND: 404,
+  PASS_NOT_FOUND: 404,
 };
 
 /** Wraps a route so rule failures become clean JSON and unexpected errors never leak details. */
@@ -41,6 +42,10 @@ export async function body<T extends z.ZodType>(request: Request, schema: T): Pr
   if (!parsed.success) throw new DomainError("INVALID_REQUEST", z.prettifyError(parsed.error));
   return parsed.data;
 }
+
+/** The address people see. Behind Cloud Run the request itself only knows the address inside the container. */
+export const originOf = (request: Request) =>
+  `${request.headers.get("x-forwarded-proto")?.split(",")[0] ?? new URL(request.url).protocol.slice(0, -1)}://${request.headers.get("host")}`;
 
 /** Cloud Run appends the real address last. Earlier entries can be faked by the caller. */
 const clientIp = (request: Request) => request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "local";

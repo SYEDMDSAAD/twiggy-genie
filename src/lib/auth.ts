@@ -2,6 +2,7 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { promisify } from "node:util";
 import { pool, row } from "./db";
 import { CITIES, parseCity } from "./domain/geo";
+import { createPass, loseTrust } from "./domain/pass";
 import { isStricter, parseAllergens, parseDiet } from "./domain/policy";
 import { DomainError, type Diet, type User } from "./domain/types";
 
@@ -19,31 +20,47 @@ export async function verifyPassword(password: string, stored: string): Promise<
 }
 
 // Only the hash is saved. A leaked database would not contain a usable token.
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
-const TOKEN_DAYS = { session: 14, mcp: 60, eval: 60 };
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+const TOKEN_DAYS = { session: 14, mcp: 60, eval: 60, refresh: 60 };
 type TokenKind = keyof typeof TOKEN_DAYS;
 
-export async function issueToken(userId: string, kind: TokenKind): Promise<string> {
+export async function issueToken(
+  userId: string,
+  kind: TokenKind,
+  passId: string | null = null,
+  days = TOKEN_DAYS[kind],
+): Promise<string> {
   const token = `twg_${randomBytes(32).toString("base64url")}`;
   await pool.query(
-    "INSERT INTO tokens (token_hash, user_id, kind, expires_at) VALUES ($1,$2,$3, now() + make_interval(days => $4))",
-    [hashToken(token), userId, kind, TOKEN_DAYS[kind]],
+    "INSERT INTO tokens (token_hash, user_id, kind, pass_id, expires_at) VALUES ($1,$2,$3,$4, now() + make_interval(days => $5))",
+    [hashToken(token), userId, kind, passId, days],
   );
   return token;
 }
 
+/** Connects one assistant: a new pass, and a token that carries it. */
+export const connect = async (user: User, { name, max_order }: { name?: string; max_order: number | null }) =>
+  issueToken(user.id, "mcp", await createPass(user.id, name, max_order));
+
 export const revokeToken = (token: string) => pool.query("DELETE FROM tokens WHERE token_hash = $1", [hashToken(token)]);
 
-async function identify(token: string | undefined | null): Promise<{ user: User; kind: TokenKind } | undefined> {
+export interface Caller {
+  user: User;
+  kind: TokenKind;
+  /** Set for an outside assistant that a person connected. Test tokens and people have none. */
+  pass?: { id: string };
+}
+export async function identify(token: string | undefined | null): Promise<Caller | undefined> {
   if (!token) return undefined;
-  const found = await row<User & { kind: TokenKind }>(
+  const found = await row<User & { kind: TokenKind; pass_id: string | null }>(
     pool,
-    "SELECT u.*, t.kind FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = $1 AND t.expires_at > now()",
+    "SELECT u.*, t.kind, t.pass_id FROM tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = $1 AND t.kind <> 'refresh' AND t.expires_at > now()",
     [hashToken(token)],
   );
   if (!found) return undefined;
-  const { kind, ...user } = found;
-  return { user, kind };
+  const { kind, pass_id, ...user } = found;
+  if (kind === "mcp" && !pass_id) return undefined; // every connected assistant has a pass, so a token without one is a mistake
+  return { user, kind, ...(pass_id && { pass: { id: pass_id } }) };
 }
 export const userForToken = async (token: string | undefined | null) => (await identify(token))?.user;
 
@@ -56,7 +73,7 @@ export function tokenFrom(request: Request): string | undefined {
   return bearer(request) ?? cookie;
 }
 
-export async function requireUser(request: Request): Promise<{ user: User; token: string; kind: TokenKind }> {
+export async function requireUser(request: Request): Promise<Caller & { token: string }> {
   const token = tokenFrom(request);
   const found = await identify(token);
   if (!found) throw new DomainError("UNAUTHORIZED", "Sign in, or send a valid bearer token.");
@@ -64,11 +81,12 @@ export async function requireUser(request: Request): Promise<{ user: User; token
 }
 
 /**
- * For the settings that protect the user: food rules and tokens. An assistant's token is refused here,
- * so an assistant can never switch off an allergy and then order the dish.
+ * For everything that protects the user: food rules, tokens, passes and approvals. An assistant's token is refused here, so an
+ * assistant can never switch off an allergy, raise its own limit or approve its own order. Trying costs it the trust it had.
  */
 export async function requirePerson(request: Request): Promise<User> {
-  const { user, kind } = await requireUser(request);
+  const { user, kind, pass } = await requireUser(request);
+  if (pass) await loseTrust(pool, pass.id, "It tried to do something that only you may do, so it asks every time again.");
   if (kind !== "session")
     throw new DomainError(
       "PERSON_REQUIRED",

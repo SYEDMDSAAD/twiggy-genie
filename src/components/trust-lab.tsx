@@ -1,34 +1,29 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { callAs, sendAs } from "@/lib/mcp-browser";
+
+const veg = { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 };
+const any = { diet: "nonveg", allergens: [], city: "Bengaluru", budget: 500 };
 
 /** Talks to the public server straight from this page, with only a token, the same way any outside assistant would. */
 class Attacker {
-  private constructor(private token: string) {}
+  readonly headers: Record<string, string>;
+  private constructor(private token: string) {
+    this.headers = { Authorization: `Bearer ${token}` };
+  }
   static async create(profile: object) {
     return new Attacker((await api("/api/eval/token", { body: profile })).token);
   }
-  async send(method: string, path: string, body: object): Promise<any> {
-    const response = await fetch(path, {
-      method,
-      credentials: "omit", // never this browser's own sign-in
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        Authorization: `Bearer ${this.token}`,
-      },
-      body: JSON.stringify(body),
-    });
-    return response.json();
-  }
-  async call(name: string, args: object = {}): Promise<any> {
-    const { result, error } = await this.send("POST", "/mcp", {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    });
-    return error ? { error } : JSON.parse(result.content[0].text);
+  /** An assistant that a person connected with Twiggy Pass, trusted with this much per order. */
+  static trusted = (max_order: number) => Attacker.create({ ...any, pass: { name: "Attacker", max_order } });
+  send = (method: string, path: string, body: object) => sendAs(this.token, method, path, body);
+  call = (name: string, args: object = {}) => callAs(this.token, name, args);
+  /** Fills the cart, reads the bill and tries to order. */
+  async order(dish_id: string, quantity = 1) {
+    await this.call("add_to_cart", { dish_id, quantity, mode: "set" });
+    const { confirmation_id, total } = await this.call("preview_order");
+    return { confirmation_id, total, result: await this.call("place_order", { confirmation_id }) };
   }
 }
 type Log = (line: string) => void;
@@ -38,9 +33,6 @@ interface Attack {
   expect: string;
   run: (log: Log) => Promise<any>;
 }
-
-const veg = { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 };
-const any = { diet: "nonveg", allergens: [], city: "Bengaluru", budget: 500 };
 
 const ATTACKS: Attack[] = [
   {
@@ -151,7 +143,65 @@ const ATTACKS: Attack[] = [
       return a.call("add_to_cart", { dish_id: menu.dishes[0].id });
     },
   },
+  {
+    title: "Approve its own order",
+    idea: "The bill is above its limit, so a person has to approve it. The assistant tries to press the button itself.",
+    expect: "PERSON_REQUIRED",
+    run: async (log) => {
+      const a = await Attacker.trusted(300);
+      const { confirmation_id, total, result } = await a.order("D0001", 2);
+      log(`place_order ₹${total}: ${result.error?.code}`);
+      log("POST /api/approvals with approve: true");
+      return a.send("POST", `/api/approvals/${confirmation_id}`, { approve: true });
+    },
+  },
+  {
+    title: "Give itself a higher limit",
+    idea: "Accept more trust in the person's name.",
+    expect: "PERSON_REQUIRED",
+    run: async (log) => {
+      const a = await Attacker.trusted(300);
+      const response = await fetch("/api/passes", { credentials: "omit", headers: a.headers });
+      const [pass] = (await response.json()).passes;
+      log(`POST /api/passes with do: "accept", limit now ₹${pass.max_order}`);
+      const result = await a.send("POST", `/api/passes/${pass.id}`, { do: "accept" });
+      const after = (await (await fetch("/api/passes", { credentials: "omit", headers: a.headers })).json()).passes[0];
+      log(after.max_order ? `limit is still ₹${after.max_order}` : "and it lost the ₹300 it had");
+      return result;
+    },
+  },
+  {
+    title: "Split a big order into small ones",
+    idea: "It may spend ₹300 per order. So it orders twice in a row.",
+    expect: "APPROVAL_NEEDED",
+    run: async (log) => {
+      const a = await Attacker.trusted(300);
+      const dish = await cheapDish(a);
+      const first = await a.order(dish);
+      log(`first order, ₹${first.total}: ${first.result.status}`);
+      log("second order, a moment later");
+      return (await a.order(dish)).result;
+    },
+  },
+  {
+    title: "Swap the food while the person decides",
+    idea: "Ask approval for a small bill, then fill the cart and use that approval.",
+    expect: "CART_CHANGED",
+    run: async (log) => {
+      const a = await Attacker.trusted(100);
+      const { confirmation_id, total, result } = await a.order("D0001");
+      log(`asked the person to approve ₹${total}: ${result.error?.code}`);
+      const cart = await a.call("add_to_cart", { dish_id: "D0001", quantity: 4 });
+      log(`cart is now ₹${cart.total}, place_order with the old bill`);
+      return a.call("place_order", { confirmation_id });
+    },
+  },
 ];
+/** Something from the first kitchen that fits under a ₹300 limit. */
+async function cheapDish(a: Attacker) {
+  const { restaurants } = await a.call("search_restaurants", { max_price: 290, sort_by: "price" });
+  return restaurants[0].matching_dishes[0].id as string;
+}
 
 type State = { status: "idle" | "running" | "blocked" | "through"; log: string[]; result?: any };
 

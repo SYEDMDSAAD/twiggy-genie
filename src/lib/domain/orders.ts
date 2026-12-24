@@ -3,11 +3,13 @@ import { pool, row, rows, tx, type Db } from "../db";
 import { cartView, fillCart, loadCart, lockCart, type Cart } from "./cart";
 import { hasUnexpectedText } from "./catalog";
 import { distanceKm, withinHours } from "./geo";
+import { askReason, earnTrust, loseTrust, type Pass } from "./pass";
 import { HIGH_VALUE_LIMIT, violations } from "./policy";
 import { statusAt, timeline, type OrderStatus } from "./simulator";
 import { DomainError, type User } from "./types";
 
 const CONFIRMATION_MINUTES = 10;
+const APPROVAL_MINUTES = 30; // a person may not have their phone in hand
 const DELIVERY_RADIUS_KM = 40;
 const newId = (prefix: string) => `${prefix}_${randomBytes(9).toString("base64url")}`;
 
@@ -132,6 +134,9 @@ export interface Confirmation {
   expires_at: Date;
   used_at: Date | null;
   high_value_asked_at: Date | null;
+  pass_id: string | null;
+  ask_reason: string | null;
+  refused_at: Date | null;
 }
 
 /** Every order, for one person or for a table, needs a bill that was shown first. This writes that bill down. */
@@ -168,10 +173,16 @@ export async function takeConfirmation(db: Db, user: User, id: string, now: Date
     );
   if (confirmation.used_at) {
     const order = await row<{ id: string }>(db, "SELECT id FROM orders WHERE confirmation_id = $1", [confirmation.id]);
-    throw new DomainError("CONFIRMATION_USED", "That confirmation id was already used. No second order was placed.", {
-      order_id: order?.id,
-    });
+    throw new DomainError(
+      "CONFIRMATION_USED",
+      confirmation.ask_reason
+        ? "The user approved this on Twiggy, so it is already ordered. No second order was placed. Use track_order to follow it."
+        : "That confirmation id was already used. No second order was placed.",
+      { order_id: order?.id },
+    );
   }
+  if (confirmation.refused_at)
+    throw new DomainError("APPROVAL_REFUSED", "The user said no to this order on Twiggy. Ask what they would like instead.");
   if (confirmation.expires_at <= now)
     throw new DomainError("CONFIRMATION_EXPIRED", "That confirmation id has expired. Call preview_order again.");
   return confirmation;
@@ -192,6 +203,51 @@ export const askAgain = (total: number) =>
     { total, limit: HIGH_VALUE_LIMIT },
   );
 
+const approvalNeeded = (reason: string) =>
+  new DomainError(
+    "APPROVAL_NEEDED",
+    `Not ordered yet: the user has to approve this bill on Twiggy. ${reason} Tell them to open approve_url and tap Approve. Twiggy then orders it by itself, so don't call place_order again and don't change the cart. Use track_order when they say they approved it.`,
+    { reason, minutes_left: APPROVAL_MINUTES },
+  );
+
+/** The bill an assistant is asking the person to approve, if there is one. One cart means one such bill at a time. */
+export async function waitingApproval(user: User, now = new Date()) {
+  const waiting = await row<Confirmation & { assistant: string }>(
+    pool,
+    `SELECT c.*, p.name AS assistant FROM confirmations c JOIN passes p ON p.id = c.pass_id AND p.stopped_at IS NULL
+     WHERE c.user_id = $1 AND c.ask_reason IS NOT NULL AND c.used_at IS NULL AND c.refused_at IS NULL AND c.expires_at > $2
+     ORDER BY c.created_at DESC LIMIT 1`,
+    [user.id, now],
+  );
+  if (!waiting) return null;
+  const cart = await loadCart(pool, user);
+  return {
+    confirmation_id: waiting.id,
+    pass_id: waiting.pass_id!,
+    assistant: waiting.assistant,
+    reason: waiting.ask_reason!,
+    // The cart was changed after the assistant asked. That approval can't be given any more, so nobody should see a button for it.
+    changed: cartHash(cart, user) !== waiting.cart_hash,
+    deliver_to: user.address,
+    safety_receipt: waiting.receipt,
+    ...cartView(cart, user),
+  };
+}
+
+/** "Not this one": the bill is dead, and the assistant goes back to asking every time. */
+export async function refuseApproval(user: User, confirmationId: string) {
+  await tx(async (db) => {
+    const refused = await row<{ pass_id: string }>(
+      db,
+      `UPDATE confirmations SET refused_at = now() WHERE id = $1 AND user_id = $2 AND ask_reason IS NOT NULL AND used_at IS NULL
+         AND refused_at IS NULL RETURNING pass_id`,
+      [confirmationId, user.id],
+    );
+    if (!refused) throw new DomainError("INVALID_CONFIRMATION", "That order isn't waiting for you any more.");
+    if (refused.pass_id) await loseTrust(db, refused.pass_id, "You turned down an order, so it asks every time again.");
+  });
+}
+
 /** Uses up the confirmation and writes the order. */
 export async function saveOrder(
   db: Db,
@@ -199,13 +255,13 @@ export async function saveOrder(
   confirmation: Confirmation,
   food: Pick<Cart, "restaurant" | "lines" | "total" | "eta_minutes">,
   now: Date,
-  tableId: string | null = null,
+  from: { table?: string; pass?: string | null } = {},
 ): Promise<string> {
   const orderId = newId("ord");
   await db.query("UPDATE confirmations SET used_at = now() WHERE id = $1", [confirmation.id]);
   await db.query(
-    `INSERT INTO orders (id, user_id, restaurant_id, confirmation_id, total, eta_minutes, address, receipt, placed_at, table_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    `INSERT INTO orders (id, user_id, restaurant_id, confirmation_id, total, eta_minutes, address, receipt, placed_at, table_id, pass_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
     [
       orderId,
       user.id,
@@ -216,7 +272,8 @@ export async function saveOrder(
       user.address,
       JSON.stringify(confirmation.receipt),
       now,
-      tableId,
+      from.table ?? null,
+      from.pass ?? null,
     ],
   );
   for (const { dish, quantity } of food.lines)
@@ -224,9 +281,18 @@ export async function saveOrder(
   return orderId;
 }
 
-export async function placeOrder(user: User, input: { confirmation_id: string; confirm_high_value?: boolean }, now = new Date()) {
+/**
+ * Places a previewed order. With a `pass`, an assistant is asking, and its pass decides whether the person has to look first.
+ * Without one it is the person, or Genie after their yes. If the bill was waiting for the person, this is their approval.
+ */
+export async function placeOrder(
+  user: User,
+  input: { confirmation_id: string; confirm_high_value?: boolean },
+  now = new Date(),
+  pass?: Pick<Pass, "id">,
+) {
   const result = await tx(async (db) => {
-    // Lock the cart first, then the confirmation. Every path uses this order, so requests can't deadlock.
+    // Lock the cart first, then the confirmation, then the pass. Every path uses this order, so requests can't deadlock.
     await lockCart(db, user.id);
     const confirmation = await takeConfirmation(db, user, input.confirmation_id, now);
     const cart = await loadCart(db, user);
@@ -236,13 +302,25 @@ export async function placeOrder(user: User, input: { confirmation_id: string; c
         "CART_CHANGED",
         "The cart or profile changed after the preview. Call preview_order again and show the user the new total.",
       );
-    // Returned, not thrown: the "we asked" mark has to be saved.
-    if (await mustAskAgain(db, confirmation, cart.total, input.confirm_high_value)) return { askAgain: cart.total };
-    const orderId = await saveOrder(db, user, confirmation, cart, now);
+    // Both of these return instead of throwing, because "we asked" has to be saved.
+    if (await mustAskAgain(db, confirmation, cart.total, input.confirm_high_value)) return { stop: askAgain(cart.total) };
+    // Once a bill waits for the person, only the person can order it, even if the pass would allow it later.
+    const reason = pass && ((await askReason(db, pass.id, user, cart.total, now)) ?? confirmation.ask_reason);
+    if (reason) {
+      await db.query("UPDATE confirmations SET pass_id = $2, ask_reason = $3, expires_at = $4 WHERE id = $1", [
+        confirmation.id,
+        pass.id,
+        reason,
+        new Date(now.getTime() + APPROVAL_MINUTES * 60_000),
+      ]);
+      return { stop: approvalNeeded(reason) };
+    }
+    const orderId = await saveOrder(db, user, confirmation, cart, now, { pass: pass?.id ?? confirmation.pass_id });
+    if (!pass && confirmation.pass_id) await earnTrust(db, confirmation.pass_id);
     await db.query("DELETE FROM cart_items WHERE user_id = $1", [user.id]);
     return { orderId };
   });
-  if (result.orderId === undefined) throw askAgain(result.askAgain);
+  if (result.orderId === undefined) throw result.stop;
   return trackOrder(user, result.orderId, now);
 }
 
@@ -257,6 +335,7 @@ interface OrderRow {
   placed_at: Date;
   cancelled_at: Date | null;
   table_id: string | null;
+  pass_id: string | null;
 }
 const ORDER_SQL = "SELECT o.*, r.name AS restaurant_name FROM orders o JOIN restaurants r ON r.id = o.restaurant_id";
 
@@ -308,10 +387,15 @@ export async function orderAgain(user: User, orderId: string) {
 
 const canCancel = (status: OrderStatus) => status === "PLACED" || status === "ACCEPTED";
 
-export async function cancelOrder(user: User, orderId: string, now = new Date()) {
+export async function cancelOrder(user: User, orderId: string, now = new Date(), pass?: Pick<Pass, "id">) {
   await tx(async (db) => {
     const order = await row<OrderRow>(db, `${ORDER_SQL} WHERE o.id = $1 AND o.user_id = $2 FOR UPDATE OF o`, [orderId, user.id]);
     if (!order) throw new DomainError("ORDER_NOT_FOUND", "You have no order with that id.");
+    if (pass && order.pass_id !== pass.id)
+      throw new DomainError(
+        "NOT_YOUR_ORDER",
+        "This assistant didn't place that order, so only the user can cancel it on Twiggy.",
+      );
     const status = statusAt(order, now);
     if (!canCancel(status))
       throw new DomainError(

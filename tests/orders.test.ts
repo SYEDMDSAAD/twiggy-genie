@@ -5,7 +5,7 @@ import { GET as search } from "@/app/api/restaurants/route";
 import { POST as makeToken } from "@/app/api/tokens/route";
 import { PUT as saveProfile } from "@/app/api/me/route";
 import { examplesFor, ideasFor } from "@/lib/agent/moment";
-import { createUser, issueToken, userForToken } from "@/lib/auth";
+import { connect, createUser, issueToken, userForToken } from "@/lib/auth";
 import { pool, rows } from "@/lib/db";
 import { addToCart, viewCart } from "@/lib/domain/cart";
 import { dishesOnSale, getCatalog, getMenu, searchRestaurants, type Catalog } from "@/lib/domain/catalog";
@@ -190,7 +190,7 @@ describe("food rules belong to the person", () => {
   it("an assistant's token can't switch off an allergy or make more tokens", async () => {
     const user = await newUser("veg", ["peanut"]);
     for (const kind of ["mcp", "eval"] as const) {
-      const token = await issueToken(user.id, kind);
+      const token = kind === "mcp" ? await connect(user, { max_order: null }) : await issueToken(user.id, kind);
       expect((await saveProfile(send(token, { diet: "nonveg", allergens: [], city: "Pune" }))).status).toBe(403);
       expect((await makeToken(send(token))).status).toBe(403);
       expect(await userForToken(token)).toMatchObject({ diet: "veg", allergens: ["peanut"], city: "Bengaluru" });

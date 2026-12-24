@@ -133,3 +133,45 @@ CREATE TABLE IF NOT EXISTS table_items (
   FOREIGN KEY (table_id, user_id) REFERENCES table_members ON DELETE CASCADE
 );
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS table_id text REFERENCES tables ON DELETE SET NULL;
+
+-- Twiggy Pass: how far one assistant is trusted. It starts at "ask every time", and only the person can raise it.
+CREATE TABLE IF NOT EXISTS passes (
+  id text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  name text NOT NULL,
+  max_order integer CHECK (max_order BETWEEN 1 AND 500), -- null: ask every time
+  streak integer NOT NULL DEFAULT 0,               -- approvals in a row since the trust last changed
+  note text,                                       -- why trust was taken back, for the person
+  stopped_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS passes_user ON passes (user_id);
+ALTER TABLE tokens ADD COLUMN IF NOT EXISTS pass_id text REFERENCES passes ON DELETE CASCADE;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS pass_id text REFERENCES passes ON DELETE SET NULL;
+ALTER TABLE tool_calls ADD COLUMN IF NOT EXISTS pass_id text REFERENCES passes ON DELETE SET NULL;
+ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS pass_id text REFERENCES passes ON DELETE SET NULL; -- the assistant that asked
+ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS ask_reason text;    -- set while the bill waits for the person
+ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS refused_at timestamptz;
+-- Tokens made before passes existed keep working, and now ask every time.
+INSERT INTO passes (id, user_id, name) SELECT 'pas_' || left(token_hash, 12), user_id, 'My assistant' FROM tokens
+  WHERE kind = 'mcp' AND pass_id IS NULL ON CONFLICT DO NOTHING;
+UPDATE tokens SET pass_id = 'pas_' || left(token_hash, 12) WHERE kind = 'mcp' AND pass_id IS NULL;
+
+-- One-link sign-in (OAuth 2.1) for assistants. Codes live for a minute and work once; only hashes are stored.
+CREATE TABLE IF NOT EXISTS oauth_clients (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  redirect_uris text[] NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS oauth_codes (
+  code_hash text PRIMARY KEY,
+  client_id text NOT NULL REFERENCES oauth_clients ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  redirect_uri text NOT NULL,
+  challenge text NOT NULL,
+  max_order integer,
+  expires_at timestamptz NOT NULL
+);
+ALTER TABLE tokens DROP CONSTRAINT IF EXISTS tokens_kind_check;
+ALTER TABLE tokens ADD CONSTRAINT tokens_kind_check CHECK (kind IN ('session','mcp','eval','refresh'));

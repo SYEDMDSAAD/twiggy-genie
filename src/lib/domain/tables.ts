@@ -314,7 +314,7 @@ export async function placeTable(
       throw new DomainError("CART_CHANGED", "Someone changed their food after you saw the bill. Check the new bill first.");
     const order = asOneOrder(table);
     if (await mustAskAgain(db, confirmation, order.total, input.confirm_high_value)) return order.total;
-    const orderId = await saveOrder(db, user, confirmation, order, now, id);
+    const orderId = await saveOrder(db, user, confirmation, order, now, { table: id });
     await db.query("UPDATE tables SET order_id = $2 WHERE id = $1", [id, orderId]);
   });
   if (askedFor) throw askAgain(askedFor);
