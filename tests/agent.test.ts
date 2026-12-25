@@ -469,6 +469,15 @@ describe("refused cuisines", () => {
     [["no Chinese", "ok, Chinese is fine"], []],
     [["get me some biryani"], []],
     [["don't you have Chinese?"], []],
+    [["not too spicy chinese food please"], []], // the heat is what they turn down
+    [["no onion no garlic north indian"], []],
+    [["no nuts dessert under 150"], []],
+    [["no prawns or seafood"], ["Seafood"]],
+    [["no i want chinese"], []], // voice typing has no commas
+    [["i don't want south indian give me chinese"], ["South Indian"]],
+    [["not chinese but north indian"], ["Chinese"]],
+    [["i don't want chinese or north indian"], ["North Indian", "Chinese"]],
+    [["i don't want to get chinese again"], ["Chinese"]],
   ])("%j", (messages, expected) => expect(refusedCuisines(messages)).toEqual(expected));
 });
 

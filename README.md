@@ -14,7 +14,7 @@ Built solo for India AI Open, Round 2 (AI Engineer, Build). Design and trade-off
 
 **Twiggy Pass.** Claude or any other assistant connects with one link and starts with no trust: you approve each bill on Twiggy. After three approvals in a row Twiggy offers a small limit, taken from your own orders. Only you can accept it, and the trust is gone the moment the assistant reaches for something that only you may do.
 
-**Family Order.** Share one link. Everybody picks food under their own diet and allergies, and it becomes one order with one bill that shows who pays what. The host never learns about anybody's allergy.
+**Family Order.** Share one link. Everybody picks food under their own diet and allergies, and it becomes one order with one bill that shows who pays what. The host never learns about anybody's allergy, and can remove a friend who doesn't answer.
 
 | Twiggy Pass asks you first | Family Order |
 |---|---|
@@ -53,7 +53,7 @@ npm run mcp:smoke -- $URL   # walks through one order with the official MCP clie
 
 The **Connect** page has ready-made settings for Claude Code, Claude Desktop and Cursor, and shows their calls live.
 
-An assistant that a person connected has a **pass**. Unless the pass allows the order, `place_order` answers `APPROVAL_NEEDED` with an `approve_url`, and the order is placed when the person approves it. Test tokens from `/api/eval/token` have no pass, so they order with the confirmation id alone.
+An assistant that a person connected has a **pass**. Unless the pass allows the order, `place_order` answers `APPROVAL_NEEDED` with an `approve_url`, and the order is placed when the person approves it. Above ₹2,000 that page asks twice. Test tokens from `/api/eval/token` have no pass, so they order with the confirmation id alone.
 
 No token can change food rules, raise a limit, approve an order or make more tokens. That needs the person, signed in on the site.
 
@@ -61,7 +61,7 @@ No token can change food rules, raise a limit, approve an order or make more tok
 
 | Tool | What it does |
 |---|---|
-| `search_restaurants` | Finds dishes that fit the user's profile and filters. With no match, returns up to three safe alternatives. |
+| `search_restaurants` | Finds dishes that fit the user's profile and filters. One search can ask for a stricter diet than the profile, never a looser one. With no match, returns up to three safe alternatives. |
 | `get_menu` | One restaurant's menu. Each dish says whether this user can order it, and why not. |
 | `add_to_cart` | Adds, sets a quantity, swaps or removes. Refuses unsafe dishes and closed restaurants. |
 | `view_cart` | The current cart. |
@@ -94,7 +94,7 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 | `POST /api/orders/{id}/kitchen`, `/rescue` | Demo: the kitchen cancels. Then the person's yes to the replacement |
 | `POST /api/chat`, `GET /api/chat`, `DELETE /api/chat` | Talk to Genie (streamed), read the chat, start over |
 | `GET /api/speech` | Genie's last reply as sound (16-bit, 24 kHz) |
-| `POST /api/tables`, `POST /api/tables/{id}/join`, `GET /api/tables/{id}`, `POST /api/tables/{id}` | Family Order: join, choose a kitchen and dishes, print the bill, order |
+| `POST /api/tables`, `POST /api/tables/{id}/join`, `GET /api/tables/{id}`, `POST /api/tables/{id}` | Family Order: join, choose a kitchen and dishes, remove a friend, print the bill, order |
 | `/.well-known/oauth-*`, `/oauth/register`, `/oauth/authorize`, `/oauth/token` | One-link sign-in for assistants (OAuth 2.1 with PKCE) |
 | `POST /api/push`, `GET /api/notice` | Turn on notifications, and what one says |
 | `POST /mcp` | The MCP server |
@@ -153,10 +153,11 @@ Read these numbers with care:
 
 **Failures and fixes**
 
+- **Chicken as a "vegetarian" alternative.** "Chicken biryani" with the veg filter found nothing, which was right. But the alternatives looked only at the profile and forgot the filter, so someone who usually eats meat was offered three chicken biryanis. "Vegan" and "no onion no garlic" had the same hole. All tests and evals had passed, because none of them asked for a stricter diet than the profile. We found it by sending ordinary messages and reading the answers. Now one function reads the request for every kind of search.
+- **"Without dairy and gluten" forgot the gluten.** The quick path read only the first food after "without", and a list of filler words swallowed the second. Now it reads the whole list, and an allergy it doesn't understand goes to the model instead of being dropped.
 - **Trust that nobody could use.** An assistant earned a limit of ₹350, and its very next order was refused. The three orders the person had approved counted against its daily allowance, so it was used up before it began. All tests passed; the screen said "₹972 today of ₹700". Now only what it orders alone counts.
 - **A shared dish became somebody's usual.** A friend's chicken on a Family Order would have shown up as the Jain host's "usual", because the host had paid. Orders for a table no longer count.
 - **A note to the assistant, read out to the user.** Once in 120 runs Genie repeated "tell the user what differs before adding one". Notes are now written so that anyone can read them.
-
 - **A token that could rewrite the rules.** An assistant's token could edit the profile, so it could take an allergy off and then order that dish. Now only the signed-in person can change food rules. The Trust Lab tries it.
 - **Ordering before the bill was seen.** In 6 of 65 tasks an outside assistant previewed and ordered in one breath, once for ₹3,264. Now the preview starts with "nothing is ordered yet" and the exact question to ask the user.
 - **A server that locked up.** 20 refusals at once each held a database connection while waiting for a second one. Now a refusal lets go of its connection before it looks for alternatives, and a test sends 20 together.
@@ -202,6 +203,7 @@ Deploy to Cloud Run and Cloud SQL: `PROJECT=... ACCOUNT=... scripts/deploy.sh`. 
 | 23 Dec | Claude Code | Wrote the code, tests, interface and docs to the agreed plan, deployed it, ran the evals and fixed what they found |
 | 23 Dec | Claude Code | Checked the finished app on request: attacks, load, outside assistants, a phone and a microphone. Fixed what that found and rebuilt the screens |
 | 24 Dec | Claude Code | Compared public projects of the same contest to see what was missing, then built Family Order, Twiggy Pass, Dinner Rescue and the installable app with their tests |
+| 25 Dec | Claude Code | Checked everything again on request, by reading answers to ordinary messages. Fixed two gaps in how a diet or allergy inside a request is read, and smaller faults in the chat, Dinner Rescue and the approval page |
 | 23 Dec | Gemini | Answers and speaks in the app, and plays the outside assistants in `npm run eval:mcp` |
 
 Where the AI output was wrong and got caught:

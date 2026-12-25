@@ -56,7 +56,7 @@ Why code and not the prompt? A prompt is a request. A model can skip it, forget 
 
 A yes to an old or changed bill is never an order. Genie answers it with a new bill straight away, and an open page prints its bill again before the ten minutes are over, so people rarely notice.
 
-Above ₹2,000 the first `place_order` is always refused and that refusal is recorded. Only a later call can succeed, so a client can't claim the second yes in advance.
+Above ₹2,000 the first `place_order` is always refused and that refusal is recorded. Only a later call can succeed, so a client can't claim the second yes in advance. When an assistant with a pass wants such an order, our approval page asks the person twice.
 
 **Limit:** for an outside assistant with a bare test token, the server can't know that a person really read the preview. (Assistants that people connect have a pass, see below.) It can only force the two steps and say clearly what comes next: the preview starts with "nothing is ordered yet" and a ready question for the user. In Genie we control the chat, so `gate.ts` adds the missing part: the preview must be from an earlier turn, and the user's own message must be a plain yes in English, Hindi or Hinglish. The yes must also be for the bill, not for "Shall I add rice?". Two of three signs have to agree: Genie just asked for the order, the message itself says "order it", and nothing else is on offer. The confirmation id comes from our record, not from the model.
 
@@ -65,6 +65,7 @@ Above ₹2,000 the first `place_order` is always refused and that refusal is rec
 | Risk | Where it is stopped |
 |---|---|
 | Allergen or diet | `violations()` runs at add, preview and place, so a later profile change is caught |
+| A diet or allergy that only the request names | One function, `readSearch()`, reads "vegan", "without dairy and gluten" or "no onion" for every kind of search, matches and alternatives alike. It can only add to the profile |
 | Closed restaurant | Checked in the database at all three steps |
 | Assistant changes the rules first | Assistant tokens can't edit the profile or make tokens. In the chat, code reads a stated allergy and saves it, and can only make rules stricter |
 | Large order | The two-step rule above |
@@ -113,7 +114,7 @@ Small models also forget, so code settles these before or after the model speaks
 | `cards.ts` | Each dish the reply names gets its own card, with the size, price and kitchen the words give it |
 | `prices.ts` | A price behind a dish must be one a tool returned for it, or the sum of the dishes named together. If not, code puts the right one there, on screen and in the model's memory |
 | `stated.ts` | "I'm allergic to peanuts" and "I'm Jain" become profile rules. "No peanuts today" only filters this chat |
-| `turn.ts` | A changed cart always ends with a fresh bill, a question that asks for a yes always says what it is for (dishes, price and time), and if one kitchen's dishes had to make room for another's, the reply says so |
+| `turn.ts` | A changed cart always ends with a fresh bill and a question. A question that asks for a yes always says what it is for (dishes, price and time), and if one kitchen's dishes had to make room for another's, the reply says so |
 
 These rules read English, Hindi in Latin letters and a little Devanagari. A phrasing they miss goes to the model as before, so a gap costs convenience, not safety.
 
@@ -145,11 +146,11 @@ Why no form with hours, cuisines and daily limits? Few people would fill it in, 
 
 ## Family Order
 
-Each friend stays a separate user with their own rules. A table holds everyone's dishes, and each dish is checked against the person who eats it, when it is chosen, when the bill is printed and when it is ordered. So one shared bill needs no exception to "never break the diet". The bill's fingerprint covers all friends and their rules: if anyone changes anything, the host has to see a new bill. The receipt says that a dish doesn't fit someone, never why.
+Each friend stays a separate user with their own rules. A table holds everyone's dishes, and each dish is checked against the person who eats it, when it is chosen, when the bill is printed and when it is ordered. So one shared bill needs no exception to "never break the diet". The bill's fingerprint covers all friends and their rules: if anyone changes anything, the host has to see a new bill. The receipt says that a dish doesn't fit someone, never why. The host can remove a friend who left without choosing, so nobody holds up the order.
 
 ## Dinner Rescue
 
-`findRescue()` looks for one other open kitchen where every lost line has a replacement that is safe for its eater and not dearer per plate. The same dish wins, then the same cuisine, a similar spice level and a short wait. If no kitchen can replace everything, it says so instead of offering half a meal.
+`findRescue()` looks for one other open kitchen where every lost line has a replacement that is safe for its eater and not dearer per plate. The same dish wins, then the same part of a meal (a curry for a curry), the same cuisine, a similar spice level and a short wait. Lines that a kitchen can replace exactly choose first, so two lost dishes don't end up as the same one. If no kitchen can replace everything, it says so instead of offering half a meal.
 
 The offer has a key that names the kitchen, dishes, quantities and price. The yes sends that key back, and the server works the offer out again and compares. Then it is an ordinary order with its own preview, checks and confirmation id. An assistant sees the offer in `track_order` and needs the normal steps.
 

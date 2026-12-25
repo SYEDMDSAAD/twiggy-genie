@@ -83,7 +83,9 @@ const ONION = /^(?:onions?|garlic|pyaa?z|lehsun|lahsun)$/;
 const MEAT = /\bnon[ -]?veg|chicken|mutton|fish|prawn|crab|\beggs?\b/;
 const NOT_SPICY = /\b(?:not|no|non|nothing|less|kam)[ -](?:too |very |so )?(?:spicy|teekha)\b/g;
 
-const KNOWN_FOOD = [...ALLERGEN_FOR.keys(), "onion", "garlic", "pyaz", "lehsun"].filter((w) => /^[a-z]+$/.test(w)).join("|");
+export const KNOWN_FOOD = [...ALLERGEN_FOR.keys(), "onion", "garlic", "pyaz", "lehsun"]
+  .filter((w) => /^[a-z]+$/.test(w))
+  .join("|");
 const AND = "(?: ?[,&/]+ ?(?:and |or )?| (?:and|or|aur|ya) )(?:no |without |any )?";
 const AFTER_A_LIST = "and|or|aur|ya|under|below|within|in|for|please|pls|with|from|at|but|to|i|today|tonight|now";
 /** The next food of a list. It has to end there: in "no peanuts, egg curry" the egg is part of a dish they want. */
