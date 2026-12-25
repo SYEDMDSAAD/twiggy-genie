@@ -121,6 +121,15 @@ describe("what a request rules out", () => {
     ["veg and chicken biryani", { avoid: [] }], // for two people
     ["i am not vegetarian", { avoid: [] }],
     ["gluten-free noodles", { avoid: ["gluten"] }],
+    ["lunch without dairy, gluten", { avoid: ["dairy", "gluten"] }],
+    ["something without dairy and gluten under 300", { avoid: ["dairy", "gluten"] }],
+    ["no peanuts, soy or tree nuts please", { avoid: ["peanuts", "soy", "tree nuts"] }],
+    ["no dairy and no gluten", { avoid: ["dairy", "gluten"] }],
+    ["no onion, garlic or dairy", { diet: "jain", avoid: ["dairy"] }],
+    ["no peanuts, egg curry", { avoid: ["peanuts"] }], // the egg curry is what they want
+    ["no dairy and paneer for my friend", { avoid: ["dairy", "paneer"] }],
+    ["veg biryani without egg", { diet: "veg", avoid: ["egg"] }],
+    ["i don't want veg food", { avoid: [] }],
     ["eggless cake", { avoid: ["egg"] }],
     ["no more than 300", { avoid: [] }],
   ])("%s", (text, { diet, avoid }: { diet?: string; avoid: string[] }) => {
@@ -128,7 +137,7 @@ describe("what a request rules out", () => {
     expect(ruledOut(text).diet).toBe(diet);
   });
   it("reads 'not spicy' as mild", () => {
-    for (const text of ["not spicy", "not too spicy noodles", "less spicy", "kam teekha"])
+    for (const text of ["not spicy", "nothing too spicy", "less spicy", "kam teekha"])
       expect(ruledOut(text).rest).toContain("mild");
   });
 });

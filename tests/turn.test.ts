@@ -115,6 +115,13 @@ describe("ordering", () => {
     expect(reply.options!.items.length).toBeGreaterThan(0);
     expect(JSON.stringify(seen)).toContain("Masala Dosa"); // the model sees what was found
   });
+  it("keeps a promise to add a dish, and asks, so that a plain yes orders it", async () => {
+    const user = await person();
+    const reply = await user.say("a dosa under 400", "Sweet Corner 85 has Masala Dosa for ₹272, and I'll add it for you.");
+    expect(reply.steps).toEqual(["search_restaurants", "add_to_cart", "preview_order"]);
+    expect(reply.text).toMatch(/Shall I place the order\?$/);
+    expect((await user.say("yes", "never said")).text).toMatch(/^Done!/);
+  });
   it("shows no card for the dish it has just taken out", async () => {
     const user = await person();
     const [{ dish_id }] = (await user.say("masala dosa please")).preview!.items;

@@ -302,17 +302,20 @@ export const asksToOrder = (reply: string) =>
 
 const CLAIMS_ADDED =
   /\b(?:i'?ve|i have|have been|has been|i) (?:[^.!?]{1,60} and )?(?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
+const PROMISES_TO_ADD = /\bi(?:'ll| will|'m going to| am going to) (?:just |now )?add (?:it|that|this|one|them)\b/i;
+const LEFT_OPEN = /\?|\b(?:let me know|tell me|if|once|which)\b/i;
 /**
- * The reply says a dish was added, but no tool added anything ("claimsAdded"). Returns the one dish it can mean, if that dish is from
- * the kitchen already in the cart, so the claim can be made true. "unclear" means the user has to be told otherwise.
+ * The reply says a dish was added, but no tool added anything ("claimsAdded"). Returns the one dish it can mean, unless the cart is
+ * from another kitchen, so the claim can be made true. "unclear" means the user has to be told otherwise.
  */
-export const claimsAdded = (reply: string) => CLAIMS_ADDED.test(reply);
+export const claimsAdded = (reply: string) => CLAIMS_ADDED.test(reply) || (PROMISES_TO_ADD.test(reply) && !LEFT_OPEN.test(reply));
 export function unkeptClaim(
   reply: string,
   addedThisTurn: boolean,
   named: { dish_id: string; restaurant_id: string }[],
   cartRestaurant: string | undefined,
 ): { dish_id: string } | "unclear" | undefined {
-  if (addedThisTurn || !CLAIMS_ADDED.test(reply)) return undefined;
-  return named.length === 1 && cartRestaurant === named[0].restaurant_id ? { dish_id: named[0].dish_id } : "unclear";
+  if (addedThisTurn || !claimsAdded(reply)) return undefined;
+  const fits = named.length === 1 && (cartRestaurant ?? named[0].restaurant_id) === named[0].restaurant_id;
+  return fits ? { dish_id: named[0].dish_id } : "unclear";
 }

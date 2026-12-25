@@ -169,12 +169,12 @@ export function Connect({ signedIn }: { signedIn: boolean }) {
             <ul className="grid gap-2">
               {calls.map((c) => (
                 <li key={c.id}>
-                  <p className="bill-row">
-                    <span>
+                  <p className="bill-row flex-wrap gap-y-0">
+                    <span className="whitespace-nowrap">
                       <span className={c.ok ? "text-leaf" : "text-chilli"}>{c.ok ? "✓" : "✕"}</span>{" "}
                       <span className="font-semibold">{c.tool}</span>
                     </span>
-                    <span>
+                    <span className="ml-auto">
                       {c.source === "genie" ? "Genie" : (c.assistant ?? "Outside")}, {c.latency_ms} ms
                     </span>
                   </p>

@@ -223,6 +223,8 @@ describe("backup parser", () => {
       max_price: 350,
     });
     expect(clear("veg biryani")).toEqual({ query: "biryani", diet: "veg" });
+    expect(clear("lunch without dairy, gluten")).toEqual({ exclude_allergens: ["dairy", "gluten"] });
+    expect(clear("biryani, soy")).toBeUndefined(); // it isn't clear what they mean, so the soy can't just be left out
     expect(clear("biryani without onion")).toEqual({ query: "biryani", diet: "jain" });
     expect(clear("Kuch halka sa lunch, jaldi")).toEqual({ query: "healthy", sort_by: "eta" });
     expect(clear("I'm craving pizza")).toEqual({ query: "pizza" }); // often asked for, so worth a look even if nobody sells it
@@ -707,6 +709,15 @@ describe("steps that need no model", () => {
     expect(unkeptClaim("Should I add Jeera Rice?", false, [rice], "R1")).toBeUndefined();
     expect(unkeptClaim("I've added Jeera Rice", false, [rice], "R2")).toBe("unclear");
     expect(unkeptClaim("I've added Jeera Rice", false, [], "R1")).toBe("unclear"); // never silently wrong
+    expect(unkeptClaim("They have Jeera Rice for ₹409, and I'll add it for you.", false, [rice], undefined)).toEqual({
+      dish_id: "D5",
+    });
+    for (const open of [
+      "Tell me and I'll add it.",
+      "Jeera Rice is ₹409. Shall I? Then I'll add it.",
+      "If you like it, I'll add it.",
+    ])
+      expect(unkeptClaim(open, false, [rice], undefined), open).toBeUndefined();
   });
   it("remembers a price limit for a few messages", () => {
     expect(statedLimit(["a dessert under ₹150", "the first one"])).toBe(150);

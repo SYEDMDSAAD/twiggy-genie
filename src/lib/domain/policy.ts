@@ -81,13 +81,25 @@ const isTracked = (name: string) => (ALLERGENS as readonly string[]).includes(na
 
 const ONION = /^(?:onions?|garlic|pyaa?z|lehsun|lahsun)$/;
 const MEAT = /\bnon[ -]?veg|chicken|mutton|fish|prawn|crab|\beggs?\b/;
-const NOT_SPICY = /\b(?:not|no|non|less|kam)[ -](?:too |very |so )?(?:spicy|teekha)\b/g;
-const LEFT_OUT =
-  /\b(?:allergic to|allergy to|without|free of|no|bina) (?!more\b|less\b)((?:tree )?[a-z]+)|\b([a-z]+)[ -]free\b|\beggless\b/g;
+const NOT_SPICY = /\b(?:not|no|non|nothing|less|kam)[ -](?:too |very |so )?(?:spicy|teekha)\b/g;
+
+const KNOWN_FOOD = [...ALLERGEN_FOR.keys(), "onion", "garlic", "pyaz", "lehsun"].filter((w) => /^[a-z]+$/.test(w)).join("|");
+const AND = "(?: ?[,&/]+ ?(?:and |or )?| (?:and|or|aur|ya) )(?:no |without |any )?";
+const AFTER_A_LIST = "and|or|aur|ya|under|below|within|in|for|please|pls|with|from|at|but|to|i|today|tonight|now";
+/** The next food of a list. It has to end there: in "no peanuts, egg curry" the egg is part of a dish they want. */
+const NEXT_FOOD = String.raw`${AND}(?:tree )?(?:${KNOWN_FOOD})s?(?= ?(?:$|[^a-z ]|(?:${AFTER_A_LIST})\b))`;
+const LEFT_OUT = new RegExp(
+  [
+    String.raw`\b(?:allergic to|allergy to|without|free of|no|bina) (?:any )?(?!more\b|less\b)((?:tree )?[a-z]+(?:${NEXT_FOOD})*)`, // "no soy or egg"
+    String.raw`\b([a-z]+)[ -]free\b`, // "gluten-free"
+    String.raw`\beggless\b`,
+  ].join("|"),
+  "g",
+);
 
 /** A diet named in a request, such as "veg biryani" or "vegan". */
 function dietIn(text: string): Exclude<Diet, "nonveg"> | "vegan" | undefined {
-  if (/\bno[nt][ -](?:a |an )?(?:pure )?(?:veg|jain)/.test(text)) return undefined;
+  if (/\b(?:no[nt]|don'?t (?:want|like|eat))[ -](?:a |an |any )?(?:pure )?(?:veg|jain)/.test(text)) return undefined;
   const [named] = text.match(/\b(?:jain|vegan)\b/) ?? [];
   if (named) return named as "jain" | "vegan";
   if (/\begg[ei]tarian\b/.test(text)) return "eggetarian";
@@ -99,14 +111,16 @@ function dietIn(text: string): Exclude<Diet, "nonveg"> | "vegan" | undefined {
  * Jain food has no onion or garlic, so that is how someone gets a meal without them.
  */
 export function ruledOut(request: string) {
-  const text = request.toLowerCase();
   const avoid: string[] = [];
-  const rest = text.replace(NOT_SPICY, " mild ").replace(LEFT_OUT, (_, food, free) => {
-    avoid.push(food ?? free ?? "egg");
-    return " ";
-  });
-  const noOnion = avoid.some((food) => ONION.test(food)) && !MEAT.test(text);
-  const diet = noOnion ? "jain" : dietIn(text);
+  const rest = request
+    .toLowerCase()
+    .replace(NOT_SPICY, " mild ")
+    .replace(LEFT_OUT, (_, foods?: string, free?: string) => {
+      avoid.push(...(foods?.split(new RegExp(AND)) ?? [free ?? "egg"]));
+      return " ";
+    });
+  const noOnion = avoid.some((food) => ONION.test(food)) && !MEAT.test(rest);
+  const diet = noOnion ? "jain" : dietIn(rest);
   return { rest, diet, noOnion, avoid: diet === "jain" ? avoid.filter((food) => !ONION.test(food)) : avoid };
 }
 

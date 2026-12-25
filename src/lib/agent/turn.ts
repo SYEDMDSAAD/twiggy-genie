@@ -40,6 +40,7 @@ import {
   nowTheSecond,
   offerSecond,
   orderPlaced,
+  shallIOrder,
   youAreWelcome,
 } from "./phrases";
 import { pricesIn, truePrices } from "./prices";
@@ -441,7 +442,8 @@ class Turn {
     // "Shall I place the order?" only works if there is a bill on screen to say yes to.
     if (asksToOrder(text) && !shown.preview) this.needsBill = true;
     await this.printBill({ remember: false });
-    // And a yes has to be a yes to something.
+    // Every bill comes with a question, so that a plain "yes" can answer it. And the question names the price.
+    if (shown.preview && !shown.text.includes("?")) this.say(shallIOrder(this.context.language));
     const price = shown.preview && asksToOrder(shown.text) && missingPrice(shown.text, shown.preview, this.context.language);
     if (price) this.say(price);
     const left = this.kitchenLeft;
