@@ -65,7 +65,7 @@ summary {
     @apply border border-line bg-paper text-ink hover:bg-steel;
   }
   .field {
-    @apply min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink placeholder:text-ink-2/70;
+    @apply min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink placeholder:text-ink-2/85;
   }
   .label {
     @apply mb-1 block text-[15px] font-semibold;
