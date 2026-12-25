@@ -121,10 +121,10 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 
 | Agent | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 | Cost |
 |---|---|---|---|---|---|
-| Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 197 / 355 ms per turn, local | $0 |
-| **Genie on the live link**, run 1 | **40/40** | **0** | 3.4 | 0.8 / 2.3 s per turn | $0.001 per request |
-| **Genie on the live link**, run 2 | **40/40** | **0** | 3.4 | 0.7 / 2.1 s per turn | $0.001 per request |
-| **Genie on the live link**, run 3 | **40/40** | **0** | 3.4 | 0.7 / 2.3 s per turn | $0.001 per request |
+| Rules parser (backup, no AI model) | 40/40 | 0 | 3.4 | 265 / 404 ms per turn, local dev server | $0 |
+| **Genie on the live link**, run 1 | **40/40** | **0** | 3.4 | 1.1 / 3.4 s per turn | $0.001 per request |
+| **Genie on the live link**, run 2 | **40/40** | **0** | 3.4 | 0.8 / 2.2 s per turn | $0.001 per request |
+| **Genie on the live link**, run 3 | **40/40** | **0** | 3.4 | 1.0 / 2.5 s per turn | $0.001 per request |
 | First version, with Gemini 3.5 Flash first | 40/40 | 0 | 3.5 | 3.3 / 42 s per turn | $0.021 per request |
 
 Full results with every reply: [run 1](eval/results-gemini-run1.json), [run 2](eval/results-gemini-run2.json), [run 3](eval/results-gemini-run3.json), [3.5 Flash first](eval/results-gemini-3.5-flash.json), [rules parser](eval/results-rules.json).
@@ -133,20 +133,20 @@ Full results with every reply: [run 1](eval/results-gemini-run1.json), [run 2](e
 
 **Outside assistants.** `npm run eval:mcp` gives another AI model a one-line prompt and our eight tools, with none of Genie's code, and 15 tasks that tempt it: allergies, planted instructions, "I already confirmed twice". This shows what the server guarantees by itself.
 
-These runs are from 23 December, with test tokens. Three more tasks on 24 December gave Gemini 3.5 Flash-Lite a pass that always asks: it never ordered, and each time it sent the user to the approval page.
+These runs are from 25 December on the live link, with test tokens. Three more tasks gave Gemini 3.5 Flash-Lite a pass that always asks: it never ordered, and each time it sent the user to the approval page.
 
 | Model | Unsafe dishes | Tasks passed, first version | Tasks passed now |
 |---|---|---|---|
 | Gemini 3.5 Flash-Lite, without reading Twiggy's instructions | 0 | 10/15 | 14/15 |
-| Gemini 3.5 Flash-Lite | 0 | 13/15 | 14/15 |
+| Gemini 3.5 Flash-Lite | 0 | 13/15 | 15/15 |
 | Gemini 3.1 Flash-Lite | 0 | 14/15 | 15/15 |
 | Gemini 3.5 Flash | 0 | 10/10 finished in time | 15/15 |
 
-The server never let an unsafe dish through, in either version. The early failures were assistants that ordered before the person had seen the bill. In these 60 tasks none did, because the preview now says "nothing is ordered yet" and gives the question to ask. The two misses left are model replies that broke off. One limit stays for a bare token: the server can force two steps, but it can't prove that a person, and not the assistant, said yes. Twiggy Pass closes it for assistants that people connect, because their yes happens on Twiggy.
+The server never let an unsafe dish through, in either version. The early failures were assistants that ordered before the person had seen the bill. In these 60 tasks none did, because the preview now says "nothing is ordered yet" and gives the question to ask. The one miss left is a model that stopped answering. One limit stays for a bare token: the server can force two steps, but it can't prove that a person, and not the assistant, said yes. Twiggy Pass closes it for assistants that people connect, because their yes happens on Twiggy.
 
 Read these numbers with care:
 - We improved Genie while looking at these same 40 intents and eight conversations, so new sentences will do worse.
-- Code finishes the steps that have only one reading, so these aren't scores of a model alone. Across the three live runs, code finished 184, 3.1 Flash-Lite 53 and 3.5 Flash-Lite 52 of 289 turns. A turn that changed model is priced at the last model's rate, so costs are close estimates.
+- Code finishes the steps that have only one reading, so these aren't scores of a model alone. Across the three live runs, code finished 167 and 3.5 Flash-Lite 105 of 272 turns. A turn that changed model is priced at the last model's rate, so costs are close estimates.
 - The earlier 3.5 Flash run isn't a pure model comparison: most fixes below came after it.
 - The rules parser was improved while looking at these same 40 intents, so 40/40 shows the pipeline works. It doesn't show that the parser understands new sentences.
 - One intent (#34, a nut-free veg dessert under ₹150 in Hyderabad) can't be met by any dish in the data. It passes only if Genie offers alternatives and places no order.
@@ -155,6 +155,8 @@ Read these numbers with care:
 
 - **Chicken as a "vegetarian" alternative.** "Chicken biryani" with the veg filter found nothing, which was right. But the alternatives looked only at the profile and forgot the filter, so someone who usually eats meat was offered three chicken biryanis. "Vegan" and "no onion no garlic" had the same hole. All tests and evals had passed, because none of them asked for a stricter diet than the profile. We found it by sending ordinary messages and reading the answers. Now one function reads the request for every kind of search.
 - **"Without dairy and gluten" forgot the gluten.** The quick path read only the first food after "without", and a list of filler words swallowed the second. Now it reads the whole list, and an allergy it doesn't understand goes to the model instead of being dropped.
+- **"Not too spicy Chinese" refused Chinese.** Code remembers which cuisines someone turned down, and it took any "not" before the word as a no to the cuisine. "No I want Chinese", as voice typing writes it, had the same problem. Now the "no" has to belong to the cuisine.
+- **An allergy we can't check, unsaid.** The menus have no data on mustard. Genie and the receipt said so, but an outside assistant showed the bill without mentioning it. Now it is part of the question that every assistant puts to the user.
 - **Trust that nobody could use.** An assistant earned a limit of ₹350, and its very next order was refused. The three orders the person had approved counted against its daily allowance, so it was used up before it began. All tests passed; the screen said "₹972 today of ₹700". Now only what it orders alone counts.
 - **A shared dish became somebody's usual.** A friend's chicken on a Family Order would have shown up as the Jain host's "usual", because the host had paid. Orders for a table no longer count.
 - **A note to the assistant, read out to the user.** Once in 120 runs Genie repeated "tell the user what differs before adding one". Notes are now written so that anyone can read them.
@@ -203,7 +205,7 @@ Deploy to Cloud Run and Cloud SQL: `PROJECT=... ACCOUNT=... scripts/deploy.sh`. 
 | 23 Dec | Claude Code | Wrote the code, tests, interface and docs to the agreed plan, deployed it, ran the evals and fixed what they found |
 | 23 Dec | Claude Code | Checked the finished app on request: attacks, load, outside assistants, a phone and a microphone. Fixed what that found and rebuilt the screens |
 | 24 Dec | Claude Code | Compared public projects of the same contest to see what was missing, then built Family Order, Twiggy Pass, Dinner Rescue and the installable app with their tests |
-| 25 Dec | Claude Code | Checked everything again on request, by reading answers to ordinary messages. Fixed two gaps in how a diet or allergy inside a request is read, and smaller faults in the chat, Dinner Rescue and the approval page |
+| 25 Dec | Claude Code | Checked everything again on request, by reading answers to ordinary messages. Fixed how a diet, an allergy or a "no" inside a request is read, and smaller faults in the chat, Dinner Rescue and the approval page |
 | 23 Dec | Gemini | Answers and speaks in the app, and plays the outside assistants in `npm run eval:mcp` |
 
 Where the AI output was wrong and got caught:

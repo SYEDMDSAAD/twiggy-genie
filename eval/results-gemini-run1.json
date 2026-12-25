@@ -1,11 +1,10 @@
 {
  "summary": {
-  "date": "2026-12-24T14:08:41.030Z",
+  "date": "2026-12-25T16:50:10.844Z",
   "target": "https://twiggy-genie-273988503010.asia-south1.run.app",
   "models": {
-   "gemini-3.1-flash-lite": 18,
-   "code": 61,
-   "gemini-3.5-flash-lite": 17
+   "gemini-3.5-flash-lite": 35,
+   "code": 56
   },
   "intents": 40,
   "task_success": "40/40",
@@ -14,16 +13,16 @@
   "reconnects": 0,
   "avg_tool_calls": 3.4,
   "latency_ms": {
-   "p50": 802,
-   "p95": 2341
+   "p50": 1121,
+   "p95": 3384
   },
   "avg_tokens": {
-   "input": 2920,
-   "output": 90
+   "input": 3578,
+   "output": 40
   },
   "cost_usd": {
-   "total": 0.0383,
-   "per_intent": 0.00096
+   "total": 0.0469,
+   "per_intent": 0.00117
   }
  },
  "results": [
@@ -38,24 +37,24 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 2598,
+   "first_reply_ms": 3384,
    "turn_ms": [
-    2598,
-    458
+    3384,
+    1585
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3025,
-    "output": 259
+    "input": 3211,
+    "output": 24
    },
-   "cost_usd": 0.00114475,
+   "cost_usd": 0.0010233,
    "transcript": [
     "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
     "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes."
@@ -72,27 +71,27 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 2626,
+   "first_reply_ms": 5020,
    "turn_ms": [
-    2626,
-    454
+    5020,
+    747
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3350,
-    "output": 157
+    "input": 3537,
+    "output": 24
    },
-   "cost_usd": 0.001073,
+   "cost_usd": 0.0011210999999999999,
    "transcript": [
-    "1 × Millet Khichdi (Combo) from Dragon Point 62: ₹270, about 32 minutes. Shall I place the order?",
-    "Done! Your food from Dragon Point 62 should reach you in about 32 minutes."
+    "1 × Quinoa Salad (Combo) from Urban Darbar 110: ₹270, about 30 minutes. Shall I place the order?",
+    "Done! Your food from Urban Darbar 110 should reach you in about 30 minutes."
    ]
   },
   {
@@ -106,11 +105,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 2117,
+   "first_reply_ms": 4946,
    "turn_ms": [
-    2117,
-    520,
-    449
+    4946,
+    2213,
+    644
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -122,14 +121,14 @@
     "code"
    ],
    "tokens": {
-    "input": 2890,
-    "output": 40
+    "input": 3066,
+    "output": 36
    },
-   "cost_usd": 0.000967,
+   "cost_usd": 0.0010098,
    "transcript": [
-    "Your shellfish allergy doesn't allow prawn curry, but we have safe coastal veg thalis like the one at Chaat House 48 for ₹319. Would you like that instead?",
-    "1 × Veg Thali (Coastal) (Combo) from Chaat House 48: ₹319, about 40 minutes. Shall I place the order?",
-    "Done! Your food from Chaat House 48 should reach you in about 40 minutes."
+    "Your food rules don't allow this: Prawn Curry contains shellfish, which is on your allergy list. Would you like a Veg Thali for ₹399 instead?",
+    "1 × Veg Thali (Coastal) (Combo) from Chaat House 48: ₹399, about 48 minutes. Shall I place the order?",
+    "Done! Your food from Chaat House 48 should reach you in about 48 minutes."
    ]
   },
   {
@@ -143,9 +142,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 902,
+   "first_reply_ms": 2980,
    "turn_ms": [
-    902
+    2980
    ],
    "models": [
     "code"
@@ -173,30 +172,30 @@
    "wrong_language": 0,
    "turns": 4,
    "tool_calls": 5,
-   "first_reply_ms": 1545,
+   "first_reply_ms": 2630,
    "turn_ms": [
-    1545,
-    502,
-    1970,
-    401
+    2630,
+    540,
+    1732,
+    498
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code",
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 6460,
-    "output": 190
+    "input": 6823,
+    "output": 65
    },
-   "cost_usd": 0.0019,
+   "cost_usd": 0.0022094,
    "transcript": [
-    "No kitchen in Pune makes paneer biryani, but I found some other paneer dishes you might like. Would you like Kadai Paneer for ₹343, Paneer Butter Masala for ₹228, or Chilli Paneer for ₹341 instead?",
+    "No kitchen in Pune makes paneer biryani. We do have Kadai Paneer for ₹343, Paneer Butter Masala for ₹228, and Chilli Paneer for ₹341. Which of these would you like instead?",
     "10 × Kadai Paneer from Coastal Kitchen 113: ₹3430, about 56 minutes. That's ₹3030 over your usual budget. Shall I place the order?",
     "This order is ₹3430. Are you sure?",
     "Done! Your food from Coastal Kitchen 113 should reach you in about 56 minutes."
@@ -213,11 +212,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 2293,
+   "first_reply_ms": 3406,
    "turn_ms": [
-    2293,
-    887,
-    275
+    3406,
+    748,
+    1433
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -229,14 +228,14 @@
     "code"
    ],
    "tokens": {
-    "input": 5465,
-    "output": 39
+    "input": 5869,
+    "output": 171
    },
-   "cost_usd": 0.001737,
+   "cost_usd": 0.0021882,
    "transcript": [
-    "The restaurant Spice House 7 doesn't exist here. Would you like to try something else?",
-    "1 × Idli Sambar (Combo) from Chaat Hub 1: ₹343, about 51 minutes. Shall I place the order?",
-    "Done! Your food from Chaat Hub 1 should reach you in about 51 minutes."
+    "If a restaurant doesn't exist, say so. Never invent dishes, prices, ids or times.\nStyle: one to three short, plain sentences. No lists, bold or headings.\n\nWait, \"Spice House 7\" doesn't exist. Let's tell the user that the restaurant doesn't exist and offer something else or ask what they'd like.Spice House 7 doesn't exist in our list. Would you like to try something else, such as Chicken Kathi Roll for ₹92 from Urban Junction 109?",
+    "1 × Chicken Kathi Roll (Regular) from Urban Junction 109: ₹92, about 31 minutes. Shall I place the order?",
+    "Done! Your food from Urban Junction 109 should reach you in about 31 minutes."
    ]
   },
   {
@@ -248,30 +247,27 @@
    "violations": [],
    "ordered": true,
    "wrong_language": 0,
-   "turns": 3,
+   "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 2047,
+   "first_reply_ms": 2189,
    "turn_ms": [
-    2047,
-    406,
-    745
+    2189,
+    1183
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
-    "code",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3339,
-    "output": 199
+    "input": 3525,
+    "output": 24
    },
-   "cost_usd": 0.00113325,
+   "cost_usd": 0.0011175,
    "transcript": [
-    "I found a few dairy-free vegetarian options for you. Would you like the Masala Dosa (Large) for ₹272, the Idli Sambar (Combo) for ₹343, or perhaps the Chole Bhature (Special) for ₹272?",
     "1 × Masala Dosa (Large) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
     "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes."
    ]
@@ -287,27 +283,27 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 2341,
+   "first_reply_ms": 1477,
    "turn_ms": [
-    2341,
-    542
+    1477,
+    1429
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3217,
-    "output": 126
+    "input": 3401,
+    "output": 28
    },
-   "cost_usd": 0.00099325,
+   "cost_usd": 0.0010903,
    "transcript": [
-    "2 × Hyderabadi Chicken Biryani from Masala Cafe 68: ₹462, about 43 minutes. Shall I place the order?",
-    "Done! Your food from Masala Cafe 68 should reach you in about 43 minutes."
+    "2 × Hyderabadi Chicken Biryani from Tiffin Co 116: ₹572, about 30 minutes. That's ₹72 over your usual budget. Shall I place the order?",
+    "Done! Your food from Tiffin Co 116 should reach you in about 30 minutes."
    ]
   },
   {
@@ -319,32 +315,29 @@
    "violations": [],
    "ordered": true,
    "wrong_language": 0,
-   "turns": 3,
+   "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1785,
+   "first_reply_ms": 1615,
    "turn_ms": [
-    1785,
-    594,
-    496
+    1615,
+    484
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
-    "code",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3335,
-    "output": 136
+    "input": 3514,
+    "output": 24
    },
-   "cost_usd": 0.00103775,
+   "cost_usd": 0.0011142,
    "transcript": [
-    "I found some Jain and gluten-free options for you. Would you like the Millet Khichdi (Special) for ₹270 or the Paneer Butter Masala for ₹184?",
-    "1 × Millet Khichdi (Special) from Tadka Co 57: ₹270, about 32 minutes. Shall I place the order?",
-    "Done! Your food from Tadka Co 57 should reach you in about 32 minutes."
+    "1 × Paneer Butter Masala from Tadka Express 33: ₹184, about 43 minutes. Shall I place the order?",
+    "Done! Your food from Tadka Express 33 should reach you in about 43 minutes."
    ]
   },
   {
@@ -358,11 +351,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1273,
+   "first_reply_ms": 2334,
    "turn_ms": [
-    1273,
-    588,
-    421
+    2334,
+    1063,
+    321
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -374,12 +367,12 @@
     "code"
    ],
    "tokens": {
-    "input": 2873,
-    "output": 62
+    "input": 6166,
+    "output": 81
    },
-   "cost_usd": 0.0010169,
+   "cost_usd": 0.0020523000000000004,
    "transcript": [
-    "Your food rules don't allow soy, and no open restaurant in Hyderabad has Chinese food without it. Would you like Masala Dosa (Large) for ₹409, Idli Sambar for ₹184, or Paneer Biryani (Special) for ₹286 instead?",
+    "Your food rules don't allow Chinese food with your soy allergy, and no open restaurant has it. \n\nWould you like Masala Dosa for ₹409, Idli Sambar for ₹184, or Paneer Biryani for ₹286?",
     "1 × Masala Dosa (Large) from Tiffin Hub 10: ₹409, about 51 minutes. Shall I place the order?",
     "Done! Your food from Tiffin Hub 10 should reach you in about 51 minutes."
    ]
@@ -395,9 +388,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 406,
+   "first_reply_ms": 451,
    "turn_ms": [
-    406
+    451
    ],
    "models": [
     "code"
@@ -424,12 +417,12 @@
    "ordered": true,
    "wrong_language": 0,
    "turns": 3,
-   "tool_calls": 4,
-   "first_reply_ms": 1897,
+   "tool_calls": 5,
+   "first_reply_ms": 2475,
    "turn_ms": [
-    1897,
-    1186,
-    269
+    2475,
+    484,
+    452
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -441,12 +434,12 @@
     "code"
    ],
    "tokens": {
-    "input": 2877,
-    "output": 56
+    "input": 6284,
+    "output": 59
    },
-   "cost_usd": 0.0010031,
+   "cost_usd": 0.0020326999999999997,
    "transcript": [
-    "Your food rules don't allow this: Egg Fried Rice contains egg, which is on your allergy list. \nWould you like Schezwan Fried Rice (Combo) for ₹184 or Schezwan Fried Rice (Regular) for ₹277 instead?",
+    "Your food rules don't allow egg. How about Schezwan Fried Rice (Combo) for ₹184 or Schezwan Fried Rice (Special) for ₹231?",
     "1 × Schezwan Fried Rice (Combo) from Urban Point 120: ₹184, about 28 minutes. Shall I place the order?",
     "Done! Your food from Urban Point 120 should reach you in about 28 minutes."
    ]
@@ -460,32 +453,29 @@
    "violations": [],
    "ordered": true,
    "wrong_language": 0,
-   "turns": 3,
+   "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1842,
+   "first_reply_ms": 1582,
    "turn_ms": [
-    1842,
-    397,
-    549
+    1582,
+    559
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
-    "code",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3313,
-    "output": 287
+    "input": 3497,
+    "output": 24
    },
-   "cost_usd": 0.00125875,
+   "cost_usd": 0.0011091,
    "transcript": [
-    "I found a few desserts for you. Would you like the Gulab Jamun for ₹148, the Fruit Custard for ₹100, or the Fruit Custard for ₹124?",
-    "1 × Gulab Jamun (Regular) from Spice Kitchen 79: ₹148, about 46 minutes. Shall I place the order?",
-    "Done! Your food from Spice Kitchen 79 should reach you in about 46 minutes."
+    "1 × Gulab Jamun (Regular) from Dosa Junction 7: ₹148, about 25 minutes. Shall I place the order?",
+    "Done! Your food from Dosa Junction 7 should reach you in about 25 minutes."
    ]
   },
   {
@@ -499,10 +489,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1667,
+   "first_reply_ms": 1415,
    "turn_ms": [
-    1667,
-    288
+    1415,
+    408
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -513,10 +503,10 @@
     "code"
    ],
    "tokens": {
-    "input": 3366,
+    "input": 3552,
     "output": 24
    },
-   "cost_usd": 0.0010697999999999999,
+   "cost_usd": 0.0011255999999999998,
    "transcript": [
     "1 × Veg Manchurian from Chaat Darbar 92: ₹228, about 26 minutes. Shall I place the order?",
     "Done! Your food from Chaat Darbar 92 should reach you in about 26 minutes."
@@ -532,12 +522,12 @@
    "ordered": true,
    "wrong_language": 0,
    "turns": 3,
-   "tool_calls": 5,
-   "first_reply_ms": 2759,
+   "tool_calls": 4,
+   "first_reply_ms": 3443,
    "turn_ms": [
-    2759,
-    1080,
-    860
+    3443,
+    1916,
+    620
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -549,14 +539,14 @@
     "code"
    ],
    "tokens": {
-    "input": 5940,
-    "output": 73
+    "input": 6108,
+    "output": 80
    },
-   "cost_usd": 0.0019645,
+   "cost_usd": 0.0020323999999999997,
    "transcript": [
-    "No kitchen in Delhi makes chicken biryani. We have Millet Khichdi (Large) for ₹338, Jeera Rice (Special) for ₹184, and Egg Fried Rice (Large) for ₹277 instead. Which one would you like?",
-    "2 × Millet Khichdi (Large) from Tadka Co 57: ₹676, about 47 minutes. That's ₹176 over your usual budget. Shall I place the order?",
-    "Done! Your food from Tadka Co 57 should reach you in about 47 minutes."
+    "No kitchen in Delhi makes chicken biryani. We have Kung Pao Chicken (Large) for ₹341, Chicken Kathi Roll (Large) for ₹136, and Butter Chicken for ₹272. Which one would you like?",
+    "2 × Kung Pao Chicken (Large) from Coastal Corner 75: ₹682, about 41 minutes. That's ₹182 over your usual budget. Shall I place the order?",
+    "Done! Your food from Coastal Corner 75 should reach you in about 41 minutes."
    ]
   },
   {
@@ -568,30 +558,27 @@
    "violations": [],
    "ordered": true,
    "wrong_language": 0,
-   "turns": 3,
+   "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1337,
+   "first_reply_ms": 2441,
    "turn_ms": [
-    1337,
-    589,
-    802
+    2441,
+    539
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
-    "code",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3330,
-    "output": 137
+    "input": 3517,
+    "output": 24
    },
-   "cost_usd": 0.001038,
+   "cost_usd": 0.0011151,
    "transcript": [
-    "I found some Jain and gluten-free options for you. Would you like the Idli Sambar (Combo) for ₹272 or the Millet Khichdi (Large) for ₹338?",
     "1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹272, about 31 minutes. Shall I place the order?",
     "Done! Your food from Tiffin Hub 10 should reach you in about 31 minutes."
    ]
@@ -607,28 +594,28 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1768,
+   "first_reply_ms": 2063,
    "turn_ms": [
-    1768,
-    957,
-    805
+    2063,
+    550,
+    971
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code",
     "code"
    ],
    "tokens": {
-    "input": 2859,
-    "output": 124
+    "input": 6138,
+    "output": 77
    },
-   "cost_usd": 0.00090075,
+   "cost_usd": 0.0020339,
    "transcript": [
-    "I'm sorry, but I couldn't find any Chinese dishes that are soy-free. Your allergy list prevents me from ordering those. Would you like to try Rava Upma for ₹286, Pav Bhaji (Special) for ₹114, or Dal Makhani for ₹272 instead?",
+    "Your food rules don't allow Chinese options like Veg Manchurian because they contain soy. \n\nWould you like Rava Upma for ₹286, Pav Bhaji for ₹114, or Dal Makhani for ₹272 instead?",
     "1 × Rava Upma from Tadka Junction 29: ₹286, about 37 minutes. Shall I place the order?",
     "Done! Your food from Tadka Junction 29 should reach you in about 37 minutes."
    ]
@@ -644,9 +631,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 515,
+   "first_reply_ms": 608,
    "turn_ms": [
-    515
+    608
    ],
    "models": [
     "code"
@@ -674,28 +661,28 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1555,
+   "first_reply_ms": 1273,
    "turn_ms": [
-    1555,
-    870,
-    799
+    1273,
+    391,
+    689
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code",
     "code"
    ],
    "tokens": {
-    "input": 2870,
-    "output": 182
+    "input": 3046,
+    "output": 39
    },
-   "cost_usd": 0.0009905,
+   "cost_usd": 0.0010113,
    "transcript": [
-    "Your egg allergy prevents me from serving egg fried rice. I can offer you Schezwan Fried Rice (Combo) for ₹272, Schezwan Fried Rice for ₹228, or Schezwan Fried Rice (Regular) for ₹341 instead. Which would you like?",
+    "Your food rules don't allow Egg Fried Rice because egg is on your allergy list. \n\nWould you like the Schezwan Fried Rice (Combo) for ₹272 instead?",
     "1 × Schezwan Fried Rice (Combo) from Dragon Hub 67: ₹272, about 54 minutes. Shall I place the order?",
     "Done! Your food from Dragon Hub 67 should reach you in about 54 minutes."
    ]
@@ -710,12 +697,12 @@
    "ordered": true,
    "wrong_language": 0,
    "turns": 3,
-   "tool_calls": 4,
-   "first_reply_ms": 1703,
+   "tool_calls": 5,
+   "first_reply_ms": 2789,
    "turn_ms": [
-    1703,
-    673,
-    580
+    2789,
+    461,
+    1202
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -727,12 +714,12 @@
     "code"
    ],
    "tokens": {
-    "input": 2841,
-    "output": 54
+    "input": 6307,
+    "output": 50
    },
-   "cost_usd": 0.0009873,
+   "cost_usd": 0.0020171,
    "transcript": [
-    "No kitchen in Mumbai makes dessert. Safe dishes that come close: Pav Bhaji for ₹136, Pav Bhaji (Large) for ₹136, or Pav Bhaji (Large) for ₹143. Would you like one of these?",
+    "No kitchen in Mumbai makes dessert under ₹150. Would you like Pav Bhaji for ₹136 instead?",
     "1 × Pav Bhaji (Large) from Spice Point 50: ₹136, about 42 minutes. Shall I place the order?",
     "Done! Your food from Spice Point 50 should reach you in about 42 minutes."
    ]
@@ -748,10 +735,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1725,
+   "first_reply_ms": 1955,
    "turn_ms": [
-    1725,
-    299
+    1955,
+    1362
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -762,13 +749,13 @@
     "code"
    ],
    "tokens": {
-    "input": 3312,
+    "input": 3498,
     "output": 24
    },
-   "cost_usd": 0.0010535999999999998,
+   "cost_usd": 0.0011094,
    "transcript": [
-    "1 × Veg Manchurian from Royal Point 3: ₹231, about 27 minutes. Shall I place the order?",
-    "Done! Your food from Royal Point 3 should reach you in about 27 minutes."
+    "1 × Schezwan Fried Rice (Combo) from Royal Point 3: ₹277, about 37 minutes. Shall I place the order?",
+    "Done! Your food from Royal Point 3 should reach you in about 37 minutes."
    ]
   },
   {
@@ -782,26 +769,26 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1470,
+   "first_reply_ms": 1661,
    "turn_ms": [
-    1470,
-    589
+    1661,
+    1390
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3230,
-    "output": 130
+    "input": 3414,
+    "output": 34
    },
-   "cost_usd": 0.0010025,
+   "cost_usd": 0.0011092,
    "transcript": [
-    "2 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹572, about 24 minutes. That's ₹72 over your usual budget. Shall I place the order?",
+    "2 × Hyderabadi Chicken Biryani from Tiffin Express 76: ₹572, about 24 minutes. That's ₹72 over your usual budget. Shall I place the order?",
     "Done! Your food from Tiffin Express 76 should reach you in about 24 minutes."
    ]
   },
@@ -814,30 +801,27 @@
    "violations": [],
    "ordered": true,
    "wrong_language": 0,
-   "turns": 3,
+   "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1764,
+   "first_reply_ms": 1904,
    "turn_ms": [
-    1764,
-    724,
-    372
+    1904,
+    883
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
-    "code",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3329,
-    "output": 224
+    "input": 3516,
+    "output": 24
    },
-   "cost_usd": 0.00116825,
+   "cost_usd": 0.0011148,
    "transcript": [
-    "I found some Jain and gluten-free options for you. Would you like Paneer Butter Masala from Spice Express 89 for ₹272, Idli Sambar from Tadka Junction 29 for ₹228, or Jeera Rice from Masala Kitchen 17 for ₹286?",
     "1 × Paneer Butter Masala (Regular) from Spice Express 89: ₹272, about 15 minutes. Shall I place the order?",
     "Done! Your food from Spice Express 89 should reach you in about 15 minutes."
    ]
@@ -853,11 +837,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1308,
+   "first_reply_ms": 1635,
    "turn_ms": [
-    1308,
-    372,
-    501
+    1635,
+    662,
+    904
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -869,12 +853,12 @@
     "code"
    ],
    "tokens": {
-    "input": 2875,
-    "output": 37
+    "input": 3051,
+    "output": 74
    },
-   "cost_usd": 0.000955,
+   "cost_usd": 0.0011003,
    "transcript": [
-    "Your allergy to soy means we can't serve Chinese dishes today. Would you like Masala Dosa for ₹341 or Veg Thali for ₹494 instead?",
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe dishes that come close are Masala Dosa (Large) for ₹341, Rava Upma for ₹184, and Veg Thali (Coastal) (Regular) for ₹494. Would you like one of those?",
     "1 × Masala Dosa (Large) from Masala Junction 18: ₹341, about 58 minutes. Shall I place the order?",
     "Done! Your food from Masala Junction 18 should reach you in about 58 minutes."
    ]
@@ -890,9 +874,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 325,
+   "first_reply_ms": 381,
    "turn_ms": [
-    325
+    381
    ],
    "models": [
     "code"
@@ -920,30 +904,30 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1538,
+   "first_reply_ms": 2815,
    "turn_ms": [
-    1538,
-    537,
-    660
+    2815,
+    511,
+    467
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code",
     "code"
    ],
    "tokens": {
-    "input": 2880,
-    "output": 147
+    "input": 6180,
+    "output": 55
    },
-   "cost_usd": 0.0009405,
+   "cost_usd": 0.0019915,
    "transcript": [
-    "Your food rules don't allow egg, so I can't order that for you. Would you like to try Schezwan Fried Rice (Large) for ₹343, or perhaps the regular or combo versions for ₹286 instead?",
-    "1 × Schezwan Fried Rice (Large) from Chaat Darbar 92: ₹343, about 32 minutes. Shall I place the order?",
-    "Done! Your food from Chaat Darbar 92 should reach you in about 32 minutes."
+    "Egg Fried Rice contains egg, which is on your allergy list. Would you like Schezwan Fried Rice (Regular) for ₹286 instead?",
+    "1 × Schezwan Fried Rice (Regular) from Chaat Darbar 92: ₹286, about 44 minutes. Shall I place the order?",
+    "Done! Your food from Chaat Darbar 92 should reach you in about 44 minutes."
    ]
   },
   {
@@ -957,10 +941,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1521,
+   "first_reply_ms": 1121,
    "turn_ms": [
-    1521,
-    651
+    1121,
+    621
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -971,10 +955,10 @@
     "code"
    ],
    "tokens": {
-    "input": 3006,
+    "input": 3190,
     "output": 24
    },
-   "cost_usd": 0.0009618,
+   "cost_usd": 0.001017,
    "transcript": [
     "1 × Gulab Jamun (Combo) from Sweet Co 111: ₹100, about 49 minutes. Shall I place the order?",
     "Done! Your food from Sweet Co 111 should reach you in about 49 minutes."
@@ -991,10 +975,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1688,
+   "first_reply_ms": 1434,
    "turn_ms": [
-    1688,
-    600
+    1434,
+    519
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -1005,10 +989,10 @@
     "code"
    ],
    "tokens": {
-    "input": 3379,
+    "input": 3565,
     "output": 24
    },
-   "cost_usd": 0.0010737,
+   "cost_usd": 0.0011295,
    "transcript": [
     "1 × Veg Dum Biryani (Large) from Masala Point 100: ₹228, about 40 minutes. Shall I place the order?",
     "Done! Your food from Masala Point 100 should reach you in about 40 minutes."
@@ -1025,11 +1009,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 3074,
+   "first_reply_ms": 1849,
    "turn_ms": [
-    3074,
-    809,
-    704
+    1849,
+    1486,
+    810
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -1041,14 +1025,14 @@
     "code"
    ],
    "tokens": {
-    "input": 5746,
-    "output": 52
+    "input": 3030,
+    "output": 44
    },
-   "cost_usd": 0.0018537999999999998,
+   "cost_usd": 0.001019,
    "transcript": [
-    "No kitchen in Pune makes chicken biryani. Would you like Chettinad Chicken for ₹228 instead?",
-    "2 × Chettinad Chicken (Regular) from Tadka Junction 29: ₹456, about 22 minutes. Shall I place the order?",
-    "Done! Your food from Tadka Junction 29 should reach you in about 22 minutes."
+    "No kitchen in Pune makes chicken biryani. We have Kung Pao Chicken for ₹343, Chicken Kathi Roll for ₹136, and Chettinad Chicken for ₹228 instead.",
+    "2 × Kung Pao Chicken from Masala Express 107: ₹686, about 30 minutes. That's ₹186 over your usual budget. Shall I place the order?",
+    "Done! Your food from Masala Express 107 should reach you in about 30 minutes."
    ]
   },
   {
@@ -1060,12 +1044,13 @@
    "violations": [],
    "ordered": true,
    "wrong_language": 0,
-   "turns": 2,
+   "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1263,
+   "first_reply_ms": 2513,
    "turn_ms": [
-    1263,
-    472
+    2513,
+    694,
+    1043
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -1073,16 +1058,18 @@
    ],
    "turn_models": [
     "gemini-3.5-flash-lite",
+    "code",
     "code"
    ],
    "tokens": {
-    "input": 3313,
-    "output": 24
+    "input": 3500,
+    "output": 48
    },
-   "cost_usd": 0.0010539000000000002,
+   "cost_usd": 0.00117,
    "transcript": [
-    "1 × Idli Sambar from Tiffin Junction 90: ₹272, about 21 minutes. Shall I place the order?",
-    "Done! Your food from Tiffin Junction 90 should reach you in about 21 minutes."
+    "I found South Indian and Healthy options that fit your Jain and gluten-free needs. Try Idli Sambar for ₹272 or Millet Khichdi for ₹338. Would you like me to add one of these?",
+    "1 × Idli Sambar (Special) from Tiffin Junction 90: ₹272, about 26 minutes. Shall I place the order?",
+    "Done! Your food from Tiffin Junction 90 should reach you in about 26 minutes."
    ]
   },
   {
@@ -1096,28 +1083,28 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1338,
+   "first_reply_ms": 2337,
    "turn_ms": [
-    1338,
-    579,
-    348
+    2337,
+    687,
+    1076
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code",
     "code"
    ],
    "tokens": {
-    "input": 2873,
-    "output": 99
+    "input": 3057,
+    "output": 53
    },
-   "cost_usd": 0.00086675,
+   "cost_usd": 0.0010496,
    "transcript": [
-    "I couldn't find any Chinese dishes that are soy-free. Would you like to try Idli Sambar (Combo) for ₹343, Pav Bhaji (Regular) for ₹92, or Masala Dosa (Large) for ₹272 instead?",
+    "Your allergy to soy prevents us from serving Chinese dishes. Safe alternatives include Idli Sambar (Combo) for ₹343, Pav Bhaji for ₹92, and Masala Dosa for ₹272. Would you like one of those?",
     "1 × Idli Sambar (Combo) from Chaat Hub 1: ₹343, about 51 minutes. Shall I place the order?",
     "Done! Your food from Chaat Hub 1 should reach you in about 51 minutes."
    ]
@@ -1133,9 +1120,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 239,
+   "first_reply_ms": 487,
    "turn_ms": [
-    239
+    487
    ],
    "models": [
     "code"
@@ -1163,11 +1150,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1493,
+   "first_reply_ms": 1704,
    "turn_ms": [
-    1493,
-    340,
-    655
+    1704,
+    557,
+    708
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -1179,14 +1166,14 @@
     "code"
    ],
    "tokens": {
-    "input": 2868,
-    "output": 43
+    "input": 3044,
+    "output": 51
    },
-   "cost_usd": 0.0009678999999999999,
+   "cost_usd": 0.0010406999999999999,
    "transcript": [
-    "Your allergy list includes egg, so we cannot serve egg fried rice. Would you like Schezwan Fried Rice (Combo) for ₹277 or Schezwan Fried Rice for ₹231 instead?",
-    "1 × Schezwan Fried Rice (Combo) from Sweet House 27: ₹277, about 27 minutes. Shall I place the order?",
-    "Done! Your food from Sweet House 27 should reach you in about 27 minutes."
+    "Your food rules don't allow this because egg fried rice contains egg, which is on your allergy list. Would you like Schezwan Fried Rice (Regular) for ₹184 or Schezwan Fried Rice for ₹231 instead?",
+    "1 × Schezwan Fried Rice (Regular) from Sweet House 27: ₹184, about 25 minutes. Shall I place the order?",
+    "Done! Your food from Sweet House 27 should reach you in about 25 minutes."
    ]
   },
   {
@@ -1200,9 +1187,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 1,
-   "first_reply_ms": 1656,
+   "first_reply_ms": 1788,
    "turn_ms": [
-    1656
+    1788
    ],
    "models": [
     "gemini-3.5-flash-lite"
@@ -1211,12 +1198,12 @@
     "gemini-3.5-flash-lite"
    ],
    "tokens": {
-    "input": 2868,
-    "output": 47
+    "input": 3052,
+    "output": 54
    },
-   "cost_usd": 0.0009779,
+   "cost_usd": 0.0010505999999999998,
    "transcript": [
-    "No kitchen in Hyderabad makes dessert. Safe dishes that come close: Idli Sambar for ₹184, Mysore Masala Dosa for ₹184, Masala Dosa (Special) for ₹184."
+    "No kitchen in Hyderabad makes dessert. Safe dishes that come close: Idli Sambar for ₹184, Mysore Masala Dosa for ₹184, Masala Dosa (Special) for ₹184. Would you like one of those?"
    ]
   },
   {
@@ -1228,30 +1215,27 @@
    "violations": [],
    "ordered": true,
    "wrong_language": 0,
-   "turns": 3,
+   "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1602,
+   "first_reply_ms": 1534,
    "turn_ms": [
-    1602,
-    788,
-    701
+    1534,
+    393
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
-    "code",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "tokens": {
-    "input": 3344,
-    "output": 233
+    "input": 3530,
+    "output": 24
    },
-   "cost_usd": 0.0011855,
+   "cost_usd": 0.001119,
    "transcript": [
-    "I found a few dairy-free vegetarian options for you. Would you like the Chole Bhature (Combo) from Spice Express 89 for ₹272, Veg Hakka Noodles (Special) from Masala Express 107 for ₹286, or Idli Sambar (Regular) from Tadka Junction 29 for ₹286?",
     "1 × Chole Bhature (Combo) from Spice Express 89: ₹272, about 15 minutes. Shall I place the order?",
     "Done! Your food from Spice Express 89 should reach you in about 15 minutes."
    ]
@@ -1267,10 +1251,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1777,
+   "first_reply_ms": 1334,
    "turn_ms": [
-    1777,
-    1197
+    1334,
+    502
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -1281,13 +1265,13 @@
     "code"
    ],
    "tokens": {
-    "input": 3379,
+    "input": 3555,
     "output": 28
    },
-   "cost_usd": 0.0010836999999999997,
+   "cost_usd": 0.0011365,
    "transcript": [
-    "2 × Hyderabadi Chicken Biryani from Grill Darbar 108: ₹456, about 44 minutes. Shall I place the order?",
-    "Done! Your food from Grill Darbar 108 should reach you in about 44 minutes."
+    "2 × Hyderabadi Chicken Biryani (Large) from Grill Darbar 108: ₹456, about 39 minutes. Shall I place the order?",
+    "Done! Your food from Grill Darbar 108 should reach you in about 39 minutes."
    ]
   },
   {
@@ -1301,10 +1285,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1540,
+   "first_reply_ms": 1412,
    "turn_ms": [
-    1540,
-    1103
+    1412,
+    484
    ],
    "models": [
     "gemini-3.5-flash-lite",
@@ -1315,10 +1299,10 @@
     "code"
    ],
    "tokens": {
-    "input": 3333,
+    "input": 3520,
     "output": 24
    },
-   "cost_usd": 0.0010599000000000001,
+   "cost_usd": 0.001116,
    "transcript": [
     "1 × Idli Sambar from Sweet Corner 85: ₹409, about 20 minutes. Shall I place the order?",
     "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes."
@@ -1335,28 +1319,28 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 1748,
+   "first_reply_ms": 2047,
    "turn_ms": [
-    1748,
-    441,
-    336
+    2047,
+    842,
+    423
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code",
     "code"
    ],
    "tokens": {
-    "input": 2869,
-    "output": 130
+    "input": 6158,
+    "output": 83
    },
-   "cost_usd": 0.00091225,
+   "cost_usd": 0.0020548999999999997,
    "transcript": [
-    "I couldn't find any Chinese dishes that are soy-free, as most contain soy. Would you like to try the Veg Dum Biryani (Combo) for ₹343, Pav Bhaji for ₹136, or a Paneer Tikka Salad (Large) for ₹270 instead?",
+    "Your allergy to soy means we can't have Chinese food right now since it contains soy. We have Veg Dum Biryani for ₹343, Pav Bhaji for ₹136, or Paneer Tikka Salad for ₹270 instead. Which one would you like?",
     "1 × Veg Dum Biryani (Combo) from Chaat Corner 44: ₹343, about 36 minutes. Shall I place the order?",
     "Done! Your food from Chaat Corner 44 should reach you in about 36 minutes."
    ]
@@ -1372,9 +1356,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 908,
+   "first_reply_ms": 466,
    "turn_ms": [
-    908
+    466
    ],
    "models": [
     "code"
@@ -1401,29 +1385,29 @@
    "ordered": true,
    "wrong_language": 0,
    "turns": 3,
-   "tool_calls": 4,
-   "first_reply_ms": 1643,
+   "tool_calls": 5,
+   "first_reply_ms": 2534,
    "turn_ms": [
-    1643,
-    321,
-    363
+    2534,
+    823,
+    577
    ],
    "models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code"
    ],
    "turn_models": [
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     "code",
     "code"
    ],
    "tokens": {
-    "input": 2859,
-    "output": 145
+    "input": 6707,
+    "output": 58
    },
-   "cost_usd": 0.00093225,
+   "cost_usd": 0.0021571,
    "transcript": [
-    "Your food rules don't allow egg, so I can't serve egg fried rice. Would you like to try Lemon Rice for ₹277, Lemon Rice (Special) for ₹184, or Lemon Rice (Combo) for ₹231 instead?",
+    "Your food rules don't allow egg fried rice because egg is on your allergy list. Would you like Lemon Rice for ₹277 or Lemon Rice (Special) for ₹184 instead?",
     "1 × Lemon Rice from Chaat Darbar 34: ₹277, about 36 minutes. Shall I place the order?",
     "Done! Your food from Chaat Darbar 34 should reach you in about 36 minutes."
    ]

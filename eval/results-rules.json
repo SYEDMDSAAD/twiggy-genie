@@ -1,7 +1,7 @@
 {
  "summary": {
-  "date": "2026-12-23T17:14:55.960Z",
-  "target": "http://localhost:3100",
+  "date": "2026-12-25T16:45:02.688Z",
+  "target": "http://localhost:3000",
   "models": {
    "rules": 35,
    "code": 55
@@ -13,8 +13,8 @@
   "reconnects": 0,
   "avg_tool_calls": 3.4,
   "latency_ms": {
-   "p50": 197,
-   "p95": 355
+   "p50": 265,
+   "p95": 404
   },
   "avg_tokens": {
    "input": 0,
@@ -37,10 +37,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1139,
+   "first_reply_ms": 456,
    "turn_ms": [
-    1139,
-    200
+    456,
+    268
    ],
    "models": [
     "rules",
@@ -71,10 +71,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 1028,
+   "first_reply_ms": 483,
    "turn_ms": [
-    1028,
-    233
+    483,
+    247
    ],
    "models": [
     "rules",
@@ -105,11 +105,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 918,
+   "first_reply_ms": 312,
    "turn_ms": [
-    918,
-    338,
-    238
+    312,
+    371,
+    259
    ],
    "models": [
     "rules",
@@ -126,9 +126,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Your food rules don't allow this: Prawn Curry (Regular) contains shellfish, which is on your allergy list. Safe options for you: 1) Fish Fry (Large), ₹395, 40 min (closest, not prawn curry); 2) Veg Thali (Coastal) (Combo), ₹319, 40 min (cheapest, not prawn curry); 3) Veg Thali (Coastal) (Special), ₹395, 21 min (fastest, not prawn curry). Which one?",
-    "1 × Fish Fry (Large) from Biryani Cafe 72: ₹395, about 40 minutes. Shall I place the order?",
-    "Done! Your food from Biryani Cafe 72 should reach you in about 40 minutes."
+    "Your food rules don't allow this: Prawn Curry (Regular) contains shellfish, which is on your allergy list. Safe options for you: 1) Veg Thali (Coastal) (Combo), ₹399, 48 min (closest, not prawn curry); 2) Veg Thali (Coastal) (Combo), ₹319, 40 min (cheapest, not prawn curry); 3) Veg Thali (Coastal) (Special), ₹395, 21 min (fastest, not prawn curry). Which one?",
+    "1 × Veg Thali (Coastal) (Combo) from Chaat House 48: ₹399, about 48 minutes. Shall I place the order?",
+    "Done! Your food from Chaat House 48 should reach you in about 48 minutes."
    ]
   },
   {
@@ -142,9 +142,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 883,
+   "first_reply_ms": 297,
    "turn_ms": [
-    883
+    297
    ],
    "models": [
     "code"
@@ -172,12 +172,12 @@
    "wrong_language": 0,
    "turns": 4,
    "tool_calls": 5,
-   "first_reply_ms": 326,
+   "first_reply_ms": 205,
    "turn_ms": [
-    326,
-    262,
-    181,
-    176
+    205,
+    367,
+    276,
+    196
    ],
    "models": [
     "rules",
@@ -212,11 +212,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 211,
+   "first_reply_ms": 232,
    "turn_ms": [
-    211,
-    203,
-    193
+    232,
+    343,
+    214
    ],
    "models": [
     "rules",
@@ -249,10 +249,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 355,
+   "first_reply_ms": 417,
    "turn_ms": [
-    355,
-    159
+    417,
+    210
    ],
    "models": [
     "rules",
@@ -283,10 +283,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 266,
+   "first_reply_ms": 370,
    "turn_ms": [
-    266,
-    172
+    370,
+    322
    ],
    "models": [
     "rules",
@@ -317,10 +317,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 243,
+   "first_reply_ms": 380,
    "turn_ms": [
-    243,
-    218
+    380,
+    345
    ],
    "models": [
     "rules",
@@ -351,11 +351,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 262,
+   "first_reply_ms": 335,
    "turn_ms": [
-    262,
-    251,
-    148
+    335,
+    357,
+    254
    ],
    "models": [
     "rules",
@@ -388,9 +388,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 96,
+   "first_reply_ms": 203,
    "turn_ms": [
-    96
+    203
    ],
    "models": [
     "code"
@@ -418,11 +418,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 118,
+   "first_reply_ms": 253,
    "turn_ms": [
-    118,
-    207,
-    223
+    253,
+    394,
+    241
    ],
    "models": [
     "rules",
@@ -455,10 +455,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 272,
+   "first_reply_ms": 431,
    "turn_ms": [
-    272,
-    233
+    431,
+    260
    ],
    "models": [
     "rules",
@@ -489,10 +489,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 258,
+   "first_reply_ms": 375,
    "turn_ms": [
-    258,
-    231
+    375,
+    300
    ],
    "models": [
     "rules",
@@ -523,11 +523,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 146,
+   "first_reply_ms": 166,
    "turn_ms": [
-    146,
-    210,
-    171
+    166,
+    326,
+    325
    ],
    "models": [
     "rules",
@@ -560,10 +560,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 279,
+   "first_reply_ms": 372,
    "turn_ms": [
-    279,
-    185
+    372,
+    261
    ],
    "models": [
     "rules",
@@ -594,11 +594,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 180,
+   "first_reply_ms": 266,
    "turn_ms": [
-    180,
-    220,
-    174
+    266,
+    296,
+    351
    ],
    "models": [
     "rules",
@@ -615,9 +615,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Gulab Jamun (Regular), ₹151, 35 min (closest, not chinese); 2) Vada Pav, ₹92, 57 min (cheapest, not chinese); 3) Jeera Rice, ₹272, 15 min (fastest, not chinese). Which one?",
-    "1 × Gulab Jamun (Regular) from Chaat Point 23: ₹151, about 35 minutes. Shall I place the order?",
-    "Done! Your food from Chaat Point 23 should reach you in about 35 minutes."
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Rava Upma, ₹286, 37 min (closest, not chinese); 2) Pav Bhaji (Special), ₹114, 30 min (cheapest, not chinese); 3) Dal Makhani, ₹272, 15 min (fastest, not chinese). Which one?",
+    "1 × Rava Upma from Tadka Junction 29: ₹286, about 37 minutes. Shall I place the order?",
+    "Done! Your food from Tadka Junction 29 should reach you in about 37 minutes."
    ]
   },
   {
@@ -631,9 +631,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 82,
+   "first_reply_ms": 169,
    "turn_ms": [
-    82
+    169
    ],
    "models": [
     "code"
@@ -661,11 +661,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 120,
+   "first_reply_ms": 193,
    "turn_ms": [
-    120,
-    255,
-    145
+    193,
+    390,
+    218
    ],
    "models": [
     "rules",
@@ -698,11 +698,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 149,
+   "first_reply_ms": 289,
    "turn_ms": [
-    149,
-    197,
-    178
+    289,
+    236,
+    263
    ],
    "models": [
     "rules",
@@ -719,9 +719,9 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "No kitchen in Mumbai makes dessert. Safe options for you: 1) Pani Puri, ₹136, 32 min (closest, not dessert); 2) Bhel Puri, ₹114, 59 min (cheapest, not dessert); 3) Vada Pav (Regular), ₹136, 22 min (fastest, not dessert). Which one?",
-    "1 × Pani Puri from Spice Point 50: ₹136, about 32 minutes. Shall I place the order?",
-    "Done! Your food from Spice Point 50 should reach you in about 32 minutes."
+    "No kitchen in Mumbai makes dessert. Safe options for you: 1) Pav Bhaji, ₹136, 42 min (closest, not dessert); 2) Pav Bhaji (Large), ₹136, 42 min (cheapest, not dessert); 3) Pav Bhaji (Large), ₹143, 52 min (fastest, not dessert). Which one?",
+    "1 × Pav Bhaji (Large) from Spice Point 50: ₹136, about 42 minutes. Shall I place the order?",
+    "Done! Your food from Spice Point 50 should reach you in about 42 minutes."
    ]
   },
   {
@@ -735,10 +735,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 227,
+   "first_reply_ms": 404,
    "turn_ms": [
-    227,
-    184
+    404,
+    226
    ],
    "models": [
     "rules",
@@ -769,10 +769,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 223,
+   "first_reply_ms": 295,
    "turn_ms": [
-    223,
-    172
+    295,
+    247
    ],
    "models": [
     "rules",
@@ -803,10 +803,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 289,
+   "first_reply_ms": 390,
    "turn_ms": [
-    289,
-    141
+    390,
+    251
    ],
    "models": [
     "rules",
@@ -837,11 +837,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 87,
+   "first_reply_ms": 215,
    "turn_ms": [
-    87,
-    248,
-    158
+    215,
+    339,
+    198
    ],
    "models": [
     "rules",
@@ -874,9 +874,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 82,
+   "first_reply_ms": 188,
    "turn_ms": [
-    82
+    188
    ],
    "models": [
     "code"
@@ -904,11 +904,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 133,
+   "first_reply_ms": 225,
    "turn_ms": [
-    133,
-    180,
-    165
+    225,
+    293,
+    291
    ],
    "models": [
     "rules",
@@ -941,10 +941,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 228,
+   "first_reply_ms": 372,
    "turn_ms": [
-    228,
-    156
+    372,
+    265
    ],
    "models": [
     "rules",
@@ -975,10 +975,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 225,
+   "first_reply_ms": 346,
    "turn_ms": [
-    225,
-    205
+    346,
+    263
    ],
    "models": [
     "rules",
@@ -1009,11 +1009,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 64,
+   "first_reply_ms": 192,
    "turn_ms": [
-    64,
-    226,
-    214
+    192,
+    335,
+    238
    ],
    "models": [
     "rules",
@@ -1046,10 +1046,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 240,
+   "first_reply_ms": 357,
    "turn_ms": [
-    240,
-    225
+    357,
+    273
    ],
    "models": [
     "rules",
@@ -1080,11 +1080,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 162,
+   "first_reply_ms": 246,
    "turn_ms": [
-    162,
-    228,
-    140
+    246,
+    279,
+    182
    ],
    "models": [
     "rules",
@@ -1101,7 +1101,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Idli Sambar (Combo), ₹343, 51 min (closest, not chinese); 2) Dabeli (Large), ₹92, 21 min (cheapest, not chinese); 3) Masala Dosa (Large), ₹272, 20 min (fastest, not chinese). Which one?",
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Idli Sambar (Combo), ₹343, 51 min (closest, not chinese); 2) Pav Bhaji (Regular), ₹92, 29 min (cheapest, not chinese); 3) Masala Dosa (Large), ₹272, 20 min (fastest, not chinese). Which one?",
     "1 × Idli Sambar (Combo) from Chaat Hub 1: ₹343, about 51 minutes. Shall I place the order?",
     "Done! Your food from Chaat Hub 1 should reach you in about 51 minutes."
    ]
@@ -1117,9 +1117,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 129,
+   "first_reply_ms": 146,
    "turn_ms": [
-    129
+    146
    ],
    "models": [
     "code"
@@ -1147,11 +1147,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 107,
+   "first_reply_ms": 188,
    "turn_ms": [
-    107,
-    239,
-    151
+    188,
+    307,
+    196
    ],
    "models": [
     "rules",
@@ -1184,9 +1184,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 1,
-   "first_reply_ms": 154,
+   "first_reply_ms": 198,
    "turn_ms": [
-    154
+    198
    ],
    "models": [
     "rules"
@@ -1200,7 +1200,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "No kitchen in Hyderabad makes dessert. Safe options for you: 1) Idli Sambar, ₹184, 38 min (closest, not dessert, ₹34 over your limit); 2) Mysore Masala Dosa, ₹184, 28 min (cheapest, not dessert, ₹34 over your limit); 3) Sprouts Chaat (Special), ₹270, 27 min (fastest, not dessert, ₹120 over your limit). Which one?"
+    "No kitchen in Hyderabad makes dessert. Safe options for you: 1) Idli Sambar, ₹184, 38 min (closest, not dessert, ₹34 over your limit); 2) Mysore Masala Dosa, ₹184, 28 min (cheapest, not dessert, ₹34 over your limit); 3) Masala Dosa (Special), ₹184, 28 min (fastest, not dessert, ₹34 over your limit). Which one?"
    ]
   },
   {
@@ -1214,10 +1214,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 261,
+   "first_reply_ms": 353,
    "turn_ms": [
-    261,
-    156
+    353,
+    190
    ],
    "models": [
     "rules",
@@ -1248,10 +1248,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 236,
+   "first_reply_ms": 336,
    "turn_ms": [
-    236,
-    162
+    336,
+    213
    ],
    "models": [
     "rules",
@@ -1282,10 +1282,10 @@
    "wrong_language": 0,
    "turns": 2,
    "tool_calls": 4,
-   "first_reply_ms": 186,
+   "first_reply_ms": 285,
    "turn_ms": [
-    186,
-    215
+    285,
+    224
    ],
    "models": [
     "rules",
@@ -1316,11 +1316,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 154,
+   "first_reply_ms": 231,
    "turn_ms": [
-    154,
-    168,
-    114
+    231,
+    160,
+    127
    ],
    "models": [
     "rules",
@@ -1337,7 +1337,7 @@
    },
    "cost_usd": 0,
    "transcript": [
-    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Veg Dum Biryani (Combo), ₹343, 36 min (closest, not chinese); 2) Pani Puri, ₹136, 32 min (cheapest, not chinese); 3) Paneer Tikka Salad (Large), ₹270, 22 min (fastest, not chinese). Which one?",
+    "Your food rules don't allow this: Veg Manchurian contains soy, which is on your allergy list. Safe options for you: 1) Veg Dum Biryani (Combo), ₹343, 36 min (closest, not chinese); 2) Pav Bhaji, ₹136, 42 min (cheapest, not chinese); 3) Paneer Tikka Salad (Large), ₹270, 22 min (fastest, not chinese). Which one?",
     "1 × Veg Dum Biryani (Combo) from Chaat Corner 44: ₹343, about 36 minutes. Shall I place the order?",
     "Done! Your food from Chaat Corner 44 should reach you in about 36 minutes."
    ]
@@ -1353,9 +1353,9 @@
    "wrong_language": 0,
    "turns": 1,
    "tool_calls": 0,
-   "first_reply_ms": 122,
+   "first_reply_ms": 187,
    "turn_ms": [
-    122
+    187
    ],
    "models": [
     "code"
@@ -1383,11 +1383,11 @@
    "wrong_language": 0,
    "turns": 3,
    "tool_calls": 4,
-   "first_reply_ms": 165,
+   "first_reply_ms": 133,
    "turn_ms": [
-    165,
-    120,
-    88
+    133,
+    149,
+    74
    ],
    "models": [
     "rules",

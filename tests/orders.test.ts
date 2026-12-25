@@ -441,6 +441,19 @@ describe("group tables", () => {
     expect(await code(chooseKitchen(id, friend, kitchen))).toBe("HOST_ONLY");
     expect(await code(previewTable(id, await newUser()))).toBe("NOT_AT_TABLE");
   });
+  it("works out the rescue again when a friend leaves before the host says yes", async () => {
+    const { id, host, friend, third } = await seated();
+    for (const eater of [host, friend, third]) await acceptSuggestion(id, eater);
+    await placeTable(id, host, await previewTable(id, host));
+    await kitchenCancels(host, (await seenBy(id, host)).order!.id);
+    const all = (await seenBy(id, host)).rescue!;
+    await removeFriend(id, host, friend.id);
+    const rest = (await seenBy(id, host)).rescue!;
+    expect([all.items.length, rest.items.length]).toEqual([3, 2]);
+    expect(await code(acceptTableRescue(id, host, all))).toBe("RESCUE_CHANGED"); // the old button can't order for three
+    await acceptTableRescue(id, host, rest);
+    expect((await seenBy(id, host)).order).toMatchObject({ total: rest.total });
+  });
   it("lets only the host take a friend off the table, with their food, and only before ordering", async () => {
     const { id, host, friend, third } = await seated();
     const bill = await previewTable(id, host);
