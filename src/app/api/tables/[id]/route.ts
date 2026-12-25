@@ -7,6 +7,7 @@ import {
   chooseKitchen,
   placeTable,
   previewTable,
+  removeFriend,
   viewTable,
 } from "@/lib/domain/tables";
 import { body, route } from "@/lib/http";
@@ -21,6 +22,7 @@ const action = z.discriminatedUnion("do", [
   z.object({ do: z.literal("kitchen"), restaurant_id: z.string().max(20) }),
   z.object({ do: z.literal("dish"), dish_id: z.string().max(20), quantity: z.number().int().min(0).max(50) }),
   z.object({ do: z.literal("accept") }),
+  z.object({ do: z.literal("remove"), friend: z.uuid() }),
   z.object({ do: z.literal("bill") }),
   rescueSchema.extend({ do: z.literal("rescue") }),
   z.object({ do: z.literal("order"), confirmation_id: z.string().max(80), confirm_high_value: z.boolean().optional() }),
@@ -34,6 +36,7 @@ export const POST = route(async (request, { params }: Params) => {
   if (input.do === "bill") return Response.json(await previewTable(id, user));
   if (input.do === "kitchen") await chooseKitchen(id, user, input.restaurant_id);
   if (input.do === "dish") await chooseDish(id, user, input.dish_id, input.quantity);
+  if (input.do === "remove") await removeFriend(id, user, input.friend);
   if (input.do === "accept") await acceptSuggestion(id, user);
   if (input.do === "order") await placeTable(id, user, input);
   if (input.do === "rescue") await acceptTableRescue(id, user, input);

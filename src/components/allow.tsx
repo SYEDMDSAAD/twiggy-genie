@@ -28,6 +28,21 @@ export function TrustChoice({ value, onChange }: { value: number | null; onChang
   );
 }
 
+/** Shown before anybody signs in and again before they say yes. */
+export function CanAndCant() {
+  return (
+    <ul className="mt-5 grid gap-1.5">
+      <li>
+        <span className="font-semibold text-leaf">✓ It can</span> search menus, fill your cart and ask for your order.
+      </li>
+      <li>
+        <span className="font-semibold text-chilli">✕ It can't</span> change your food rules, raise its own limit or approve its
+        own order.
+      </li>
+    </ul>
+  );
+}
+
 export function Allow({
   app,
   goesTo,
@@ -59,15 +74,7 @@ export function Allow({
         Signed in as {person}. After this you go to <span className="font-semibold text-ink">{goesTo}</span>. If you didn't start
         this yourself, say no.
       </p>
-      <ul className="mt-5 grid gap-1.5">
-        <li>
-          <span className="font-semibold text-leaf">✓ It can</span> search menus, fill your cart and ask for your order.
-        </li>
-        <li>
-          <span className="font-semibold text-chilli">✕ It can't</span> change your food rules, raise its own limit or approve its
-          own order.
-        </li>
-      </ul>
+      <CanAndCant />
       <div className="mt-6">
         <TrustChoice value={max} onChange={setMax} />
       </div>

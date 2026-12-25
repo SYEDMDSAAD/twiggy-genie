@@ -3,7 +3,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { hashToken, issueToken } from "./auth";
 import { pool, row } from "./db";
-import { cleanName, createPass } from "./domain/pass";
+import { cleanName, createPass, roomForPass } from "./domain/pass";
 import type { User } from "./domain/types";
 
 const ACCESS_DAYS = 1;
@@ -116,6 +116,7 @@ export async function answerRequest(
 ) {
   const back = new URL(request.redirect_uri);
   if (allow) {
+    await roomForPass(user.id);
     const code = randomBytes(32).toString("base64url");
     await pool.query("DELETE FROM oauth_codes WHERE expires_at < now()");
     await pool.query(

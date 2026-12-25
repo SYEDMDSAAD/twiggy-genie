@@ -85,14 +85,22 @@ export const cleanName = (name = "") =>
     .trim()
     .slice(0, 40) || "My assistant";
 
-export async function createPass(userId: string, name: string | undefined, maxOrder: number | null): Promise<string> {
+/** Also asked on the sign-in page, so nobody hears about it only after they said yes. */
+export async function roomForPass(userId: string) {
   const { n } = (await row<{ n: number }>(
     pool,
     "SELECT count(*)::int AS n FROM passes WHERE user_id = $1 AND stopped_at IS NULL",
     [userId],
   ))!;
   if (n >= MAX_PASSES)
-    throw new DomainError("TOO_MANY_PASSES", `You have ${MAX_PASSES} assistants connected. Disconnect one that you don't use.`);
+    throw new DomainError(
+      "TOO_MANY_PASSES",
+      `You have ${MAX_PASSES} assistants connected. Stop one that you don't use, on the Connect page.`,
+    );
+}
+
+export async function createPass(userId: string, name: string | undefined, maxOrder: number | null): Promise<string> {
+  await roomForPass(userId);
   const id = `pas_${randomBytes(9).toString("base64url")}`;
   await pool.query("INSERT INTO passes (id, user_id, name, max_order) VALUES ($1,$2,$3,$4)", [
     id,

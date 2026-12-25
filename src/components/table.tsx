@@ -6,6 +6,9 @@ import { Checks, Progress, stepButton, VegMark } from "./food";
 import { RescueCard } from "./rescue";
 import { dietName, ProfileFields, readProfile } from "./profile-form";
 
+/** A host who only looked around is called "Guest", which would read oddly to their friends. */
+const hostName = (table: any, inSentence = false) => (table.host !== "Guest" ? table.host : inSentence ? "the host" : "The host");
+
 export function Table({
   id,
   host,
@@ -101,6 +104,12 @@ export function Table({
           <ProfileFields cities={{ [city]: areas }} initialCity={city} short budget />
           <button className="btn-main text-lg">Join the table</button>
         </form>
+        <p className="mt-4">
+          Already have an account?{" "}
+          <a href={`/?next=/table/${id}`} className="font-semibold underline underline-offset-4">
+            Log in
+          </a>
+        </p>
         {alert}
       </main>
     );
@@ -134,6 +143,17 @@ export function Table({
           >
             {m.you ? "You" : m.name}, {dietName(m.diet)}
             {table.kitchen && !ordered && !table.rescue && (m.chosen ? " ✓" : ", choosing")}
+            {m.id && !ordered && (
+              <button
+                className="-my-1.5 -mr-3 ml-1 min-h-10 min-w-10 text-ink-2 hover:text-chilli"
+                disabled={busy}
+                aria-label={`Take ${m.name} off the table`}
+                title={`Take ${m.name} off the table`}
+                onClick={() => send({ do: "remove", friend: m.id })}
+              >
+                ✕
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -166,7 +186,7 @@ export function Table({
           )}
           {table.rescue && !table.you_host && (
             <p className="mt-1">
-              Genie found the food again at {table.rescue.restaurant.name}. {table.host} only has to say yes.
+              Genie found the food again at {table.rescue.restaurant.name}. {hostName(table)} only has to say yes.
             </p>
           )}
           {!table.rescue && (
@@ -226,7 +246,7 @@ function Kitchens({ table, send, busy }: Part) {
           ? "Someone's budget or diet rules out every open kitchen. A slightly higher budget usually helps."
           : table.you_host
             ? "Pick one. Everyone gets a safe suggestion, and can change it."
-            : `${table.host} picks the kitchen. Then you choose your own food.`}
+            : `${hostName(table)} picks the kitchen. Then you choose your own food.`}
       </p>
       <ul className="mt-5 grid gap-5 md:grid-cols-3">
         {table.plans.map((p: any, i: number) => (
@@ -466,7 +486,7 @@ function TableBill({ table, onError, onOrdered }: { table: any; onError: (m: str
                 : `Order for everyone, ${rupees(bill.total)}`}
           </button>
         ) : (
-          <p className="mt-4 text-ink-2">{table.host} orders for everyone when you are all ready.</p>
+          <p className="mt-4 text-ink-2">{hostName(table)} orders for everyone when you are all ready.</p>
         )}
       </div>
     </section>
@@ -500,7 +520,9 @@ function Ordered({ table, onKitchenCancels }: { table: any; onKitchenCancels: ()
             {!owing.length && <li className="text-ink-2">Only you ate, so there is nothing to split.</li>}
           </ul>
         ) : (
-          <p className="mt-2">{me.share > 0 ? `You pay ${table.host} ${rupees(me.share)}.` : "You had nothing on this bill."}</p>
+          <p className="mt-2">
+            {me.share > 0 ? `You pay ${hostName(table, true)} ${rupees(me.share)}.` : "You had nothing on this bill."}
+          </p>
         )}
       </section>
       <div className="drop-shadow-md">

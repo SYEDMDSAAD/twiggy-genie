@@ -2,6 +2,7 @@
 // pays more for a dish than they already agreed to.
 import type { Catalog } from "./catalog";
 import { etaMinutes } from "./geo";
+import { roleOf } from "./meal";
 import { baseName, NOT_A_MEAL } from "./pivot";
 import { isSafe, type Eater } from "./policy";
 import type { Dish, Restaurant, User } from "./types";
@@ -23,6 +24,16 @@ export interface Rescue {
   eta: number;
 }
 
+const sameKind = (a: Dish, b: Dish) => baseName(a.name) === baseName(b.name);
+/** How well one dish stands in for another. The same dish wins, then the same part of a meal: a curry for a curry, rice for rice. */
+const closeness = (d: Dish, old: Dish) =>
+  (sameKind(d, old) ? 10 : 0) +
+  (roleOf(d.name) === roleOf(old.name) ? 2 : 0) -
+  (d.veg_type === old.veg_type ? 0 : 2) -
+  (NOT_A_MEAL.has(baseName(d.name)) === NOT_A_MEAL.has(baseName(old.name)) ? 0 : 4) - // a sweet is no dinner
+  Math.abs(d.spice_level - old.spice_level) * 0.4 +
+  d.rating / 5;
+
 /** Pure, so it can be tested without a database. Null means that no single kitchen can replace the whole order fairly. */
 export function findRescue(catalog: Catalog, to: Pick<User, "city" | "lat" | "lng">, lost: Lost[]): Rescue | null {
   if (!lost.length) return null;
@@ -32,23 +43,23 @@ export function findRescue(catalog: Catalog, to: Pick<User, "city" | "lat" | "ln
   for (const restaurant of catalog.restaurants.values()) {
     if (restaurant.id === from.id || restaurant.city !== to.city || !restaurant.is_open) continue;
     const menu = catalog.menus.get(restaurant.id)!;
+    const options = lost.map((l) => menu.filter((d) => isSafe(d, l.eater) && d.price <= l.price));
+    if (options.some((list) => !list.length)) continue; // someone would go hungry
+
     const picks: Rescue["picks"] = [];
-    let score = 0;
-    for (const { eater, dish: old, quantity, price } of lost) {
-      const isSame = (d: Dish) => baseName(d.name) === baseName(old.name);
-      const closeness = (d: Dish) =>
-        (isSame(d) ? 10 : 0) +
-        (restaurant.cuisine === from.cuisine ? 2 : 0) -
-        (d.veg_type === old.veg_type ? 0 : 2) -
-        (NOT_A_MEAL.has(baseName(d.name)) === NOT_A_MEAL.has(baseName(old.name)) ? 0 : 4) - // a sweet is no dinner
-        Math.abs(d.spice_level - old.spice_level) * 0.4 +
-        d.rating / 5;
-      const [dish] = menu.filter((d) => isSafe(d, eater) && d.price <= price).sort((a, b) => closeness(b) - closeness(a));
-      if (!dish) break;
-      score += closeness(dish) / lost.length;
-      picks.push({ dish, quantity, replaces: old.name, same: isSame(dish) });
+    let score = restaurant.cuisine === from.cuisine ? 2 : 0;
+    const exact = (i: number) => Number(options[i].some((d) => sameKind(d, lost[i].dish)));
+    // Lines that this kitchen can replace exactly choose first, so that no other line takes their dish.
+    for (const i of [...lost.keys()].sort((a, b) => exact(b) - exact(a))) {
+      const { eater, dish: old, quantity } = lost[i];
+      // Somebody who ordered two different dishes doesn't want one of them twice.
+      const twice = (d: Dish) =>
+        lost.some((l, j) => picks[j] && l.eater === eater && !sameKind(l.dish, old) && sameKind(picks[j].dish, d));
+      const value = (d: Dish) => closeness(d, old) - (twice(d) ? 5 : 0);
+      const dish = options[i].reduce((a, b) => (value(b) > value(a) ? b : a));
+      score += value(dish) / lost.length;
+      picks[i] = { dish, quantity, replaces: old.name, same: sameKind(dish, old) };
     }
-    if (picks.length < lost.length) continue; // someone would go hungry
     const eta = etaMinutes(Math.max(...picks.map((p) => p.dish.prep_minutes)), restaurant, to);
     score -= eta / 15; // they already waited once, so speed counts
     const total = picks.reduce((n, p) => n + p.dish.price * p.quantity, 0);

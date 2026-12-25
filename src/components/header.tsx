@@ -20,6 +20,7 @@ export function Logo() {
   );
 }
 
+/** "approve" is any page where a person signs in or decides. It has no tab, and nothing there should lead away. */
 export type Page = "order" | "orders" | "trust" | "connect" | "approve";
 const LINKS = [
   ["order", "/", "Order"],
@@ -49,7 +50,7 @@ export function Header({ active, signedIn, children }: { active?: Page; signedIn
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
           {children}
-          {!signedIn && active && active !== "order" && (
+          {!signedIn && (active === "trust" || active === "connect") && (
             <Link href="/" className="btn-main px-4">
               Start ordering
             </Link>

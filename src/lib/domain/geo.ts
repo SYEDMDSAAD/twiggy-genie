@@ -69,6 +69,8 @@ export const CITIES: Record<string, { lat: number; lng: number; areas: Record<st
     },
   },
 };
+/** The names of the areas in each city, for the forms. */
+export const AREAS = Object.fromEntries(Object.entries(CITIES).map(([name, c]) => [name, Object.keys(c.areas)]));
 
 const CITY_ALIASES: Record<string, string> = {
   bangalore: "Bengaluru",

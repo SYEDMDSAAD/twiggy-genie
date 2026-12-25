@@ -2,6 +2,7 @@
 // Dinner Rescue on screen: what went wrong, what Genie found, and one button.
 import { useState } from "react";
 import { rupees } from "@/lib/client";
+import { HIGH_VALUE_LIMIT } from "@/lib/domain/policy";
 import type { RescueView } from "@/lib/domain/rescue";
 import { VegMark } from "./food";
 
@@ -19,7 +20,7 @@ export function RescueCard({
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const large = rescue.total > 2000;
+  const large = rescue.total > HIGH_VALUE_LIMIT;
   const yes = async () => {
     if (large && !asked) return setAsked(true);
     setBusy(true);

@@ -214,6 +214,18 @@ describe("an assistant with a pass", () => {
     expect((await call(token, "cancel_order", { order_id: own.order_id })).status).toBe("CANCELLED");
   });
 
+  it("needs two yeses from the person above ₹2,000, whatever the assistant says it asked", async () => {
+    const { user, token, session } = await setup();
+    const { confirmation_id, result } = await order(token, 9);
+    expect(result.error.code).toBe("HIGH_VALUE_CONFIRMATION_REQUIRED");
+    await call(token, "place_order", { confirmation_id, confirm_high_value: true }); // without asking anybody
+    const { total } = (await waitingApproval(user))!;
+    expect(total).toBeGreaterThan(2000);
+    expect((await send(answer, session, { approve: true }, confirmation_id)).error.code).toBe("HIGH_VALUE_CONFIRMATION_REQUIRED");
+    const twice = await send(answer, session, { approve: true, confirm_high_value: true }, confirmation_id);
+    expect(twice.order).toMatchObject({ status: "PLACED", total });
+  });
+
   describe("signing in with one link", () => {
     const back = "https://claude.example/callback";
     const verifier = "v".repeat(50);
@@ -273,6 +285,12 @@ describe("an assistant with a pass", () => {
       expect(new URL((await send(allow, session, { request, allow: null })).redirect).searchParams.get("error")).toBe(
         "access_denied",
       );
+    });
+    it("says on the sign-in page that there are too many assistants, and not only after the yes", async () => {
+      const s = await signIn();
+      for (let i = 0; i < 9; i++) await connect(s.user, { name: `Number ${i}`, max_order: null });
+      const more = await send(allow, s.session, { request: s.request, allow: { max_order: null } });
+      expect(more.error.code).toBe("TOO_MANY_PASSES");
     });
     it("sends people only to addresses that are safe and registered", () => {
       for (const bad of ["javascript:alert(1)", "data:text/html,x", "http://evil.example/cb", "https://a.example/#x", "nonsense"])

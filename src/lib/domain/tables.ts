@@ -187,6 +187,15 @@ export async function chooseKitchen(id: string, user: User, restaurantId: string
   });
 }
 
+/** The host takes somebody off the table, for example a friend who joined twice. Their food goes with them. */
+export async function removeFriend(id: string, user: User, friendId: string) {
+  await changeTable(id, user, async (db, table) => {
+    hostOnly(table, user);
+    if (friendId === user.id) throw new DomainError("HOST_STAYS", "You host this table, so you can't leave it.");
+    await db.query("DELETE FROM table_members WHERE table_id = $1 AND user_id = $2", [id, friendId]);
+  });
+}
+
 /** One friend changes their own food. Their own rules apply, whoever pays. */
 export async function chooseDish(id: string, user: User, dishId: string, quantity: number) {
   await changeTable(id, user, async (db, table) => {
@@ -393,6 +402,7 @@ export async function viewTable(id: string, viewer: User, now = new Date()) {
       host: isHost(table, seat.user),
       chosen: seat.lines.length > 0 && seat.lines.every((l) => l.chosen),
       share: shareOf(seat),
+      ...(isHost(table, viewer) && !isHost(table, seat.user) && { id: seat.user.id }), // so the host can take them off the table
       items: seat.lines.map(({ dish, quantity }) => ({
         dish_id: dish.id,
         name: dish.name,

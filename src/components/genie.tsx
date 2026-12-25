@@ -337,7 +337,7 @@ export function Genie({
         <p className="mb-5 text-ink-2">
           Genie and every assistant you connect follow these. Only you can loosen them, and only here.
         </p>
-        <form {...handledBy(saveRules)} key={JSON.stringify(user)}>
+        <form key={JSON.stringify(user)} {...handledBy(saveRules)}>
           <ProfileFields cities={cities} profile={user} />
           {rulesProblem && (
             <p role="alert" className="mt-4 font-semibold text-chilli">

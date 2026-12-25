@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, rupees } from "@/lib/client";
 import type { OrderView, waitingApproval } from "@/lib/domain/orders";
 import type { PassView } from "@/lib/domain/pass";
+import { HIGH_VALUE_LIMIT } from "@/lib/domain/policy";
 import { Checks, itemList, VegMark } from "./food";
 
 type Waiting = NonNullable<Awaited<ReturnType<typeof waitingApproval>>>;
@@ -13,6 +14,7 @@ export function Approval({ page }: { page?: boolean }) {
   const [waiting, setWaiting] = useState<Waiting | null>();
   const [done, setDone] = useState<{ assistant: string; order: OrderView | null; pass?: PassView }>();
   const [hidden, setHidden] = useState(""); // "Decide later" hides one bill, not the next one
+  const [once, setOnce] = useState(""); // the large bill they said yes to once. It needs a second yes.
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -34,11 +36,13 @@ export function Approval({ page }: { page?: boolean }) {
 
   async function answer(approve: boolean) {
     if (!waiting) return;
+    const large = waiting.total > HIGH_VALUE_LIMIT;
+    if (approve && large && once !== waiting.confirmation_id) return setOnce(waiting.confirmation_id);
     setBusy(true);
     setError("");
     try {
       const { order } = await api<{ order: OrderView | null }>(`/api/approvals/${waiting.confirmation_id}`, {
-        body: { approve },
+        body: { approve, ...(approve && large && { confirm_high_value: true }) },
       });
       const { passes } = await api<{ passes: PassView[] }>("/api/passes");
       setDone({ assistant: waiting.assistant, order, pass: passes.find((p) => p.id === waiting.pass_id) });
@@ -115,7 +119,7 @@ export function Approval({ page }: { page?: boolean }) {
               )}
               <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
                 <button className="btn-main text-lg" disabled={busy} onClick={() => answer(true)}>
-                  Approve {rupees(waiting.total)}
+                  {once === waiting.confirmation_id ? "Are you sure? Order for" : "Approve"} {rupees(waiting.total)}
                 </button>
                 <button className="btn-quiet" disabled={busy} onClick={() => answer(false)}>
                   Not this one

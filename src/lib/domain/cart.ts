@@ -87,12 +87,12 @@ class Refusal extends DomainError {
 
 export const addToCart = (user: User, input: AddInput) => save(user, (db) => change(db, user, input));
 
-/** Puts exactly these dishes in the cart. If one of them is refused, the cart stays as it was. */
+/** Puts exactly these dishes in the cart, and adds up a dish that is listed twice. If one of them is refused, the cart stays as it was. */
 export const fillCart = (user: User, lines: { dish_id: string; quantity: number }[]) =>
   save(user, async (db) => {
     await lockCart(db, user.id);
     await db.query("DELETE FROM cart_items WHERE user_id = $1", [user.id]);
-    for (const line of lines) await change(db, user, { ...line, mode: "set" });
+    for (const { dish_id, quantity } of lines) await change(db, user, { dish_id, quantity });
   });
 
 async function save(user: User, work: (db: Db) => Promise<void>) {
