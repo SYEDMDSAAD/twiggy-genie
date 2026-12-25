@@ -1,9 +1,10 @@
 // What Genie says when a step leaves nothing to decide. Code writes these lines, so they are instant and always match the bill.
+import type { CartView } from "../domain/cart";
 import type { OrderView, Preview } from "../domain/orders";
 import type { Card } from "./cards";
 import type { Language } from "./language";
 
-const offers = (dishes: Card[], or: string, price = " ₹") =>
+export const offers = (dishes: Pick<Card, "dish_name" | "price">[], or: string, price = " ₹") =>
   dishes.map((d) => `${d.dish_name}${price}${d.price}`).join(` ${or} `);
 const list = (items: { quantity: number; name: string }[]) => items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
 
@@ -19,7 +20,7 @@ export function kitchenChanged(left: string, language: Language): string {
  * had to go, and `renewed` means the user said yes to a bill that was too old or had changed.
  */
 export function askToOrder(
-  bill: Preview,
+  bill: CartView,
   language: Language,
   { unchecked = [], replaced, renewed }: { unchecked?: string[]; replaced?: string; renewed?: boolean } = {},
 ): string {
@@ -42,6 +43,14 @@ export function askForAWish(language: Language, { noCart = false } = {}): string
   if (language.startsWith("Hinglish"))
     return `${noCart ? "Aapka cart abhi khaali hai. " : ""}Kya khane ka mann hai? Koi dish, taste ya budget bataiye, jaise ₹300 ke andar kuch teekha.`;
   return `${noCart ? "Your cart is still empty. " : ""}What are you in the mood for? Name a dish, a taste or a price, such as something spicy under ₹300.`;
+}
+
+/** For words that only an AI model could read, while none can be reached. Leads back to the bill that is waiting, if there is one. */
+export function notUnderstood(language: Language, cart: CartView): string {
+  const next = cart.items.length ? askToOrder(cart, language) : askForAWish(language);
+  if (language.startsWith("Hindi")) return `माफ़ कीजिए, यह समझ नहीं आया। ${next}`;
+  if (language.startsWith("Hinglish")) return `Maaf kijiye, yeh samajh nahi aaya. ${next}`;
+  return `Sorry, I didn't understand that. ${next}`;
 }
 
 export function greet(language: Language): string {

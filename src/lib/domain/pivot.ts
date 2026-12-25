@@ -1,5 +1,5 @@
 // Smart Pivot: when a request can't be met, offer up to three real alternatives instead of "sorry".
-// Diet, allergens, city and open kitchens are never relaxed. Only taste, price and time are.
+// Diet, allergens, city and open kitchens are never relaxed. Only taste, price, time and rating are.
 import type { Catalog } from "./catalog";
 import { baseName } from "./dish-name";
 export { baseName };
@@ -16,7 +16,10 @@ export interface Wanted {
   max_spice?: number;
   near?: Dish;
   restaurant_id?: string;
+  min_rating?: number;
   exclude_cuisines?: string[];
+  /** Kinds of dish they have already been shown, in small letters. */
+  seen?: Set<string>;
 }
 
 export interface Alternative {
@@ -118,7 +121,7 @@ export function pivot(catalog: Catalog, user: User, eater: Eater, want: Wanted):
   for (const restaurant of catalog.restaurants.values()) {
     if (restaurant.city !== user.city || !restaurant.is_open || excluded(restaurant, want.exclude_cuisines)) continue;
     for (const dish of catalog.menus.get(restaurant.id)!) {
-      if (!isSafe(dish, eater) || dish.id === want.near?.id) continue;
+      if (!isSafe(dish, eater) || dish.id === want.near?.id || want.seen?.has(baseName(dish.name).toLowerCase())) continue;
       const eta = etaMinutes(dish.prep_minutes, restaurant, user);
       candidates.push({ dish, restaurant, eta, score: similarity(dish, restaurant, eta, want, catalog) });
     }
@@ -189,6 +192,7 @@ function similarity(dish: Dish, restaurant: Restaurant, eta: number, want: Wante
   }
   if (want.max_price !== undefined && dish.price > want.max_price) score -= 1 + (dish.price - want.max_price) / 100;
   if (want.max_eta_minutes !== undefined && eta > want.max_eta_minutes) score -= 1 + (eta - want.max_eta_minutes) / 15;
+  if (want.min_rating !== undefined) score -= Math.max(0, want.min_rating - restaurant.rating);
   if (want.min_spice !== undefined) score -= Math.max(0, want.min_spice - dish.spice_level) * 0.8;
   if (want.max_spice !== undefined) score -= Math.max(0, dish.spice_level - want.max_spice) * 0.8;
   return score;
@@ -204,6 +208,8 @@ function tradeOffs({ dish, restaurant, eta }: Candidate, want: Wanted): string[]
   if (want.max_price !== undefined && dish.price > want.max_price) out.push(`₹${dish.price - want.max_price} over your limit`);
   if (want.max_eta_minutes !== undefined && eta > want.max_eta_minutes)
     out.push(`${eta - want.max_eta_minutes} min slower than you asked`);
+  if (want.min_rating && restaurant.rating < want.min_rating - 0.001)
+    out.push(`kitchen rated ${restaurant.rating.toFixed(1)}, not ${want.min_rating}`);
   if (want.min_spice !== undefined && dish.spice_level < want.min_spice) out.push("less spicy");
   if (want.max_spice !== undefined && dish.spice_level > want.max_spice) out.push("spicier");
   if (want.near && !missing.length && baseName(want.near.name) !== baseName(dish.name)) out.push(`instead of ${want.near.name}`);

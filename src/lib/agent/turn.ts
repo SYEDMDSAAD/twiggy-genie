@@ -21,6 +21,7 @@ import {
   mealByName,
   namedDishes,
   newQuantity,
+  notInCart,
   notSoldWords,
   plainOrder,
   REFUSE,
@@ -455,7 +456,9 @@ class Turn {
       shown.tools.some((t) => t.name === "search_restaurants" && t.ok && (!meal || (t.args as { meal?: string }).meal === meal));
     const added = shown.tools.some((t) => t.name === "add_to_cart" && t.ok);
     if (shown.order || (shown.preview && !searched("for_cart") && (added || !searched()))) return;
-    const options = this.deck.pick(shown.text, this.inCart);
+    // "I removed the Masala Dosa" shouldn't come with a card that offers it again.
+    const theirs = [...this.context.cart.items.map((i) => i.name), ...this.inCart];
+    const options = this.deck.pick(shown.text, theirs);
     if (options?.items.length) this.send({ type: "options", ...options });
   }
 
@@ -594,6 +597,15 @@ class Turn {
     if (wrongName) return wrongName;
     if (call.name === "preview_order" && !this.cart.items.length)
       return { code: "EMPTY_CART", message: "The cart is empty. Add a dish first, or ask what the user wants." };
+    const missing =
+      call.name === "add_to_cart" && call.args.quantity === 0
+        ? notInCart(this.input.message, this.dishes.all, this.inCart).join(" ")
+        : "";
+    if (missing)
+      return {
+        code: "NOT_IN_CART",
+        message: `The cart has no ${missing}, so nothing was removed. Say so, and ask what they want.`,
+      };
     if (call.name === "add_to_cart" && this.onlySubstitutes && !isByCode(call))
       return {
         code: "ASK_FIRST",

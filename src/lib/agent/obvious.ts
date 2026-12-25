@@ -1,7 +1,7 @@
 // Some messages leave nothing to interpret. Code handles those steps before the model speaks, so they work every time.
 import { joined, queryTokens } from "../domain/catalog";
 import { OFTEN_ASKED } from "../domain/pivot";
-import { mentions } from "../domain/policy";
+import { mentions, ruledOut } from "../domain/policy";
 import { spell } from "./cards";
 import { N, num } from "./numbers";
 import { CUISINES, withoutRefusals } from "./refused";
@@ -72,6 +72,11 @@ const MAIN_WITH_STAPLE = new RegExp(
 const WHAT_IS_THERE =
   /^(?:(?:please|can i see|show me|show|see|the|your|full|pura|poora) )*menu(?: (?:please|dikhao|dikha do|batao|kya hai))*[?.!]*$|^what (?:all )?(?:do|can) (?:you|i) (?:have|sell|offer|serve|get|order|eat)(?: here| today| now)?[?.!]*$|^kya(?: kya)? (?:hai|milega|milta hai)(?: yahan)?[?.!]*$/i;
 const SPICY = /spicy|teekha|hot\b/i;
+/** The filters of an earlier search without what it looked for. "Jain food" was a filter too. */
+const filtersOf = ({ exclude_dishes, meal, limit, query = "", ...filters }: Record<string, any>) => {
+  const { diet } = ruledOut(query);
+  return { ...(diet && { diet }), ...filters };
+};
 const add = (dish_id: string, quantity = 1): ToolCall => ({
   id: `code_add_${Date.now()}`,
   name: "add_to_cart",
@@ -182,6 +187,14 @@ export function offDiet(message: string, diet: string, dishNames: string[]): str
   return words.filter((w) => ruledOut(w) || menu.has(w)).join(" ");
 }
 
+const ANY_DISH = new Set(["curry", "bowl"]);
+/** Foods a message names that the cart doesn't have at all, such as the rice in "remove the rice" if Genie had only suggested it. */
+export function notInCart(message: string, allDishes: string[], inCart: string[]): string[] {
+  const menu = new Set(queryTokens(allDishes.join(" ")));
+  const named = queryTokens(message).filter((w) => menu.has(w) && !ANY_DISH.has(w));
+  return named.some((w) => inCart.some((name) => mentions(name, w))) ? [] : named;
+}
+
 /** The curry and the side of a meal asked for by name, such as dal chawal, if the best kitchen for it has just those. */
 export function mealByName(query: string, [curry, side]: { id: string; name: string }[] = []): string[] {
   const words = queryTokens(query);
@@ -222,15 +235,14 @@ export function obviousCalls(s: Situation): ToolCall[] {
     ];
   }
   if (MORE.test(message) && s.lastSearch && !(PAIR.test(message) && inCart.length)) {
-    const { exclude_dishes, meal, limit, query, ...filters } = s.lastSearch;
-    return [search({ ...filters, exclude_dishes: [...new Set([...s.alreadyOffered, ...inCart.map((i) => i.name)])], limit: 6 })];
+    const exclude_dishes = [...new Set([...s.alreadyOffered, ...inCart.map((i) => i.name)])];
+    return [search({ ...filtersOf(s.lastSearch), exclude_dishes, limit: 6 })];
   }
   // "No, I don't want South Indian": the same wish again, or the new one that follows. `turn.ts` leaves the refused cuisine out.
   if (s.lastSearch && withoutRefusals(message) !== message) {
-    const { exclude_dishes, meal, limit, query, ...filters } = s.lastSearch;
     const wish = understood(message, [...s.allDishes, ...CUISINES]);
     if (wish && Object.keys(wish).length) return [search(wish)];
-    if (wish && !query) return [search(filters)];
+    if (wish && !queryTokens(s.lastSearch.query ?? "").length) return [search(filtersOf(s.lastSearch))];
   }
   // The server would refuse it, so look straight away for the closest dish they do eat. A "no" then always comes with an offer.
   const wrong = offDiet(message, s.diet, s.allDishes);

@@ -79,13 +79,44 @@ export function parseAllergens(input: string[]): { known: string[]; unverified: 
 }
 const isTracked = (name: string) => (ALLERGENS as readonly string[]).includes(name);
 
-/** The user's own rules, plus anything extra to avoid this time. An extra can only add to the profile, never take away. */
-export function eaterFor(user: User, extra: string[] = []): { eater: Eater; untracked: string[] } {
+const ONION = /^(?:onions?|garlic|pyaa?z|lehsun|lahsun)$/;
+const MEAT = /\bnon[ -]?veg|chicken|mutton|fish|prawn|crab|\beggs?\b/;
+const NOT_SPICY = /\b(?:not|no|non|less|kam)[ -](?:too |very |so )?(?:spicy|teekha)\b/g;
+const LEFT_OUT =
+  /\b(?:allergic to|allergy to|without|free of|no|bina) (?!more\b|less\b)((?:tree )?[a-z]+)|\b([a-z]+)[ -]free\b|\beggless\b/g;
+
+/** A diet named in a request, such as "veg biryani" or "vegan". */
+function dietIn(text: string): Exclude<Diet, "nonveg"> | "vegan" | undefined {
+  if (/\bno[nt][ -](?:a |an )?(?:pure )?(?:veg|jain)/.test(text)) return undefined;
+  const [named] = text.match(/\b(?:jain|vegan)\b/) ?? [];
+  if (named) return named as "jain" | "vegan";
+  if (/\begg[ei]tarian\b/.test(text)) return "eggetarian";
+  return /\b(?:pure)?veg(?:etarian)?\b/.test(text) && !MEAT.test(text) ? "veg" : undefined; // "veg and chicken" is for two people
+}
+
+/**
+ * What the words of a request rule out, so that "no peanuts" never finds a peanut chikki. `rest` is what is left to look for.
+ * Jain food has no onion or garlic, so that is how someone gets a meal without them.
+ */
+export function ruledOut(request: string) {
+  const text = request.toLowerCase();
+  const avoid: string[] = [];
+  const rest = text.replace(NOT_SPICY, " mild ").replace(LEFT_OUT, (_, food, free) => {
+    avoid.push(food ?? free ?? "egg");
+    return " ";
+  });
+  const noOnion = avoid.some((food) => ONION.test(food)) && !MEAT.test(text);
+  const diet = noOnion ? "jain" : dietIn(text);
+  return { rest, diet, noOnion, avoid: diet === "jain" ? avoid.filter((food) => !ONION.test(food)) : avoid };
+}
+
+/** The user's own rules, plus a diet or foods to keep to this time. That can only add to the profile, never take away. */
+export function eaterFor(user: User, extra: string[] = [], diet = user.diet): { eater: Eater; untracked: string[] } {
   const more = parseAllergens(extra);
   return {
     untracked: more.unverified,
     eater: {
-      diet: user.diet,
+      diet: isStricter(diet, user.diet) ? diet : user.diet,
       allergens: [...new Set([...user.allergens, ...more.known])],
       unverified_allergens: [...user.unverified_allergens, ...more.unverified],
     },

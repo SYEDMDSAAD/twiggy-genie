@@ -1,6 +1,6 @@
 import { pool, rows } from "../db";
 import { distanceKm, etaMinutes, withinHours } from "./geo";
-import { eaterFor, isSafe, mentions, violations, type Eater } from "./policy";
+import { eaterFor, isSafe, mentions, ruledOut, violations, type Eater } from "./policy";
 import { baseName, excluded, NOT_A_MEAL, notHere, notSold, pivot, wordsOf, type Alternative } from "./pivot";
 import { DomainError, type Dish, type Restaurant, type User } from "./types";
 
@@ -93,6 +93,7 @@ export interface SearchInput {
   query?: string;
   cuisine?: string;
   veg_only?: boolean;
+  diet?: string;
   max_price?: number;
   min_rating?: number;
   max_eta_minutes?: number;
@@ -109,7 +110,7 @@ export interface SearchInput {
 
 // Words that describe the request, not the dish.
 const FILLER = new Set(
-  "a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg vegetarian jain nice good best tasty high rich restaurant from free no not without under cold chilled thanda kuch".split(
+  "a an the and or with for of in to me my some something anything please order get want food dish dishes meal lunch dinner breakfast snack veg pureveg vegetarian eggetarian eggitarian vegan jain onion onions garlic pyaz pyaaz lehsun lahsun nice good best tasty high rich restaurant from free no not without under cold chilled thanda kuch".split(
     " ",
   ),
 );
@@ -140,6 +141,29 @@ export function queryTokens(text: string): string[] {
     .map((word) => MENU_WORD.get(word) ?? (word.length > 3 ? word.replace(/(?<!s)s$/, "") : word));
 }
 
+/** Reads a search: who must be able to eat the result, and which words are left to look for. Every kind of search starts here. */
+export function readSearch(user: User, input: SearchInput) {
+  const { rest, avoid, diet, noOnion } = ruledOut(input.query ?? "");
+  const wishes = new Set([diet, ruledOut(input.diet ?? "").diet, input.veg_only ? "veg" : undefined]);
+  const strictest = (["jain", "vegan", "veg", "eggetarian"] as const).find((d) => wishes.has(d));
+  const { eater, untracked } = eaterFor(
+    user,
+    [...(input.exclude_allergens ?? []), ...avoid, ...(wishes.has("vegan") ? ["dairy", "egg"] : [])],
+    strictest === "vegan" ? "veg" : strictest,
+  );
+  const words = queryTokens(rest);
+  return {
+    eater,
+    remarks: [
+      noOnion ? "Only Jain-friendly dishes are sure to have no onion or garlic, so these are all Jain-friendly." : "",
+      untracked.length ? `Our menu data doesn't track: ${untracked.join(", ")}.` : "",
+    ].filter(Boolean),
+    tokens: words.filter((w) => w !== "spicy" && w !== "mild"), // those two are filters, not dish names
+    min_spice: input.min_spice ?? (words.includes("spicy") ? 3 : undefined),
+    max_spice: input.max_spice ?? (words.includes("mild") ? 1 : undefined),
+  };
+}
+
 /**
  * If the query names this restaurant ("dosa express 2"), drop those words so its whole menu matches.
  * One shared word isn't enough: "chicken biryani" must not match a roll shop called Biryani Express.
@@ -153,19 +177,18 @@ function withoutRestaurantName(tokens: string[], r: Restaurant): string[] {
 
 export async function searchRestaurants(user: User, input: SearchInput) {
   const catalog = await getCatalog();
-  const wanted = { ...input };
-  let tokens = queryTokens(input.query ?? "");
-  // "spicy" and "mild" are filters, not dish names.
-  if (tokens.includes("spicy")) wanted.min_spice ??= 3;
-  if (tokens.includes("mild")) wanted.max_spice ??= 1;
-  tokens = tokens.filter((t) => t !== "spicy" && t !== "mild");
-
-  const { eater, untracked } = eaterFor(user, input.exclude_allergens);
+  const { eater, remarks, tokens, ...spice } = readSearch(user, input);
+  const wanted = { ...input, ...spice };
   const cuisine = input.cuisine?.toLowerCase().trim();
   const seen = new Set((input.exclude_dishes ?? []).map((n) => baseName(n.trim()).toLowerCase()));
 
   // If they name no dish and no cuisine, they want a meal. Everything else still comes, but after the meals.
   const later = ({ name }: { name: string }) => Number(!tokens.length && !cuisine && NOT_A_MEAL.has(baseName(name)));
+
+  // "Masala dosa" means that dish first, and the much hotter Mysore one after it.
+  const asked = [...tokens].sort().join(" ");
+  const exact = ({ name }: { name: string }) =>
+    Number((input.sort_by ?? "relevance") === "relevance" && !!asked && queryTokens(baseName(name)).sort().join(" ") === asked);
 
   type Match = ReturnType<typeof restaurantView> & { eta_minutes: number; matching_dishes: ReturnType<typeof dishView>[] };
   const found: Match[] = [];
@@ -178,7 +201,6 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     // The profile is applied first and can't be switched off by any argument.
     const dishes = catalog.menus.get(r.id)!.filter((d) => {
       if (!isSafe(d, eater) || seen.has(baseName(d.name).toLowerCase())) return false;
-      if (wanted.veg_only && d.veg_type !== "veg") return false;
       if (wanted.max_price !== undefined && d.price > wanted.max_price) return false;
       if (wanted.min_spice !== undefined && d.spice_level < wanted.min_spice) return false;
       if (wanted.max_spice !== undefined && d.spice_level > wanted.max_spice) return false;
@@ -197,7 +219,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
       eta: (d: Dish) => d.prep_minutes,
       spice: (d: Dish) => -d.spice_level,
     }[input.sort_by ?? "relevance"];
-    dishes.sort((a, b) => later(a) - later(b) || value(a) - value(b) || a.price - b.price);
+    dishes.sort((a, b) => later(a) - later(b) || exact(b) - exact(a) || value(a) - value(b) || a.price - b.price);
     const shown = dishes.slice(0, 4).map((d) => dishView(d, r, user));
     found.push({ ...restaurantView(r, user), eta_minutes: Math.min(...shown.map((d) => d.eta_minutes)), matching_dishes: shown });
   }
@@ -211,7 +233,13 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     spice: (x: Match) => -x.matching_dishes[0].spice_level * 10 - x.rating,
   }[input.sort_by ?? "relevance"];
   const best = (x: Match) => x.matching_dishes[0];
-  found.sort((a, b) => Number(b.is_open) - Number(a.is_open) || later(best(a)) - later(best(b)) || order(a) - order(b));
+  found.sort(
+    (a, b) =>
+      Number(b.is_open) - Number(a.is_open) ||
+      later(best(a)) - later(best(b)) ||
+      exact(best(b)) - exact(best(a)) ||
+      order(a) - order(b),
+  );
 
   // Asked for something different: list each kind of dish once, not one dish from five shops.
   if (seen.size) {
@@ -226,9 +254,9 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   let alternatives: Alternative[] = [];
   let note: string | undefined;
   if (!found.length) {
-    alternatives = pivot(catalog, user, eater, { ...wanted, tokens, cuisine });
+    alternatives = pivot(catalog, user, eater, { ...wanted, tokens, cuisine, seen });
     note =
-      blockedByProfile(catalog, user, eater, tokens) ||
+      blockedByProfile(catalog, user, eaterFor(user, input.exclude_allergens).eater, tokens) ||
       notSold(catalog, tokens) ||
       notHere(catalog, user.city, tokens) ||
       (closedMatch
@@ -237,7 +265,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     if (alternatives.length)
       note += ` Safe dishes that come close: ${alternatives.map((a) => `${a.dish_name} for ₹${a.price}`).join(", ")}.`;
   }
-  if (untracked.length) note = `${note ? note + " " : ""}Our menu data doesn't track: ${untracked.join(", ")}.`;
+  if (remarks.length) note = [note, ...remarks].filter(Boolean).join(" ");
 
   return {
     city: user.city,

@@ -3,7 +3,7 @@
 import { isYes } from "./gate";
 import { N, num } from "./numbers";
 import { PAIR } from "./obvious";
-import { askToOrder, orderPlaced } from "./phrases";
+import { askToOrder, notUnderstood, offers, orderPlaced } from "./phrases";
 import { parseRequest } from "./request";
 import type { Context, Message, Model, Reply, ToolCall } from "./types";
 
@@ -102,14 +102,26 @@ function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]
     );
   }
   if (last.name === "search_restaurants") {
-    const cancelled = !d.restaurants?.length;
-    if (cancelled)
+    // Words that are neither a dish nor any food we know of, such as "can I pay by UPI?".
+    if (d.note?.startsWith("No dish on Twiggy") && !c.not_sold.length) return say(notUnderstood(c.language, c.cart));
+    if (!d.restaurants?.length)
       return say(
         d.alternatives?.length
           ? `${d.note?.split(". ")[0] ?? "Nothing matches"}. ${offer(d.alternatives)}`
           : `Sorry, nothing in ${c.profile.city} fits that and your profile. Try a different dish or a higher budget.`,
       );
     const swapping = c.cart.items.length > 0 && /\b(swap|replace|instead|change|badal|less spicy|milder)\b/.test(t);
+    // With food in the cart, or after "something else", a dish they didn't name is only a suggestion.
+    const asked = steps.flatMap((m) => (m.role === "assistant" ? m.calls : [])).at(-1)?.args;
+    if (!swapping && (asked?.exclude_dishes || (c.cart.items.length && !asked?.query))) {
+      const best = d.restaurants
+        .map((r: any) => r.matching_dishes[0])
+        .filter((x: any) => !c.cart.items.some((i) => i.dish_id === x.id));
+      const others = best.slice(0, 3).map((x: any) => ({ dish_name: x.name, price: x.price }));
+      return say(
+        others.length ? `You could also have ${offers(others, "or", " for ₹")}. Which one?` : notUnderstood(c.language, c.cart),
+      );
+    }
     const old = swapping ? named(c, t) : undefined;
     const place = d.restaurants.find((r: any) => r.id === c.cart.restaurant?.id) ?? d.restaurants[0];
     const dish = place.matching_dishes.find((x: any) => x.id !== old?.dish_id) ?? place.matching_dishes[0];
@@ -118,6 +130,7 @@ function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]
     return call("add_to_cart", {
       dish_id: dish.id,
       quantity: swapping ? old!.quantity : parseRequest(text).quantity,
+      mode: "set", // "no onion please" may find the same dish again, and that isn't a second one
       ...(c.cart.items.length && { replace_cart: true }),
     });
   }
@@ -126,7 +139,8 @@ function afterTool(c: Context, text: string, last: ToolMessage, steps: Message[]
     if (d.code === "HIGH_VALUE_CONFIRMATION_REQUIRED")
       return say(`This order is ₹${d.details.total}, which is above ₹2,000, so I'm asking once more. Shall I place it?`);
     if (d.code === "EMPTY_CART") return say("Your cart is empty now. What would you like instead?");
-    if (d.code === "CONFIRMATION_EXPIRED" || d.code === "CART_CHANGED") return call("preview_order");
+    if (["CONFIRMATION_EXPIRED", "CART_CHANGED", "NO_CLEAR_YES", "PREVIEW_NOT_SEEN"].includes(d.code))
+      return call("preview_order");
     return say(alternatives?.length ? `${d.message} ${offer(alternatives)}` : d.message);
   }
   switch (last.name) {

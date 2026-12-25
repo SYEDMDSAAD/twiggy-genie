@@ -1,7 +1,7 @@
 // Reads price, time, spice, allergies and quantity out of a food request, without an AI model.
 import { queryTokens } from "../domain/catalog";
 import { OFTEN_ASKED, WISH_WORDS } from "../domain/pivot";
-import { parseAllergens } from "../domain/policy";
+import { parseAllergens, ruledOut } from "../domain/policy";
 import { withoutHinglish } from "./language";
 import { N, num } from "./numbers";
 import { withoutRefusals } from "./refused";
@@ -21,7 +21,8 @@ interface Parsed {
 }
 
 export function parseRequest(text: string): Parsed {
-  let t = ` ${withoutRefusals(text).toLowerCase().replace(/[₹,]/g, " ")} `;
+  const { rest, avoid, diet } = ruledOut(withoutRefusals(text).replace(/[₹,]/g, " "));
+  let t = ` ${rest} `;
   const take = (re: RegExp) => {
     const m = t.match(re);
     if (m) t = t.replace(m[0], " ");
@@ -29,10 +30,8 @@ export function parseRequest(text: string): Parsed {
   };
   const search: Record<string, any> = {};
 
-  const avoid: string[] = [];
-  const allergy = /(?:allergic to|allergy to|without|free of|no)\s+((?:tree )?[a-z]+)|\b([a-z]+)[- ]free\b/;
-  for (let m = take(allergy); m; m = take(allergy)) avoid.push(m[1] ?? m[2]);
   if (avoid.length) search.exclude_allergens = avoid;
+  if (diet) search.diet = diet;
 
   const eta = take(/(?:in|within|under)?\s*(\d+)\s*(?:min|mins|minute|minutes)\b/);
   if (eta) search.max_eta_minutes = Number(eta[1]);
@@ -57,8 +56,8 @@ export function parseRequest(text: string): Parsed {
 
   const words = queryTokens(withoutHinglish(t)).filter((w) => !NOISE.has(w));
   if (words.length) search.query = words.join(" ");
-  const diet = /\b(veg|vegetarian|jain|lunch|dinner|breakfast)\b/.test(t);
-  return { search, quantity, hasSignal: diet || Object.keys(search).length > 0 };
+  const mealtime = /\b(lunch|dinner|breakfast)\b/.test(t);
+  return { search, quantity, hasSignal: mealtime || Object.keys(search).length > 0 };
 }
 
 /** The choice is Genie's. */

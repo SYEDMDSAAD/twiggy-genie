@@ -9,7 +9,7 @@ const ABOUT_ME = /\b(?:i|i['’]?m|i['’]?ve|my|mujhe|mujhko|mereko|mera|meri|m
 const NOT_ME_OR_NOT_TRUE =
   /\b(?:not|never|no longer|don['’]?t|isn['’]?t|nahi|nahin|friend|wife|husband|son|daughter|mom|mother|dad|father|brother|sister|guest)\b|नहीं/i;
 const DIET =
-  /\b(?:i am|i['’]?m) (?:a |an |pure |strictly |strict )*(vegetarian|veg|jain|eggetarian)\b(?! (?:today|tonight))|\b(?:main|mai|hum) (?:pure |ek )*(vegetarian|veg|jain|eggetarian) (?:hoon|hun|hu|hain)\b/i;
+  /\b(?:i am|i['’]?m) (?:a |an |pure |strictly |strict )*(vegetarian|vegan|veg|jain|eggetarian)\b(?! (?:today|tonight))|\b(?:main|mai|hum) (?:pure |ek )*(vegetarian|vegan|veg|jain|eggetarian) (?:hoon|hun|hu|hain)\b/i;
 
 export interface StatedRules {
   diet?: Diet;
@@ -18,8 +18,12 @@ export interface StatedRules {
 }
 
 export function statedRules(message: string): StatedRules {
-  const diet = message.match(DIET);
-  const rules: StatedRules = { ...(diet && { diet: parseDiet(diet[1] ?? diet[2]) }), allergens: [], unverified: [] };
+  const [, english, hinglish] = message.match(DIET) ?? [];
+  const diet = (english ?? hinglish)?.toLowerCase();
+  const rules: StatedRules =
+    diet === "vegan" // the menus have no such mark, but they do say what has dairy or egg in it
+      ? { diet: "veg", allergens: ["dairy", "egg"], unverified: [] }
+      : { ...(diet && { diet: parseDiet(diet) }), allergens: [], unverified: [] };
   for (const sentence of message.split(/[.!?;\n]|\b(?:but|lekin)\b/i)) {
     if (!ALLERGY.test(sentence) || !ABOUT_ME.test(sentence) || NOT_ME_OR_NOT_TRUE.test(sentence)) continue;
     const { known, unverified } = parseAllergens([sentence]);

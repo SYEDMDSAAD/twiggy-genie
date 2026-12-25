@@ -1,10 +1,10 @@
 // "What goes with this?" A meal comes from one kitchen, so pairings only look at the menu of the restaurant in the cart.
 import { pool } from "../db";
 import { loadCart } from "./cart";
-import { dishView, getCatalog, queryTokens, restaurantView, type SearchInput } from "./catalog";
+import { dishView, getCatalog, readSearch, restaurantView, type SearchInput } from "./catalog";
 import { etaMinutes } from "./geo";
 import { baseName, excluded, isNear, notSold } from "./pivot";
-import { eaterFor, isSafe, mentions } from "./policy";
+import { isSafe, mentions } from "./policy";
 import type { Dish, Restaurant, User } from "./types";
 
 type Role = "curry" | "staple" | "side" | "sweet" | "full";
@@ -61,7 +61,7 @@ export async function pairWithCart(user: User, input: SearchInput) {
   }
   const { restaurant } = cart;
   const catalog = await getCatalog();
-  const { eater, untracked } = eaterFor(user, input.exclude_allergens);
+  const { eater, remarks, tokens, min_spice = 0, max_spice = 5 } = readSearch(user, input);
   const have = new Set(cart.lines.map((l) => baseName(l.dish.name)));
   const roles = wantedRoles(cart.lines.map((l) => roleOf(l.dish.name)));
 
@@ -71,13 +71,11 @@ export async function pairWithCart(user: User, input: SearchInput) {
       (d) =>
         isSafe(d, eater) &&
         !have.has(baseName(d.name)) &&
-        !(input.veg_only && d.veg_type !== "veg") &&
         d.price <= (input.max_price ?? Infinity) &&
         etaMinutes(d.prep_minutes, restaurant, user) <= (input.max_eta_minutes ?? Infinity) &&
-        d.spice_level >= (input.min_spice ?? 0) &&
-        d.spice_level <= (input.max_spice ?? 5),
+        d.spice_level >= min_spice &&
+        d.spice_level <= max_spice,
     );
-  const tokens = queryTokens(input.query ?? "").filter((t) => t !== "spicy" && t !== "mild");
   const named = (d: Dish) => tokens.some((t) => mentions(d.name, t) || isNear(t, d.name));
   safe.sort(
     (a, b) =>
@@ -99,7 +97,7 @@ export async function pairWithCart(user: User, input: SearchInput) {
       : `${restaurant.name} has nothing else that fits. One order comes from one restaurant.`,
     missing.length ? `${restaurant.name} has no ${missing.join(" or ")} that fits.` : "",
     notSold(catalog, missing),
-    untracked.length ? `Our menu data doesn't track: ${untracked.join(", ")}.` : "",
+    ...remarks,
   ];
   return {
     city: user.city,
@@ -122,10 +120,8 @@ export async function pairWithCart(user: User, input: SearchInput) {
 /** "Something spicy with roti and rice": a main plus rice or bread, all from one kitchen. */
 export async function fullMeals(user: User, input: SearchInput) {
   const catalog = await getCatalog();
-  const { eater, untracked } = eaterFor(user, input.exclude_allergens);
-  const tokens = queryTokens(input.query ?? "").filter((t) => t !== "spicy" && t !== "mild");
+  const { eater, remarks, tokens, min_spice = 0, max_spice = 5 } = readSearch(user, input);
   const asked = (d: Dish) => tokens.filter((t) => mentions(d.name, t) || isNear(t, d.name)).length;
-  const minSpice = input.min_spice ?? (/spicy/i.test(input.query ?? "") ? 3 : 0);
 
   const meals: { r: Restaurant; main: Dish; sides: Dish[]; score: number }[] = [];
   for (const r of catalog.restaurants.values()) {
@@ -133,16 +129,11 @@ export async function fullMeals(user: User, input: SearchInput) {
     if (input.cuisine && !r.cuisine.toLowerCase().includes(input.cuisine.toLowerCase().trim())) continue;
     const safe = catalog.menus
       .get(r.id)!
-      .filter(
-        (d) =>
-          isSafe(d, eater) &&
-          !(input.veg_only && d.veg_type !== "veg") &&
-          etaMinutes(d.prep_minutes, r, user) <= (input.max_eta_minutes ?? Infinity),
-      );
+      .filter((d) => isSafe(d, eater) && etaMinutes(d.prep_minutes, r, user) <= (input.max_eta_minutes ?? Infinity));
     // The spice limit is about the main. Nobody means spicy rice.
     const main = safe
-      .filter((d) => roleOf(d.name) === "curry" && d.spice_level >= minSpice && d.spice_level <= (input.max_spice ?? 5))
-      .sort((a, b) => asked(b) - asked(a) || (minSpice ? b.spice_level - a.spice_level : 0) || b.rating - a.rating)[0];
+      .filter((d) => roleOf(d.name) === "curry" && d.spice_level >= min_spice && d.spice_level <= max_spice)
+      .sort((a, b) => asked(b) - asked(a) || (min_spice ? b.spice_level - a.spice_level : 0) || b.rating - a.rating)[0];
     if (!main) continue;
     const sides: Dish[] = [];
     for (const d of safe.filter((d) => roleOf(d.name) === "staple").sort((a, b) => asked(b) - asked(a) || a.price - b.price)) {
@@ -158,7 +149,7 @@ export async function fullMeals(user: User, input: SearchInput) {
     (a, b) =>
       b.score - a.score ||
       dear(a) - dear(b) ||
-      (minSpice ? b.main.spice_level - a.main.spice_level : 0) ||
+      (min_spice ? b.main.spice_level - a.main.spice_level : 0) ||
       b.r.rating - a.r.rating,
   );
   const top = meals.slice(0, 3).map(({ r, main, sides }) => {
@@ -170,6 +161,7 @@ export async function fullMeals(user: User, input: SearchInput) {
       ? "Each restaurant lists a main, then rice or bread to go with it. Add the main and one side from the first restaurant."
       : `No open kitchen in ${user.city} has a main with rice or bread that fits.`,
     notSold(catalog, tokens),
+    ...remarks,
   ]
     .filter(Boolean)
     .join(" ");

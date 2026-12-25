@@ -199,7 +199,7 @@ describe("backup parser", () => {
   it("reads price, time, spice and allergies", () =>
     expect(
       parseRequest("order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian").search,
-    ).toEqual({ exclude_allergens: ["peanuts"], max_eta_minutes: 30, max_price: 300, min_spice: 3 }));
+    ).toEqual({ diet: "veg", exclude_allergens: ["peanuts"], max_eta_minutes: 30, max_price: 300, min_spice: 3 }));
   it("reads quantities", () => {
     expect(parseRequest("chicken biryani for two")).toMatchObject({ quantity: 2, search: { query: "chicken biryani" } });
     expect(parseRequest("order 10 paneer biryanis for the office")).toMatchObject({
@@ -217,7 +217,13 @@ describe("backup parser", () => {
     expect(clear("something spicy under ₹300 in 30 minutes")).toEqual({ min_spice: 3, max_price: 300, max_eta_minutes: 30 });
     expect(clear("a dessert under 150")).toEqual({ query: "dessert", max_price: 150 });
     expect(clear("bhai 300 ke andar kuch biryani")).toEqual({ query: "biryani", max_price: 300 });
-    expect(clear("a vegetarian dinner without dairy under 350")).toEqual({ exclude_allergens: ["dairy"], max_price: 350 });
+    expect(clear("a vegetarian dinner without dairy under 350")).toEqual({
+      diet: "veg",
+      exclude_allergens: ["dairy"],
+      max_price: 350,
+    });
+    expect(clear("veg biryani")).toEqual({ query: "biryani", diet: "veg" });
+    expect(clear("biryani without onion")).toEqual({ query: "biryani", diet: "jain" });
     expect(clear("Kuch halka sa lunch, jaldi")).toEqual({ query: "healthy", sort_by: "eta" });
     expect(clear("I'm craving pizza")).toEqual({ query: "pizza" }); // often asked for, so worth a look even if nobody sells it
     expect(clear("I want to eat something high protein")).toEqual({ query: "protein" });
@@ -229,7 +235,6 @@ describe("backup parser", () => {
     for (const anything of ["surprise me", "kuch bhi chalega", "you choose"]) expect(clear(anything), anything).toEqual({});
     for (const unclear of [
       "something nice",
-      "biryani without onion",
       "what is the kadai paneer like",
       "order from Spice House 7, whatever they recommend",
       "not biryani",
@@ -752,6 +757,7 @@ describe("food rules stated in a message", () => {
     ["order something, no peanuts, I am vegetarian", { ...none, diet: "veg" }],
     ["main pure veg hoon", { ...none, diet: "veg" }],
     ["I'm Jain", { ...none, diet: "jain" }],
+    ["I am vegan, something for lunch", { diet: "veg", allergens: ["dairy", "egg"], unverified: [] }],
   ])("%s", (message, rules) => expect(statedRules(message)).toEqual(rules));
   it.each([
     "no peanuts please",

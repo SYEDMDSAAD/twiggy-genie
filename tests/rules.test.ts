@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CITIES, etaMinutes, travelMinutes, withinHours } from "@/lib/domain/geo";
 import { queryTokens } from "@/lib/domain/catalog";
-import { dietAllows, mentions, parseAllergens, parseDiet, violations } from "@/lib/domain/policy";
+import { dietAllows, mentions, parseAllergens, parseDiet, ruledOut, violations } from "@/lib/domain/policy";
 import { statusAt, timeline } from "@/lib/domain/simulator";
 import type { Dish } from "@/lib/domain/types";
 
@@ -103,6 +103,33 @@ describe("words", () => {
     expect(queryTokens("non veg biryani")).toEqual(["nonveg", "biryani"]);
     expect(queryTokens("Ice cream")).toEqual(["icecream"]);
     expect(queryTokens("2 paneer biryanis")).toEqual(["2", "paneer", "biryani"]);
+  });
+});
+
+describe("what a request rules out", () => {
+  it.each([
+    ["veg biryani", { diet: "veg", avoid: [] }],
+    ["pure veg thali", { diet: "veg", avoid: [] }],
+    ["Vegan lunch", { diet: "vegan", avoid: [] }],
+    ["jain food for my mother", { diet: "jain", avoid: [] }],
+    ["eggetarian breakfast", { diet: "eggetarian", avoid: [] }],
+    ["no onion, no garlic", { diet: "jain", avoid: [] }],
+    ["bina pyaz lehsun ka khana", { diet: "jain", avoid: [] }],
+    ["dosa without onion and no peanuts", { diet: "jain", avoid: ["peanuts"] }],
+    ["chicken without onion", { avoid: ["onion"] }], // that can't be Jain, so the note says we have no data
+    ["non veg biryani", { avoid: [] }],
+    ["veg and chicken biryani", { avoid: [] }], // for two people
+    ["i am not vegetarian", { avoid: [] }],
+    ["gluten-free noodles", { avoid: ["gluten"] }],
+    ["eggless cake", { avoid: ["egg"] }],
+    ["no more than 300", { avoid: [] }],
+  ])("%s", (text, { diet, avoid }: { diet?: string; avoid: string[] }) => {
+    expect(ruledOut(text)).toMatchObject({ avoid });
+    expect(ruledOut(text).diet).toBe(diet);
+  });
+  it("reads 'not spicy' as mild", () => {
+    for (const text of ["not spicy", "not too spicy noodles", "less spicy", "kam teekha"])
+      expect(ruledOut(text).rest).toContain("mild");
   });
 });
 

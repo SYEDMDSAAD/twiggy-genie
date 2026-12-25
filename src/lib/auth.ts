@@ -170,10 +170,7 @@ export async function tightenRules(
   const diet = stated.diet && isStricter(stated.diet, user.diet) ? stated.diet : undefined;
   const allergens = stated.allergens.filter((a) => !user.allergens.includes(a));
   const unverified = stated.unverified.filter((a) => !user.unverified_allergens.includes(a));
-  const added = [
-    ...(diet ? [`${diet} diet`] : []),
-    ...[...allergens, ...unverified].map((a) => `${a.replaceAll("_", " ")} allergy`),
-  ];
+  const added = [...(diet ? [`${diet} diet`] : []), ...[...allergens, ...unverified].map((a) => `no ${a.replaceAll("_", " ")}`)];
   if (!added.length) return { user, added };
   const updated = await row<User>(
     pool,

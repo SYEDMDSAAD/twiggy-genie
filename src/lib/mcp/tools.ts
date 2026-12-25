@@ -158,6 +158,13 @@ export const TOOLS: Tool[] = [
         .optional()
         .describe("South Indian, North Indian, Chinese, Street Food, Healthy, Seafood, Biryani or Desserts"),
       veg_only: z.boolean().optional(),
+      diet: z
+        .string()
+        .max(40)
+        .optional()
+        .describe(
+          "A stricter diet than the profile for this search only, for example for a guest: 'veg', 'vegan', or 'jain' (no onion or garlic)",
+        ),
       max_price: z.number().positive().optional().describe("Highest price of one dish, in rupees"),
       min_rating: z.number().min(0).max(5).optional().describe("Lowest restaurant rating"),
       max_eta_minutes: z.number().positive().optional().describe("Slowest acceptable delivery"),

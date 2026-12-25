@@ -9,6 +9,7 @@ import { loadConversation } from "@/lib/agent/conversation";
 import { runTurn } from "@/lib/agent/turn";
 import type { Message, Model, Reply, TurnEvent } from "@/lib/agent/types";
 import { createUser, issueToken, userForToken } from "@/lib/auth";
+import { rulesModel } from "@/lib/agent/rules";
 import { pool, rows } from "@/lib/db";
 import { baseName } from "@/lib/domain/pivot";
 
@@ -33,7 +34,8 @@ const scripted: Model = {
     return reply;
   },
 };
-vi.mock("@/lib/agent/models", () => ({ models: () => [scripted] }));
+let backup = false; // true: as if no AI model can be reached
+vi.mock("@/lib/agent/models", () => ({ models: () => [backup ? rulesModel : scripted] }));
 vi.mock("@/lib/agent/moment", () => ({ getMoment: async () => ({ time: "13:00 IST", part_of_day: "lunch", weather: null }) }));
 
 let server: Server;
@@ -112,6 +114,25 @@ describe("ordering", () => {
     expect(reply.tools).toMatchObject([{ name: "search_restaurants", ok: true, args: { query: "dosa", max_price: 400 } }]);
     expect(reply.options!.items.length).toBeGreaterThan(0);
     expect(JSON.stringify(seen)).toContain("Masala Dosa"); // the model sees what was found
+  });
+  it("shows no card for the dish it has just taken out", async () => {
+    const user = await person();
+    const [{ dish_id }] = (await user.say("masala dosa please")).preview!.items;
+    const reply = await user.say(
+      "take it away",
+      [["add_to_cart", { dish_id, quantity: 0, mode: "set" }]],
+      "I removed the Masala Dosa. What would you like instead?",
+    );
+    expect(reply.steps).toEqual(["add_to_cart"]);
+    expect(reply.options).toBeUndefined();
+  });
+  it("doesn't take out a dish when they mean another one that was only suggested", async () => {
+    const user = await person();
+    const [{ dish_id }] = (await user.say("masala dosa please")).preview!.items;
+    const remove: Line = [["add_to_cart", { dish_id, quantity: 0, mode: "set" }]];
+    expect((await user.say("remove the rice", remove, "There is no rice in your cart.")).steps).toEqual([]);
+    expect(JSON.stringify(seen)).toContain("The cart has no rice");
+    expect((await user.say("remove the dosa", remove, "Done.")).steps).toEqual(["add_to_cart"]);
   });
   it("orders the card whose place they name, without the model", async () => {
     const user = await person();
@@ -514,7 +535,7 @@ describe("food rules said in the chat", () => {
       [["add_to_cart", { dish_id: "D0010" }]],
       "I can't add that.",
     );
-    expect(reply.saved_rules).toEqual(["peanut allergy"]);
+    expect(reply.saved_rules).toEqual(["no peanut"]);
     expect(reply.steps).toEqual(["add_to_cart ALLERGEN_VIOLATION"]);
     expect((await user.now()).allergens).toEqual(["peanut"]);
   });
@@ -530,5 +551,28 @@ describe("food rules said in the chat", () => {
     await user.say("something without dairy", [["search_restaurants", { exclude_allergens: ["dairy"] }]], "Here are some.");
     const reply = await user.say("a curry", [["search_restaurants", { query: "curry" }]], "Here.");
     expect(reply.tools[0].args).toMatchObject({ exclude_allergens: ["dairy"] });
+  });
+});
+
+describe("without any AI model", () => {
+  beforeAll(() => void (backup = true));
+  afterAll(() => void (backup = false));
+
+  it("still orders, and says so when it doesn't understand", async () => {
+    const user = await person();
+    expect((await user.say("something spicy under 300")).text).toMatch(/Shall I place the order\?$/);
+    for (const other of ["can I pay by UPI?", "change my address to HSR Layout"])
+      expect((await user.say(other)).text).toMatch(/^Sorry, I didn't understand that\./);
+    expect((await user.say("yes")).text).toMatch(/^Done!/); // the bill was still the question
+    expect(await user.orders()).toHaveLength(1);
+  });
+  it("names other dishes without adding them, and never adds a second plate by itself", async () => {
+    const user = await person();
+    const [first] = (await user.say("something spicy under 300")).preview!.items;
+    const others = await user.say("something else please");
+    expect(others.steps).toEqual(["search_restaurants"]);
+    expect(others.text).toMatch(/^You could also have .+ Which one\?$/);
+    expect(others.options!.items.map((o) => baseName(o.dish_name))).not.toContain(baseName(first.name));
+    expect((await user.say("no mustard please")).steps).toEqual(["search_restaurants"]);
   });
 });
