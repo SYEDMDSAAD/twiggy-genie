@@ -182,6 +182,8 @@ describe("confirmation id", () => {
     const { user, preview } = await ready();
     const allergic = { ...user, unverified_allergens: ["mustard"] };
     expect(await code(placeOrder(allergic, { confirmation_id: preview.confirmation_id }))).toBe("CART_CHANGED");
+    expect((await previewOrder(allergic)).ask_user).toContain("no data on mustard"); // so every assistant says it aloud
+    expect(preview.ask_user).not.toContain("no data");
   });
   it("refuses if the cart or the profile changed after the preview", async () => {
     const { user, preview } = await ready();

@@ -61,10 +61,11 @@ const DIET_CHECK: Record<User["diet"], string> = {
   nonveg: "You eat everything",
 };
 
+const names = (list: string[]) => list.join(", ").replaceAll("_", " ");
+
 /** The Safety Receipt: what the code checked, in words a person can read. */
 function safetyReceipt(cart: Cart, user: User, now: Date): Check[] {
   const r = cart.restaurant!;
-  const names = (list: string[]) => list.join(", ").replaceAll("_", " ");
   const over = cart.total - user.budget;
   const km = distanceKm(r, user);
   const checks: Check[] = [
@@ -103,7 +104,8 @@ function safetyReceipt(cart: Cart, user: User, now: Date): Check[] {
 function askUser(cart: Cart, user: User): string {
   const dishes = cart.lines.map((l) => `${l.quantity} × ${l.dish.name}`).join(", ");
   const over = cart.total - user.budget;
-  return `${dishes} from ${cart.restaurant!.name} comes to ₹${cart.total}${over > 0 ? `, which is ₹${over} over your usual ₹${user.budget}` : ""}. It should reach ${user.address} in about ${cart.eta_minutes} minutes. Shall I place this order?`;
+  const unknown = names(user.unverified_allergens);
+  return `${dishes} from ${cart.restaurant!.name} comes to ₹${cart.total}${over > 0 ? `, which is ₹${over} over your usual ₹${user.budget}` : ""}. It should reach ${user.address} in about ${cart.eta_minutes} minutes.${unknown ? ` Our menus have no data on ${unknown}, so please check that with the restaurant.` : ""} Shall I place this order?`;
 }
 
 export type Preview = Awaited<ReturnType<typeof previewOrder>>;
