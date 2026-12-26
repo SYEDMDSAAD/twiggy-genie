@@ -7,7 +7,7 @@ import { type Profile, rulesInWords } from "./profile-form";
 
 interface Ideas {
   moment?: { time: string; weather: string | null };
-  usual: { dish_id: string; name: string; restaurant_name: string; price: number } | null;
+  usual: { dish_id: string; name: string; restaurant_name: string; price: number; veg_type: string; eta_minutes: number } | null;
   ideas: {
     label: string;
     dish_id: string;
@@ -62,12 +62,11 @@ export function Start({ user, onSend, onRules }: { user: Profile; onSend: Send; 
       <ul className="mt-2 grid gap-2 sm:grid-cols-3">
         {now?.usual && (
           <li className="sm:col-span-3">
-            <button
-              className="btn-quiet w-full justify-start border-ink text-left"
+            <DishButton
+              label="Your usual"
+              dish={{ ...now.usual, restaurant: now.usual.restaurant_name }}
               onClick={() => onSend("My usual, please", { dish_id: now.usual!.dish_id })}
-            >
-              Your usual: {now.usual.name} from {now.usual.restaurant_name}, {rupees(now.usual.price)}
-            </button>
+            />
           </li>
         )}
         {!now && [1, 2, 3].map((i) => <li key={i} className="working h-24 rounded-lg bg-steel-2 sm:h-32" />)}

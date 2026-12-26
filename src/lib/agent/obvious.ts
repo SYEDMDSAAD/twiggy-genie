@@ -298,9 +298,9 @@ export function notSoldWords(message: string, allDishes: string[]): string[] {
   );
 }
 
-/** "Would you like to place this order?" needs an order card to say yes to. */
+/** "Would you like to place this order?" and "Please say yes to place the order" both need a bill to say yes to. */
 export const asksToOrder = (reply: string) =>
-  /\?/.test(reply) &&
+  /\?|\b(?:say|reply|answer|confirm)\b[^.!?]{0,40}\byes\b/i.test(reply) &&
   /\b(?:place|confirm) (?:this |the |your |that |an )?(?:first )?order\b|\b(?:shall|should) i order\b|\border (?:ko )?(?:(?:place|confirm) )?(?:kar|kr)(?=\s|ein\b|oo?n\b|un\b)|[ऑआ]र्डर/i.test(
     reply,
   );

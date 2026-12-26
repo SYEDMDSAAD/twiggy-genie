@@ -698,6 +698,8 @@ describe("steps that need no model", () => {
       "Kya order place karein?",
       "Kya is order ko place kar dein?",
       "क्या मैं इसे आर्डर करूँ?",
+      "Please confirm with a clear yes if I should place the order for the Masala Dosa.",
+      "Please say yes to place the order for ₹544.",
     ])
       expect(asksToOrder(t), t).toBe(true);
     for (const t of [
@@ -706,6 +708,8 @@ describe("steps that need no model", () => {
       "Would you like to keep your current order?",
       "What would you like to order?",
       "Kya aap kuch aur order karna chahenge?",
+      "Say yes if you'd like me to add the rice to your order.",
+      "Yes, I placed the order.",
     ])
       expect(asksToOrder(t), t).toBe(false);
   });

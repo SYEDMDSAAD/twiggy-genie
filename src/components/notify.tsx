@@ -65,7 +65,8 @@ export function Notify() {
       )}
       {state === "install" && (
         <p className="text-ink-2">
-          For notifications on an iPhone, tap Share, then Add to Home Screen, and open Twiggy from there.
+          For notifications on an iPhone, open this page in Safari, tap Share, then Add to Home Screen, and open Twiggy from its
+          new icon. No Share button? It is in the menu (≡ or ⋯) next to the address.
         </p>
       )}
       {error && (

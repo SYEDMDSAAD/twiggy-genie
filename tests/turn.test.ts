@@ -308,6 +308,14 @@ describe("ordering", () => {
     const wrong = await user.say("mujhe kuch bhi mangwa do", [["add_to_cart", DOSA]], "₹3430. Order kar doon?");
     expect(wrong.text).toMatch(/^₹3430\. Order kar doon\? Yani 2 × Mysore Masala Dosa.*, ₹686, lagbhag \d+ minute mein\.$/);
   });
+  it("takes a plain yes after asking for one without a question mark", async () => {
+    const user = await person();
+    await user.say("masala dosa", "never said");
+    const unclear = await user.say("I want to", [["place_order", {}]], "Please say yes if I should place the order.");
+    expect(unclear.steps).toEqual(["place_order NO_CLEAR_YES", "preview_order"]);
+    expect(await user.orders()).toHaveLength(0);
+    expect((await user.say("yes", "never said")).steps).toEqual(["place_order"]);
+  });
   it("says how many plates a yes would order, for someone who only listens", async () => {
     const user = await person();
     const [{ dish_id, price }] = (await user.say("masala dosa", "never said")).preview!.items;
