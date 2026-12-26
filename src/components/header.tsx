@@ -32,7 +32,7 @@ const LINKS = [
 export function Header({ active, signedIn, children }: { active?: Page; signedIn: boolean; children?: React.ReactNode }) {
   return (
     <>
-      <header className="flex flex-wrap items-center gap-x-6 bg-ink px-4 pt-1.5 text-white sm:px-6 sm:pb-1.5">
+      <header className="flex flex-wrap items-center gap-x-6 bg-ink px-4 pt-[calc(env(safe-area-inset-top)+0.375rem)] text-white sm:px-6 sm:pb-1.5">
         <Link href="/" className="py-1">
           <Logo />
         </Link>

@@ -5,10 +5,14 @@ import { api } from "@/lib/client";
 
 type State = "loading" | "off" | "on" | "blocked" | "install" | "unsupported";
 
-export function Notify() {
+/** With `onlyInstalled` it only shows up in the installed app, and only as long as there is something to turn on. */
+export function Notify({ onlyInstalled = false }) {
   const [state, setState] = useState<State>("loading");
   const [error, setError] = useState("");
+  const [pressed, setPressed] = useState(false); // then they want to see how it went
   useEffect(() => {
+    const installed = matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && !!navigator.standalone);
+    if (onlyInstalled && !installed) return;
     const ios = /iPhone|iPad/.test(navigator.userAgent);
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState(ios ? "install" : "unsupported");
     if (Notification.permission === "denied") return setState("blocked");
@@ -17,10 +21,11 @@ export function Notify() {
       .then((r) => r.pushManager.getSubscription())
       .then((s) => setState(s ? "on" : "off"))
       .catch(() => setState("unsupported"));
-  }, []);
+  }, [onlyInstalled]);
 
   const turnOn = async () => {
     setError("");
+    setPressed(true);
     try {
       if ((await Notification.requestPermission()) !== "granted") return setState("blocked");
       const { key } = await api<{ key: string }>("/api/push");
@@ -41,7 +46,7 @@ export function Notify() {
     setState("off");
   };
 
-  if (state === "loading" || state === "unsupported") return null;
+  if (state === "loading" || state === "unsupported" || (onlyInstalled && state !== "off" && !pressed)) return null;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
       {state === "off" && (
@@ -61,7 +66,10 @@ export function Notify() {
         </p>
       )}
       {state === "blocked" && (
-        <p className="text-ink-2">Notifications are blocked. You can allow them for Twiggy in your browser's settings.</p>
+        <p className="text-ink-2">
+          Notifications are blocked. You can allow them for Twiggy in{" "}
+          {/iPhone|iPad/.test(navigator.userAgent) ? "Settings, under Notifications" : "your browser's settings"}.
+        </p>
       )}
       {state === "install" && (
         <p className="text-ink-2">

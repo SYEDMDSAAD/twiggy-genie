@@ -13,7 +13,8 @@ export const metadata: Metadata = {
     "Order food in plain words, from Twiggy or any MCP assistant. Every order is checked against your diet, allergies and budget.",
   appleWebApp: { capable: true, title: "Twiggy", statusBarStyle: "black-translucent" },
 };
-export const viewport: Viewport = { themeColor: "#0f3029", width: "device-width", initialScale: 1 };
+// "cover" tells us how much of the screen the clock and the home bar take, so an installed Twiggy can stay clear of them.
+export const viewport: Viewport = { themeColor: "#0f3029", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

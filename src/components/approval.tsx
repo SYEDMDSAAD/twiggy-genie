@@ -57,7 +57,7 @@ export function Approval({ page }: { page?: boolean }) {
 
   const frame = page
     ? "mx-auto my-8 w-full max-w-md px-4"
-    : "fixed inset-x-0 bottom-0 z-30 mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto px-3 pb-3 sm:left-auto sm:right-4 sm:mx-0";
+    : "fixed inset-x-0 bottom-0 z-30 mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-4 sm:mx-0";
 
   if (waiting && hidden !== waiting.confirmation_id)
     return (

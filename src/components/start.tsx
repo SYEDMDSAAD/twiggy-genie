@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, rupees } from "@/lib/client";
 import { DishButton, type Send, VegMark } from "./food";
+import { Notify } from "./notify";
 import { type Profile, rulesInWords } from "./profile-form";
 
 interface Ideas {
@@ -58,6 +59,7 @@ export function Start({ user, onSend, onRules }: { user: Profile; onSend: Send; 
         <span className="font-semibold underline underline-offset-4">Change</span>
       </button>
 
+      <Notify onlyInstalled />
       {now !== NO_IDEAS && <h2 className="mt-7 text-xl font-bold">Good right now, and safe for you</h2>}
       <ul className="mt-2 grid gap-2 sm:grid-cols-3">
         {now?.usual && (
