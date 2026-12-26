@@ -31,6 +31,7 @@ import {
   chooseKitchen,
   createTable,
   joinTable,
+  ordersByFriends,
   placeTable,
   planTable,
   previewTable,
@@ -772,5 +773,32 @@ describe("the web API", () => {
       expect(
         (await evalToken(new Request("http://x/api/eval/token", { method: "POST", body: JSON.stringify(bad) }))).status,
       ).toBe(400);
+  });
+});
+
+describe("a Family Order in a friend's own list", () => {
+  it("shows the friend their part and who ordered, and nobody else's food", async () => {
+    const [host, friend, stranger] = [await newUser("nonveg"), await newUser("veg", ["dairy"]), await newUser()];
+    const id = await createTable(host);
+    await joinTable(id, friend);
+    await chooseKitchen(id, host, ((await viewTable(id, host)) as { plans: { restaurant_id: string }[] }).plans[0].restaurant_id);
+    await acceptSuggestion(id, host);
+    await acceptSuggestion(id, friend);
+    expect(await ordersByFriends(friend)).toEqual([]); // nothing is ordered yet
+    await placeTable(id, host, await previewTable(id, host));
+
+    const table = (await viewTable(id, friend)) as unknown as {
+      members: { you: boolean; share: number; items: { name: string }[] }[];
+    };
+    const me = table.members.find((m) => m.you)!;
+    const [order, ...more] = await ordersByFriends(friend);
+    expect(more).toEqual([]);
+    expect(order).toMatchObject({ table_id: id, host: host.name, share: me.share, status: "PLACED" });
+    expect(order.items.map((i) => i.name)).toEqual(me.items.map((i) => i.name));
+    expect(await ordersByFriends(host)).toEqual([]); // it is in the host's own list already
+    expect(await ordersByFriends(stranger)).toEqual([]);
+
+    await kitchenCancels(host, order.order_id);
+    expect((await ordersByFriends(friend))[0].status).toBe("CANCELLED");
   });
 });

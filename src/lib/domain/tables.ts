@@ -445,3 +445,38 @@ export async function viewTable(id: string, viewer: User, now = new Date()) {
     })),
   };
 }
+
+export type SharedOrder = Awaited<ReturnType<typeof ordersByFriends>>[number];
+/** Food that a friend ordered for this person at a table. Only their own part: the rest of the bill belongs to the others. */
+export async function ordersByFriends(user: User, now = new Date()) {
+  const orders = await rows<{
+    order_id: string;
+    table_id: string;
+    host: string;
+    restaurant: string;
+    placed_at: Date;
+    cancelled_at: Date | null;
+    items: { name: string; quantity: number }[];
+    share: number;
+  }>(
+    pool,
+    // Joined with what was ordered, so a later change to a menu or a table doesn't rewrite history.
+    `SELECT o.id AS order_id, t.id AS table_id, h.name AS host, r.name AS restaurant, o.placed_at, o.cancelled_at,
+       json_agg(json_build_object('name', i.name, 'quantity', mine.quantity) ORDER BY i.dish_id) AS items,
+       sum(i.price * mine.quantity)::int AS share
+     FROM table_items mine
+     JOIN tables t ON t.id = mine.table_id
+     JOIN orders o ON o.id = t.order_id
+     JOIN order_items i ON i.order_id = o.id AND i.dish_id = mine.dish_id
+     JOIN users h ON h.id = t.host_id
+     JOIN restaurants r ON r.id = o.restaurant_id
+     WHERE mine.user_id = $1 AND t.host_id <> $1
+     GROUP BY o.id, t.id, h.name, r.name ORDER BY o.placed_at DESC LIMIT 20`,
+    [user.id],
+  );
+  return orders.map(({ cancelled_at, placed_at, ...order }) => ({
+    ...order,
+    placed_at: placed_at.toISOString(),
+    status: statusAt({ placed_at, cancelled_at }, now),
+  }));
+}

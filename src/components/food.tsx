@@ -272,7 +272,7 @@ const STEPS = [
   ["OUT_FOR_DELIVERY", "On the way"],
   ["DELIVERED", "Delivered"],
 ] as const;
-export const isFinished = (order: OrderView) => order.status === "DELIVERED" || order.status === "CANCELLED";
+export const isFinished = (order: Pick<OrderView, "status">) => order.status === "DELIVERED" || order.status === "CANCELLED";
 
 export function Progress({ status }: { status: string }) {
   const at = STEPS.findIndex(([key]) => key === status);
