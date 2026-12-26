@@ -21,8 +21,9 @@ const PROFILE_URI = "twiggy://me/profile";
 const USUAL_URI = "twiggy://me/usual";
 const CART_URI = "twiggy://me/cart";
 const DISHES_URI = "twiggy://dishes";
-const jsonSchema = (schema: z.ZodType, io: "input" | "output") => {
-  const { $schema, ...rest } = z.toJSONSchema(schema, { io }) as Record<string, unknown>;
+/** Zod's "output" form forbids unknown fields. An assistant that remembers an older tool list would then refuse a new one. */
+const jsonSchema = (schema: z.ZodType) => {
+  const { $schema, ...rest } = z.toJSONSchema(schema, { io: "input" }) as Record<string, unknown>;
   return rest as { type: "object" };
 };
 
@@ -43,8 +44,8 @@ export function createMcpServer(
       title: t.title,
       description: t.description,
       annotations: t.annotations,
-      inputSchema: jsonSchema(t.input, "input"),
-      outputSchema: jsonSchema(t.output, "output"),
+      inputSchema: jsonSchema(t.input),
+      outputSchema: jsonSchema(t.output),
     })),
   }));
 

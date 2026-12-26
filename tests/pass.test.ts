@@ -214,6 +214,16 @@ describe("an assistant with a pass", () => {
     expect((await call(token, "cancel_order", { order_id: own.order_id })).status).toBe("CANCELLED");
   });
 
+  it("publishes formats that allow a new field later, for assistants that remember an old tool list", async () => {
+    const { token } = await setup();
+    const { result } = await send(mcp, token, { jsonrpc: "2.0", id: 1, method: "tools/list" });
+    expect(result.tools).toHaveLength(8);
+    for (const tool of result.tools) {
+      expect(tool.outputSchema.type).toBe("object");
+      expect(JSON.stringify(tool.outputSchema)).not.toContain('"additionalProperties":false');
+    }
+  });
+
   it("finds an older order without anybody knowing its id", async () => {
     const { user, token } = await setup(300);
     const first = (await order(token)).result;
