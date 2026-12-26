@@ -284,7 +284,10 @@ function Kitchens({ shop, go }: { shop: Window; go: (to: string) => void }) {
           </button>
         ))}
       </div>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3" aria-live="polite">
+      <p className="sr-only" role="status">
+        {list.length} of {shop.kitchens.length} restaurants
+      </p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
         {list.map((k) => (
           <li key={k.id}>
             <KitchenCard kitchen={k} onOpen={() => go(`/?kitchen=${k.id}`)} />
@@ -380,8 +383,8 @@ function Results({
   if (!found) return <div className="working mt-6 h-40 rounded-xl bg-steel-2" />;
   const { restaurants, alternatives, note } = found;
   return (
-    <div className="mt-6" aria-live="polite">
-      <h2 className="text-2xl font-bold">
+    <div className="mt-6">
+      <h2 className="text-2xl font-bold" aria-live="polite">
         {restaurants.length
           ? `${restaurants.length} ${restaurants.length === 1 ? "restaurant has" : "restaurants have"} this for you`
           : "Nothing with that name for you"}

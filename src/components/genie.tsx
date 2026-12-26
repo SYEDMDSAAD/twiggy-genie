@@ -307,6 +307,7 @@ export function Genie({
                   Genie is speaking. Tap to stop
                 </button>
               )}
+              {trouble && <div className="lg:hidden">{trouble}</div>}
               {bill.items.length > 0 && (
                 <div className="grid gap-2 lg:hidden">
                   {billOpen && (
@@ -314,7 +315,6 @@ export function Genie({
                       <Bill {...billProps} />
                     </div>
                   )}
-                  {trouble}
                   <div className="flex gap-2">
                     <button className="btn-quiet flex-1 px-3" aria-expanded={billOpen} onClick={() => setBillOpen(!billOpen)}>
                       {billOpen ? "Hide bill" : `View bill, ${rupees(bill.total)}`}
