@@ -307,8 +307,15 @@ export async function dishesOnSale(user: User) {
 
 export async function getMenu(user: User, restaurantId: string, onlySafe = false) {
   const catalog = await getCatalog();
-  const r = catalog.restaurants.get(restaurantId.trim().toUpperCase());
-  if (!r) throw new DomainError("RESTAURANT_NOT_FOUND", `No restaurant has the id "${restaurantId}".`);
+  const said = restaurantId.trim().toLowerCase();
+  // People say "Dosa Co 25", and some assistants pass that on instead of the id.
+  const r =
+    catalog.restaurants.get(said.toUpperCase()) ?? [...catalog.restaurants.values()].find((x) => x.name.toLowerCase() === said);
+  if (!r)
+    throw new DomainError(
+      "RESTAURANT_NOT_FOUND",
+      `No restaurant has the id "${restaurantId}". Search for its name with search_restaurants to get the id.`,
+    );
   const dishes = catalog.menus.get(r.id)!.map((d) => {
     const blocked = violations(d, user).map((v) => v.message);
     return { ...dishView(d, r, user), can_order: r.is_open && !blocked.length, blocked_because: blocked };

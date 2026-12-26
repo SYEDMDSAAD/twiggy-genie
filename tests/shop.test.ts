@@ -67,6 +67,21 @@ describe("the shop window", () => {
   });
 });
 
+describe("a menu", () => {
+  it("opens by the restaurant's name too, because assistants mix up name and id", async () => {
+    const user = await person({});
+    const names = [...catalog.restaurants.values()].map((r) => r.name.toLowerCase());
+    expect(new Set(names).size).toBe(names.length); // so a name can only mean one restaurant
+    const { id, name } = catalog.restaurants.get("R025")!;
+    for (const said of [id, id.toLowerCase(), name, ` ${name.toUpperCase()} `])
+      expect((await getMenu(user, said)).restaurant.id, said).toBe(id);
+    await expect(getMenu(user, "Dosa Co")).rejects.toMatchObject({
+      code: "RESTAURANT_NOT_FOUND",
+      message: expect.stringContaining("search_restaurants"),
+    });
+  });
+});
+
 describe("a menu by kinds", () => {
   const dish = (name: string, price: number, rating = 4) => ({ name, price, rating });
   it("lists each size once, the cheapest first", () => {
