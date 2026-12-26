@@ -2,9 +2,9 @@
 
 /* Steel counter, bottle-green ink, marigold for actions, and white bill paper. */
 @theme {
-  --color-steel: #e4ebe8;
-  --color-steel-2: #d3ddd8;
-  --color-line: #b9c8c1;
+  --color-steel: #f3f6f4;
+  --color-steel-2: #e3ebe7;
+  --color-line: #c6d2cc;
   --color-ink: #0f3029;
   --color-ink-2: #46635a;
   --color-paper: #ffffff;
@@ -64,6 +64,24 @@ summary {
   }
   .btn-quiet {
     @apply border border-line bg-paper text-ink hover:bg-steel;
+  }
+  /* Food on white, lifted off the counter by a soft shadow. */
+  .card {
+    @apply rounded-2xl bg-paper;
+    box-shadow:
+      0 1px 2px rgb(15 48 41 / 0.08),
+      0 6px 20px rgb(15 48 41 / 0.09);
+  }
+  button.card {
+    transition:
+      transform 0.18s ease-out,
+      box-shadow 0.18s ease-out;
+  }
+  button.card:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow:
+      0 2px 4px rgb(15 48 41 / 0.1),
+      0 14px 32px rgb(15 48 41 / 0.16);
   }
   .field {
     @apply min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink placeholder:text-ink-2/85;
@@ -153,6 +171,10 @@ summary {
   .working,
   .listening {
     animation: none;
+  }
+  button.card,
+  button.card:hover:not(:disabled) {
+    transform: none;
   }
 }
 

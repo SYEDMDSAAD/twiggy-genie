@@ -246,8 +246,11 @@ export function Genie({
               Restaurants
             </button>
           )}
-          <div ref={scroller} className="relative flex-1 overflow-y-auto px-4 [overflow-anchor:none] sm:px-6">
-            <div className={`mx-auto py-6 ${chatting ? "max-w-2xl" : "max-w-5xl sm:py-8"}`}>
+          <div
+            ref={scroller}
+            className={`relative flex-1 overflow-y-auto [overflow-anchor:none] ${chatting ? "px-4 sm:px-6" : ""}`}
+          >
+            <div className={chatting ? "mx-auto max-w-2xl py-6" : ""}>
               {!chatting && (
                 <Shop
                   user={user}
@@ -283,7 +286,7 @@ export function Genie({
             </div>
           </div>
 
-          <div className="border-t border-line bg-steel px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <div className="border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
             <div className="mx-auto grid max-w-2xl gap-2">
               {!chatting && items.length > 0 && (
                 <button

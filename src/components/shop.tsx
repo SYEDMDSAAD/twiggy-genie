@@ -53,33 +53,57 @@ export function Shop({
   if (kitchen) return <KitchenMenu key={kitchen} id={kitchen} user={user} go={go} counter={counter} onSend={onSend} />;
   return (
     <section>
-      <h1 className={`text-3xl font-bold sm:text-5xl ${find ? "max-sm:hidden" : ""}`}>
-        What are you hungry for{user.name !== "Guest" ? `, ${user.name.split(" ")[0]}` : ""}?
-      </h1>
-      <button
-        onClick={onRules}
-        className="mt-3 flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1 py-1 text-left hover:bg-steel-2 sm:w-auto"
-      >
-        <VegMark type={user.diet === "nonveg" ? "nonveg" : user.diet === "eggetarian" ? "egg" : "veg"} />
-        <span className="min-w-0">
-          {rulesInWords(user)}, around {rupees(user.budget)}, to {user.address}.{" "}
-          <span className="font-semibold whitespace-nowrap underline underline-offset-4">Change</span>
-        </span>
-      </button>
-      <Search find={find} go={go} />
-      <Notify only="installed" />
-      {find ? (
-        <Results find={find} user={user} go={go} counter={counter} onSend={onSend} />
-      ) : (
-        <>
-          <Kinds kinds={shop.kinds} go={go} />
-          <Picks user={user} onSend={onSend} />
-          <Kitchens shop={shop} go={go} />
-          <Together />
-        </>
-      )}
-      <p className="mt-10 text-sm text-ink-2">The pictures are examples made with AI, not photos from these kitchens.</p>
+      <Top plate={find ? undefined : shop.kinds[0]}>
+        <h1 className={`max-w-[12ch] text-[38px] font-bold sm:max-w-[16ch] sm:text-6xl ${find ? "max-sm:hidden" : ""}`}>
+          What are you hungry for{user.name !== "Guest" ? `, ${user.name.split(" ")[0]}` : ""}?
+        </h1>
+        <button
+          onClick={onRules}
+          className="mt-3 flex min-h-11 max-w-[32ch] items-center gap-2.5 rounded-lg py-1 text-left sm:max-w-none"
+        >
+          <VegMark type={user.diet === "nonveg" ? "nonveg" : user.diet === "eggetarian" ? "egg" : "veg"} />
+          <span className="min-w-0">
+            {rulesInWords(user)}, around {rupees(user.budget)}, to {user.address}.{" "}
+            <span className="font-semibold whitespace-nowrap underline underline-offset-4">Change</span>
+          </span>
+        </button>
+        <Search find={find} go={go} />
+      </Top>
+      <div className={BODY}>
+        <Notify only="installed" />
+        {find ? (
+          <Results find={find} user={user} go={go} counter={counter} onSend={onSend} />
+        ) : (
+          <>
+            <Kinds kinds={shop.kinds} go={go} />
+            <Picks user={user} onSend={onSend} />
+            <Kitchens shop={shop} go={go} />
+            <Together />
+          </>
+        )}
+        <p className="mt-10 text-sm text-ink-2">The pictures are examples made with AI, not photos from these kitchens.</p>
+      </div>
     </section>
+  );
+}
+
+const BODY = "mx-auto max-w-5xl px-4 pt-3 pb-10 sm:px-6 sm:pt-6";
+/** The marigold top of the page, with a plate that this person can eat. */
+function Top({ plate, children }: { plate?: string; children: React.ReactNode }) {
+  return (
+    <div className="relative overflow-hidden bg-marigold">
+      <div className="relative mx-auto max-w-5xl px-4 pt-6 pb-6 sm:px-6 sm:pt-10 sm:pb-9">
+        {plate && (
+          <Food
+            name={plate}
+            className="absolute top-4 -right-12 h-36 w-36 rounded-full shadow-xl sm:top-6 sm:right-6 sm:h-48 sm:w-48"
+            sizes="224px"
+            first
+          />
+        )}
+        <div className="relative">{children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -101,7 +125,7 @@ function Search({ find, go }: { find: string; go: (to: string, replace?: boolean
   return (
     <form
       role="search"
-      className="relative mt-3"
+      className="relative mt-4"
       onSubmit={(e) => {
         e.preventDefault();
         (document.activeElement as HTMLElement | null)?.blur(); // the keyboard of a phone would hide the results
@@ -111,7 +135,7 @@ function Search({ find, go }: { find: string; go: (to: string, replace?: boolean
         <SearchIcon />
       </span>
       <input
-        className="field h-13 pr-20 pl-11 text-lg [&::-webkit-search-cancel-button]:hidden"
+        className="field h-14 rounded-xl border-transparent pr-20 pl-11 text-lg shadow-lg [&::-webkit-search-cancel-button]:hidden"
         type="search"
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -144,7 +168,7 @@ function Kinds({ kinds, go }: { kinds: string[]; go: (to: string) => void }) {
       {kinds.map((name, i) => (
         <li key={name} className="shrink-0 snap-start scroll-ml-3">
           <button
-            className="group w-24 rounded-lg px-1 py-1.5 text-center text-[15px] leading-tight font-semibold sm:w-full"
+            className="group w-26 rounded-lg px-1 py-1.5 text-center text-[15px] leading-tight font-semibold sm:w-full"
             onClick={() => {
               go(`/?find=${encodeURIComponent(name)}`);
               dispatchEvent(new PopStateEvent("popstate")); // so the search field shows it too
@@ -152,7 +176,7 @@ function Kinds({ kinds, go }: { kinds: string[]; go: (to: string) => void }) {
           >
             <Food
               name={name}
-              className="mx-auto mb-1.5 h-20 w-20 rounded-full shadow-md transition-transform group-hover:-rotate-6 sm:h-22 sm:w-22"
+              className="mx-auto mb-1.5 h-22 w-22 rounded-full shadow-md transition-transform group-hover:-rotate-6 sm:h-22 sm:w-22"
               first={i < 6}
             />
             {name}
@@ -204,21 +228,22 @@ function Picks({ user, onSend }: { user: Profile; onSend: Send }) {
           </p>
         </>
       )}
-      <ul className="mt-2 grid gap-2 sm:grid-cols-3 sm:gap-3">
-        {now?.usual && (
-          <li className="sm:col-span-3">
-            <DishButton
-              label="Your usual"
-              dish={{ ...now.usual, restaurant: now.usual.restaurant_name }}
-              onClick={() => onSend("My usual, please", { dish_id: now.usual!.dish_id })}
-              wide
-            />
-          </li>
-        )}
-        {!now && [1, 2, 3].map((i) => <li key={i} className="working h-22 rounded-lg bg-steel-2 sm:h-64" />)}
+      {now?.usual && (
+        <div className="mt-2">
+          <DishButton
+            label="Your usual"
+            dish={{ ...now.usual, restaurant: now.usual.restaurant_name }}
+            onClick={() => onSend("My usual, please", { dish_id: now.usual!.dish_id })}
+            wide
+          />
+        </div>
+      )}
+      <ul className="-mx-4 mt-1 flex snap-x gap-3 overflow-x-auto px-4 pt-2 pb-5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
+        {!now && [1, 2, 3].map((i) => <li key={i} className="working h-72 w-66 shrink-0 rounded-2xl bg-steel-2 sm:w-auto" />)}
         {now?.ideas.map((i) => (
-          <li key={i.dish_id}>
+          <li key={i.dish_id} className="w-66 shrink-0 snap-start scroll-ml-4 sm:w-auto">
             <DishButton
+              tall
               label={i.label}
               dish={{ ...i, name: i.dish }}
               onClick={() => onSend(`${i.dish} from ${i.restaurant}, please`, { dish_id: i.dish_id })}
@@ -226,7 +251,7 @@ function Picks({ user, onSend }: { user: Profile; onSend: Send }) {
           </li>
         ))}
       </ul>
-      <h3 className="mt-5 font-semibold">Or just ask Genie, by typing or speaking</h3>
+      <h3 className="mt-1 font-semibold">Or just ask Genie, by typing or speaking</h3>
       <ul className="mt-2 flex flex-wrap gap-2">
         {!now &&
           ["w-72", "w-56", "w-40"].map((width) => <li key={width} className={`working h-11 rounded-lg bg-steel-2 ${width}`} />)}
@@ -287,7 +312,7 @@ function Kitchens({ shop, go }: { shop: Window; go: (to: string) => void }) {
       <p className="sr-only" role="status">
         {list.length} of {shop.kitchens.length} restaurants
       </p>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {list.map((k) => (
           <li key={k.id}>
             <KitchenCard kitchen={k} onOpen={() => go(`/?kitchen=${k.id}`)} />
@@ -313,33 +338,36 @@ function Kitchens({ shop, go }: { shop: Window; go: (to: string) => void }) {
 }
 
 function KitchenCard({ kitchen: k, onOpen }: { kitchen: Kitchen; onOpen: () => void }) {
+  // Two dishes side by side say more about a kitchen than one, and stay sharp on a phone.
+  const plates = [...new Set([k.picture, ...k.dishes])].slice(0, 2);
   return (
     <button
       onClick={onOpen}
-      className={`group flex h-full w-full gap-3 overflow-hidden rounded-xl border border-line bg-paper p-2.5 text-left transition-colors hover:border-ink sm:flex-col sm:gap-0 sm:p-0 ${k.is_open ? "" : "opacity-65"}`}
+      className={`card group flex h-full w-full flex-col overflow-hidden text-left ${k.is_open ? "" : "opacity-65"}`}
     >
-      <span className="block h-24 w-24 shrink-0 overflow-hidden rounded-lg sm:h-40 sm:w-full sm:rounded-none">
-        <Food
-          name={k.picture}
-          className="h-full w-full transition-transform duration-300 group-hover:scale-105"
-          sizes="(min-width: 640px) 480px, 96px"
-        />
+      <span className="relative flex h-40 w-full gap-0.5">
+        {plates.map((name) => (
+          <span key={name} className="block min-w-0 flex-1 overflow-hidden">
+            <Food
+              name={name}
+              className="h-full w-full transition-transform duration-300 group-hover:scale-105"
+              sizes="(min-width: 640px) 240px, 190px"
+            />
+          </span>
+        ))}
+        <span className="absolute right-2.5 bottom-2.5 rounded-full bg-paper px-3 py-0.5 text-[15px] font-semibold">
+          {k.is_open ? `${k.eta_minutes} min` : <span className="text-chilli">Closed now</span>}
+        </span>
       </span>
-      <span className="min-w-0 flex-1 sm:p-3.5">
-        <span className="block font-display text-xl leading-tight font-bold">{k.name}</span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[15px]">
+      <span className="block w-full p-3.5">
+        <span className="flex items-start justify-between gap-3">
+          <span className="font-display text-xl leading-tight font-bold">{k.name}</span>
           <Rating of={k.rating} />
-          {k.is_open ? (
-            <span className="font-semibold">{k.eta_minutes} min</span>
-          ) : (
-            <span className="font-semibold text-chilli">Closed now</span>
-          )}
-          <span className="text-ink-2">{k.distance_km} km</span>
         </span>
-        <span className="mt-1 block truncate text-[15px] text-ink-2">
-          {k.cuisine}, from {rupees(k.from_price)}
+        <span className="mt-1 block text-[15px] text-ink-2">
+          {k.cuisine}, from {rupees(k.from_price)}, {k.distance_km} km
         </span>
-        <span className="block truncate text-[15px] font-semibold text-leaf">{dishCount(k.dishes.length)}</span>
+        <span className="block text-[15px] font-semibold text-leaf">{dishCount(k.dishes.length)}</span>
       </span>
     </button>
   );
@@ -410,7 +438,7 @@ function Results({
       )}
       <ul className="mt-3 grid gap-4 lg:grid-cols-2">
         {restaurants.map((r) => (
-          <li key={r.id} className="rounded-xl border border-line bg-paper p-3 pb-0 sm:px-4">
+          <li key={r.id} className="card p-3 pb-0 sm:px-4">
             <button
               className="flex min-h-11 w-full flex-wrap items-center gap-x-2.5 text-left"
               onClick={() => go(`/?kitchen=${r.id}`)}
@@ -560,7 +588,7 @@ function KitchenMenu({
   );
   if (!menu)
     return (
-      <section>
+      <section className={BODY}>
         {back}
         {error ? (
           <p role="alert" className="mt-4 font-semibold text-chilli">
@@ -576,46 +604,53 @@ function KitchenMenu({
   const blocked = byKind(dishes.filter((d) => d.blocked_because.length));
   return (
     <section>
-      {back}
-      <h1 className="mt-2 text-4xl font-bold sm:text-5xl">{r.name}</h1>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Rating of={r.rating} />
-        <span>{r.cuisine}</span>
-        <span>{r.distance_km} km away</span>
-        {!r.is_open && <span className="font-semibold text-chilli">Closed now, so it can't take orders</span>}
-      </p>
-      {r.is_open && safe.length > 0 && (
-        <button className="btn-quiet mt-4" onClick={() => onSend(`Pick something good for me from ${r.name}`)}>
-          Let Genie pick for me
-        </button>
-      )}
-      <div className="mt-6 rounded-xl border border-line bg-paper p-3 pb-1 sm:p-4">
-        <h2 className="mb-3 text-2xl font-bold">
-          {safe.length ? dishCount(byKind(safe).length) : "Nothing here fits your food rules"}
-        </h2>
-        <DishRows dishes={safe} from={r} counter={counter} wide />
-      </div>
-      {blocked.length > 0 && (
-        <details className="mt-4 rounded-xl border border-line p-4">
-          <summary className="min-h-7 font-semibold">
-            {blocked.length} {blocked.length === 1 ? "dish isn't" : "dishes aren't"} for you
-          </summary>
-          <ul className="mt-2">
-            {blocked.map(({ name, sizes: [d] }) => (
-              <li key={name} className="flex items-center gap-3 border-t border-line py-2.5">
-                <Food name={name} className="h-13 w-13 rounded-full opacity-60 grayscale" />
-                <span className="min-w-0">
-                  <span className="flex gap-1.5 font-semibold">
-                    <VegMark type={d.veg_type} />
-                    {name}
+      <Top plate={(safe[0] ?? dishes[0])?.name}>
+        {back}
+        <h1 className="mt-2 max-w-[11ch] text-[40px] font-bold sm:max-w-none sm:text-6xl">{r.name}</h1>
+        <p className="mt-2 flex max-w-[26ch] flex-wrap items-center gap-x-3 gap-y-1 sm:max-w-none">
+          <Rating of={r.rating} />
+          <span>{r.cuisine}</span>
+          <span>{r.distance_km} km away</span>
+          {!r.is_open && <span className="font-semibold">Closed now, so it can't take orders</span>}
+        </p>
+        {r.is_open && safe.length > 0 && (
+          <button
+            className="btn mt-4 bg-ink text-white hover:bg-ink/90"
+            onClick={() => onSend(`Pick something good for me from ${r.name}`)}
+          >
+            Let Genie pick for me
+          </button>
+        )}
+      </Top>
+      <div className={BODY}>
+        <div className="card mt-3 p-3 pb-1 sm:p-4">
+          <h2 className="mb-3 text-2xl font-bold">
+            {safe.length ? dishCount(byKind(safe).length) : "Nothing here fits your food rules"}
+          </h2>
+          <DishRows dishes={safe} from={r} counter={counter} wide />
+        </div>
+        {blocked.length > 0 && (
+          <details className="card mt-4 p-4">
+            <summary className="min-h-7 font-semibold">
+              {blocked.length} {blocked.length === 1 ? "dish isn't" : "dishes aren't"} for you
+            </summary>
+            <ul className="mt-2">
+              {blocked.map(({ name, sizes: [d] }) => (
+                <li key={name} className="flex items-center gap-3 border-t border-line py-2.5">
+                  <Food name={name} className="h-13 w-13 rounded-full opacity-60 grayscale" />
+                  <span className="min-w-0">
+                    <span className="flex gap-1.5 font-semibold">
+                      <VegMark type={d.veg_type} />
+                      {name}
+                    </span>
+                    <span className="block text-[15px] text-ink-2">{d.blocked_because.join(" ").replaceAll(d.name, "It")}</span>
                   </span>
-                  <span className="block text-[15px] text-ink-2">{d.blocked_because.join(" ").replaceAll(d.name, "It")}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
     </section>
   );
 }

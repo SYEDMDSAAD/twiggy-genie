@@ -195,6 +195,7 @@ export function DishButton({
   disabled,
   note,
   wide,
+  tall,
   add,
 }: {
   label?: string;
@@ -203,14 +204,42 @@ export function DishButton({
   disabled?: boolean;
   note?: string;
   wide?: boolean;
+  /** A card with a large picture on a phone too. */
+  tall?: boolean;
   /** Says "Add", where a tap puts the dish in the bill without a word to Genie. */
   add?: boolean;
 }) {
+  if (tall)
+    return (
+      <button disabled={disabled} onClick={onClick} className="card flex h-full w-full flex-col overflow-hidden text-left">
+        <span className="relative block w-full">
+          <Food name={dish.name} className="h-44 w-full" sizes="(min-width: 640px) 340px, 270px" />
+          {label && (
+            <span className="absolute bottom-2.5 left-2.5 rounded-full bg-paper px-3 py-0.5 text-sm font-semibold text-leaf">
+              {label}
+            </span>
+          )}
+        </span>
+        <span className="flex flex-1 flex-col p-3.5">
+          <span className="flex gap-1.5 text-lg leading-snug font-semibold">
+            <span className="mt-1">
+              <VegMark type={dish.veg_type} />
+            </span>
+            {dish.name}
+          </span>
+          <span className="text-[15px] text-ink-2">{dish.restaurant}</span>
+          <span className="mt-auto flex justify-between pt-2 tabular-nums">
+            <span className="font-semibold">{rupees(dish.price)}</span>
+            <span className="text-ink-2">{dish.eta_minutes} min</span>
+          </span>
+        </span>
+      </button>
+    );
   return (
     <button
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-full w-full items-center gap-3 overflow-hidden rounded-xl border border-line bg-paper p-2.5 text-left transition-colors hover:border-ink disabled:opacity-60 ${wide ? "" : "sm:flex-col sm:items-stretch sm:gap-0 sm:p-0"}`}
+      className={`card flex h-full w-full items-center gap-3 overflow-hidden p-2.5 text-left disabled:opacity-60 ${wide ? "" : "sm:flex-col sm:items-stretch sm:gap-0 sm:p-0"}`}
     >
       <Food
         name={dish.name}

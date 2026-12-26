@@ -233,7 +233,7 @@ export const TOOLS: Tool[] = [
     title: "Get menu",
     description: "Full menu of one restaurant. Each dish says whether this user can order it, and if not, why.",
     input: z.object({
-      restaurant_id: id("Restaurant id", "R001"),
+      restaurant_id: id("Restaurant id, or its exact name", "R001"),
       only_safe: z.boolean().optional().describe("Leave out dishes this user can't have"),
     }),
     output: z.object({
