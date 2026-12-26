@@ -12,7 +12,7 @@ import { connect, createUser, identify, issueToken } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { addToCart } from "@/lib/domain/cart";
 import { getCatalog } from "@/lib/domain/catalog";
-import { placeOrder, previewOrder, waitingApproval } from "@/lib/domain/orders";
+import { listOrders, placeOrder, previewOrder, refusedBills, waitingApproval } from "@/lib/domain/orders";
 import { cleanName, listPasses, nextLimit, whyAsk } from "@/lib/domain/pass";
 import { allowedRedirect, matchesRedirect, registerClient } from "@/lib/oauth";
 import { isPushService, notify, subscribe, vapid } from "@/lib/push";
@@ -178,6 +178,23 @@ describe("an assistant with a pass", () => {
     expect((await call(token, "place_order", { confirmation_id })).error.code).toBe("APPROVAL_REFUSED");
     expect((await send(answer, session, { approve: true }, confirmation_id)).error.code).toBe("APPROVAL_REFUSED");
     expect(await passOf(user)).toMatchObject({ max_order: null, streak: 0 });
+    const asked_for = expect.stringMatching(new RegExp(`^2 × ${dish.name.replace(/[()]/g, "\\$&")} from `));
+    expect(await refusedBills(user)).toMatchObject([{ assistant: "Claude", total: dish.price * 2, asked_for }]);
+    expect(await listOrders(user)).toEqual([]);
+  });
+
+  it("is named on the orders it asked for, with how each was allowed", async () => {
+    const { user, token, session } = await setup(300);
+    await order(token);
+    await send(answer, session, { approve: true }, (await order(token)).confirmation_id); // the second within 30 minutes
+    await addToCart(user, { dish_id: dish.id });
+    await placeOrder(user, { confirmation_id: (await previewOrder(user)).confirmation_id });
+    expect((await listOrders(user)).map((o) => o.asked_by)).toEqual([
+      null,
+      { name: "Claude", approved: true },
+      { name: "Claude", approved: false },
+    ]);
+    expect(await refusedBills(user)).toEqual([]);
   });
 
   it("hears what became of its bill when it asks for the order", async () => {

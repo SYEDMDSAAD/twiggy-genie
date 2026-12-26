@@ -153,6 +153,7 @@ ALTER TABLE tool_calls ADD COLUMN IF NOT EXISTS pass_id text REFERENCES passes O
 ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS pass_id text REFERENCES passes ON DELETE SET NULL; -- the assistant that asked
 ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS ask_reason text;    -- set while the bill waits for the person
 ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS refused_at timestamptz;
+ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS asked_for text;     -- the food in words, so a bill they turned down can be shown
 -- Tokens made before passes existed keep working, and now ask every time.
 INSERT INTO passes (id, user_id, name) SELECT 'pas_' || left(token_hash, 12), user_id, 'My assistant' FROM tokens
   WHERE kind = 'mcp' AND pass_id IS NULL ON CONFLICT DO NOTHING;

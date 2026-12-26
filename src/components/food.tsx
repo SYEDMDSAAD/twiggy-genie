@@ -283,6 +283,14 @@ export function OrderDetails({ order, children }: { order: OrderView; children?:
             <span className="tabular-nums">{rupees(order.total)}</span>
           </li>
         </ul>
+        {order.asked_by && (
+          <p>
+            <span className="font-semibold">{order.asked_by.name}</span>{" "}
+            {order.asked_by.approved
+              ? "asked for it, and you approved it on Twiggy."
+              : "ordered it alone, within the trust you gave."}
+          </p>
+        )}
         <p>
           <span className="font-semibold">Delivery to</span> {order.deliver_to}
         </p>

@@ -269,6 +269,18 @@ export async function unapprovedBill(user: User, passId: string, now = new Date(
   };
 }
 
+export type RefusedBill = Awaited<ReturnType<typeof refusedBills>>[number];
+/** The bills this person said no to, so that "Your orders" can also show what was not ordered. */
+export async function refusedBills(user: User) {
+  const list = await rows<{ id: string; total: number; asked_for: string | null; refused_at: Date; assistant: string }>(
+    pool,
+    `SELECT c.id, c.total, c.asked_for, c.refused_at, p.name AS assistant FROM confirmations c JOIN passes p ON p.id = c.pass_id
+     WHERE c.user_id = $1 AND c.refused_at IS NOT NULL ORDER BY c.created_at DESC LIMIT 10`,
+    [user.id],
+  );
+  return list.map((c) => ({ ...c, refused_at: c.refused_at.toISOString() }));
+}
+
 /** "Not this one": the bill is dead, and the assistant goes back to asking every time. */
 export async function refuseApproval(user: User, confirmationId: string) {
   await tx(async (db) => {
@@ -342,11 +354,12 @@ export async function placeOrder(
     // Once a bill waits for the person, only the person can order it, even if the pass would allow it later.
     const reason = pass && ((await askReason(db, pass.id, user, cart.total, now)) ?? confirmation.ask_reason);
     if (reason) {
-      await db.query("UPDATE confirmations SET pass_id = $2, ask_reason = $3, expires_at = $4 WHERE id = $1", [
+      await db.query("UPDATE confirmations SET pass_id = $2, ask_reason = $3, expires_at = $4, asked_for = $5 WHERE id = $1", [
         confirmation.id,
         pass.id,
         reason,
         new Date(now.getTime() + APPROVAL_MINUTES * 60_000),
+        `${cart.lines.map((l) => `${l.quantity} × ${l.dish.name}`).join(", ")} from ${cart.restaurant!.name}`,
       ]);
       return { stop: approvalNeeded(reason) };
     }
@@ -376,8 +389,12 @@ interface OrderRow {
   pass_id: string | null;
   cancelled_by: "kitchen" | null;
   rescued_at: Date | null;
+  assistant: string | null; // who asked for it, if it wasn't the person
+  approved: boolean | null; // the person approved exactly this bill on Twiggy
 }
-const ORDER_SQL = "SELECT o.*, r.name AS restaurant_name FROM orders o JOIN restaurants r ON r.id = o.restaurant_id";
+const ORDER_SQL = `SELECT o.*, r.name AS restaurant_name, p.name AS assistant, c.ask_reason IS NOT NULL AS approved
+  FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
+  LEFT JOIN passes p ON p.id = o.pass_id LEFT JOIN confirmations c ON c.id = o.confirmation_id`;
 
 export type OrderView = Awaited<ReturnType<typeof orderView>>;
 async function orderView(db: Db, order: OrderRow, user: User, now: Date) {
@@ -403,6 +420,7 @@ async function orderView(db: Db, order: OrderRow, user: User, now: Date) {
     cancelled_by: order.cancelled_at ? (order.cancelled_by ?? ("user" as const)) : null,
     rescued: !!order.rescued_at,
     rescue: await rescueFor(order, items, user, now),
+    asked_by: order.assistant && { name: order.assistant, approved: !!order.approved },
   };
 }
 
