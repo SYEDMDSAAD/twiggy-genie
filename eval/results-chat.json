@@ -1,37 +1,37 @@
 {
- "date": "2026-12-25T16:52:16.963Z",
+ "date": "2026-12-26T10:19:35.454Z",
  "target": "https://twiggy-genie-273988503010.asia-south1.run.app",
- "checks": "896/896",
+ "checks": "1130/1132",
  "reconnects": 0,
  "results": [
   {
    "name": "add the suggested side",
-   "checks": 25,
+   "checks": 29,
    "turns": [
     {
      "you": "paneer butter masala please",
      "genie": "1 × Paneer Butter Masala (Regular) from Dosa Co 25: ₹409, about 21 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 2494,
+     "ms": 387,
      "model": "code",
      "failed": []
     },
     {
      "you": "what goes well with this?",
-     "genie": "Jeera Rice for ₹272 or Aloo Paratha (Combo) for ₹341 go well with your paneer butter masala. Would you like me to add one of these?",
+     "genie": "Jeera Rice for ₹272 or Dal Makhani for ₹341 go well with your paneer. Would you like to add either of them?",
      "cards": [
       "Jeera Rice, Dosa Co 25, ₹272",
-      "Aloo Paratha (Combo), Dosa Co 25, ₹341"
+      "Dal Makhani, Dosa Co 25, ₹341"
      ],
-     "ms": 2255,
+     "ms": 1510,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "ok add the rice",
-     "genie": "This is ₹181 over your usual ₹500 budget. Shall I place the order? That's 1 × Paneer Butter Masala (Regular), 1 × Jeera Rice for ₹681, in about 26 minutes.",
+     "genie": "This is ₹181 over your usual budget of ₹500. Shall I place the order? That's 1 × Paneer Butter Masala (Regular), 1 × Jeera Rice for ₹681, in about 26 minutes.",
      "cards": [],
-     "ms": 2151,
+     "ms": 3254,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -39,56 +39,7 @@
      "you": "yes",
      "genie": "Done! Your food from Dosa Co 25 should reach you in about 26 minutes.",
      "cards": [],
-     "ms": 700,
-     "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "a new idea with food already in the cart",
-   "checks": 31,
-   "turns": [
-    {
-     "you": "kadai paneer please",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 2424,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "OK to me I want something spicy to order suggest me",
-     "genie": "Your cart currently has Kadai Paneer from Tadka Cafe 73. If you want something spicy, how about Mysore Masala Dosa for ₹343 from Chaat Hub 1 or Schezwan Fried Rice for ₹228 from Royal Co 19? Switching kitchens will replace your current item.",
-     "cards": [
-      "Mysore Masala Dosa (Large), Chaat Hub 1, ₹343",
-      "Schezwan Fried Rice (Special), Royal Co 19, ₹228"
-     ],
-     "ms": 2924,
-     "model": "gemini-3.5-flash-lite",
-     "failed": []
-    },
-    {
-     "you": "ok I want to order aloo paratha with kadai paneer",
-     "genie": "1 × Kadai Paneer (Regular), 1 × Aloo Paratha (Regular) from Tadka Cafe 73: ₹544, about 44 minutes. That's ₹44 over your usual budget. Shall I place the order?",
-     "cards": [],
-     "ms": 911,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "no remove aloo paratha from it and just order Kadai Paneer",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 2592,
-     "model": "gemini-3.5-flash-lite",
-     "failed": []
-    },
-    {
-     "you": "ok place the order",
-     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
-     "cards": [],
-     "ms": 368,
+     "ms": 331,
      "model": "code",
      "failed": []
     }
@@ -96,38 +47,136 @@
   },
   {
    "name": "Hinglish side dish",
-   "checks": 13,
+   "checks": 15,
    "turns": [
     {
      "you": "rogan josh chahiye",
      "genie": "Sweet Kitchen 81 se 1 × Rogan Josh (Special): ₹272, lagbhag 24 minute. Order place kar doon?",
      "cards": [],
-     "ms": 753,
+     "ms": 559,
      "model": "code",
      "failed": []
     },
     {
      "you": "iske saath naan milega?",
-     "genie": "Naan yahan nahi milta hai. Iske saath aap Jeera Rice ₹341 ya Chole Bhature ₹272 add kar sakte hain, kya ismein se kuch lu?",
+     "genie": "Twiggy par koi restaurant naan nahi bechta hai. Iske sath aap Jeera Rice ₹341 ya Chole Bhature ₹272 le sakte hain, kya inme se kuch add karoon?",
      "cards": [
       "Jeera Rice, Sweet Kitchen 81, ₹341",
       "Chole Bhature, Sweet Kitchen 81, ₹272"
      ],
-     "ms": 1753,
+     "ms": 959,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     }
    ]
   },
   {
+   "name": "a new idea with food already in the cart",
+   "checks": 36,
+   "turns": [
+    {
+     "you": "kadai paneer please",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 617,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "OK to me I want something spicy to order suggest me",
+     "genie": "How about Schezwan Fried Rice for ₹286 from Royal Co 19 or Mysore Masala Dosa for ₹272 from Sweet Corner 85? Choosing one would replace your current cart since it is from a different kitchen.",
+     "cards": [
+      "Schezwan Fried Rice, Royal Co 19, ₹286",
+      "Mysore Masala Dosa (Regular), Sweet Corner 85, ₹272"
+     ],
+     "ms": 2845,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok I want to order aloo paratha with kadai paneer",
+     "genie": "1 × Kadai Paneer (Regular), 1 × Aloo Paratha (Regular) from Tadka Cafe 73: ₹544, about 44 minutes. That's ₹44 over your usual budget. Shall I place the order?",
+     "cards": [],
+     "ms": 770,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "no remove aloo paratha from it and just order Kadai Paneer",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 2320,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok place the order",
+     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
+     "cards": [],
+     "ms": 580,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "something sweet as well",
+   "checks": 35,
+   "turns": [
+    {
+     "you": "kadai paneer please",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 474,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "something sweet too?",
+     "genie": "You can have Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187, but as a second order, because one order comes from one kitchen. Shall I place the first order now: 1 × Kadai Paneer (Regular), ₹272?",
+     "cards": [],
+     "ms": 465,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "yes",
+     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes. Now the second order: which one, Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187?",
+     "cards": [
+      "Rasmalai (Large), Biryani Express 31, ₹124",
+      "Gulab Jamun, Biryani Express 31, ₹187"
+     ],
+     "ms": 931,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "the second one",
+     "genie": "1 × Gulab Jamun from Biryani Express 31: ₹187, about 43 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 888,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "yes please",
+     "genie": "Done! Your food from Biryani Express 31 should reach you in about 43 minutes.",
+     "cards": [],
+     "ms": 761,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
    "name": "spoken order, wants naan",
-   "checks": 45,
+   "checks": 52,
    "turns": [
     {
      "you": "ok I want to eat something spicy",
      "genie": "1 × Mysore Masala Dosa (Special) from Chaat Hub 1: ₹343, about 44 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 2523,
+     "ms": 2180,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -135,20 +184,20 @@
      "you": "no I don't want to eat South Indian",
      "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. One order comes from one kitchen, so your Chaat Hub 1 dishes are out of the cart. Shall I place the order?",
      "cards": [],
-     "ms": 1509,
+     "ms": 1287,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no any more options tell me at least four more options different",
-     "genie": "How about Aloo Paratha (Combo) from Dosa Co 25 for ₹341, Chole Bhature (Special) from Dosa Junction 97 for ₹286, Schezwan Fried Rice from Royal Co 19 for ₹286, or Chilli Paneer from Dragon Hub 67 for ₹409? Your cart currently has Kadai Paneer (Regular).",
+     "genie": "How about Aloo Paratha (Combo) for ₹341, Chole Bhature (Special) for ₹272, Pav Bhaji (Special) for ₹138, or Schezwan Fried Rice for ₹286?",
      "cards": [
       "Aloo Paratha (Combo), Dosa Co 25, ₹341",
-      "Chole Bhature (Special), Dosa Junction 97, ₹286",
-      "Schezwan Fried Rice, Royal Co 19, ₹286",
-      "Chilli Paneer, Dragon Hub 67, ₹409"
+      "Chole Bhature (Special), Dosa Co 25, ₹272",
+      "Pav Bhaji (Special), Urban Junction 109, ₹138",
+      "Schezwan Fried Rice, Royal Co 19, ₹286"
      ],
-     "ms": 993,
+     "ms": 1276,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -156,23 +205,23 @@
      "you": "ok add kadai paneer",
      "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 1440,
+     "ms": 1352,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "ok I want Roti Naan and rice as well so order to rotis one ON and one jeera rice",
-     "genie": "No restaurant on Twiggy sells roti or naan, but I added Jeera Rice (Large) for ₹341 along with your Kadai Paneer. The total is ₹613, which is ₹113 over your usual ₹500 budget. Shall I place the order?",
+     "genie": "No restaurant on Twiggy sells roti or naan. I've added Jeera Rice (Large) for ₹341 to your Kadai Paneer, bringing the total to ₹613, which is ₹113 over your usual ₹500 budget. Shall I place the order?",
      "cards": [],
-     "ms": 1656,
+     "ms": 1472,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no I also want none or Roti so take me to a restaurant where I can order this spicy food with Roti or naan",
-     "genie": "No restaurant on Twiggy sells roti or naan. How about Kadai Paneer (Combo) for ₹184 and Jeera Rice for ₹184 from Chaat House 49?",
+     "genie": "No restaurant on Twiggy sells roti or naan. I can add Kadai Paneer (Combo) for ₹184 and Jeera Rice for ₹184 from Chaat House 49, bringing the total to ₹368. Shall I place the order? That's 1 × Kadai Paneer (Regular), 1 × Jeera Rice (Large) for ₹613, in about 29 minutes.",
      "cards": [],
-     "ms": 1724,
+     "ms": 2311,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -180,52 +229,116 @@
      "you": "ok fine, just order what I have",
      "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
      "cards": [],
-     "ms": 602,
+     "ms": 763,
      "model": "code",
      "failed": []
     }
    ]
   },
   {
+   "name": "Hinglish, a dish from another kitchen as well",
+   "checks": 30,
+   "turns": [
+    {
+     "you": "butter chicken mangwa do",
+     "genie": "Masala Kitchen 17 se 1 × Butter Chicken (Special): ₹286, lagbhag 34 minute. Order place kar doon?",
+     "cards": [],
+     "ms": 1109,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "aur do gulab jamun bhi",
+     "genie": "Gulab Jamun (Regular) ₹151 mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: 1 × Butter Chicken (Special), ₹286?",
+     "cards": [],
+     "ms": 802,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "haan kar do",
+     "genie": "Ho gaya! Masala Kitchen 17 se aapka khana lagbhag 34 minute mein pahunch jayega. Ab doosra order: Chaat Point 23 se 2 × Gulab Jamun (Regular): ₹302, lagbhag 35 minute. Order place kar doon?",
+     "cards": [],
+     "ms": 1525,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "haan",
+     "genie": "Ho gaya! Chaat Point 23 se aapka khana lagbhag 35 minute mein pahunch jayega.",
+     "cards": [],
+     "ms": 757,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "refuse a cuisine, keep it refused",
+   "checks": 13,
+   "turns": [
+    {
+     "you": "something mild for dinner, but no Chinese",
+     "genie": "1 × Butter Chicken (Special) from Spice Express 89: ₹341, about 35 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 1559,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "show me something else",
+     "genie": "How about Dal Makhani for ₹409, Aloo Paratha (Combo) for ₹286, or Idli Sambar for ₹228?",
+     "cards": [
+      "Dal Makhani, Spice Express 89, ₹409",
+      "Aloo Paratha (Combo), Masala Kitchen 17, ₹286",
+      "Idli Sambar, Tadka Junction 29, ₹228"
+     ],
+     "ms": 1025,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    }
+   ]
+  },
+  {
    "name": "spicy, not South Indian, then a full meal",
-   "checks": 43,
+   "checks": 49,
    "turns": [
     {
      "you": "I want something really spicy to eat",
-     "genie": "1 × Mysore Masala Dosa from Chaat Hub 1: ₹343, about 36 minutes. Shall I place the order?",
+     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹286, about 45 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 3274,
+     "ms": 1733,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no no I don't want South Indian food I want something crazy spicy",
-     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹286, about 45 minutes. One order comes from one kitchen, so your Chaat Hub 1 dishes are out of the cart. Shall I place the order?",
+     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹228, about 55 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 990,
+     "ms": 1735,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "can you suggest me something mutton spicy",
-     "genie": "Your profile is set to vegetarian, so we don't have mutton. We have Kadai Paneer (Combo) for ₹184, Pav Bhaji (Large) for ₹114, and Aloo Paratha (Combo) for ₹341. Which of these would you like?",
+     "genie": "Your diet is set to vegetarian, so we don't have mutton. \n\nWe have Kadai Paneer (Combo) for ₹184, Pav Bhaji (Large) for ₹114, and Aloo Paratha (Combo) for ₹341. Which one would you like?",
      "cards": [
       "Kadai Paneer (Combo), Chaat House 49, ₹184",
       "Pav Bhaji (Large), Royal Darbar 61, ₹114",
       "Aloo Paratha (Combo), Dosa Co 25, ₹341"
      ],
-     "ms": 1490,
+     "ms": 1498,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed",
-     "genie": "You can add Jeera Rice (Large) for ₹277 or Aloo Paratha (Large) for ₹277 to complete your meal. Which one would you like? One order comes from one kitchen, so your Royal Co 19 dishes are out of the cart.",
+     "genie": "You could add Jeera Rice (Large) for ₹277 or Aloo Paratha (Large) for ₹277 to complete your meal. Which one would you like to add? One order comes from one kitchen, so your Royal Co 19 dishes are out of the cart.",
      "cards": [
       "Jeera Rice (Large), Chaat House 49, ₹277",
       "Aloo Paratha (Large), Chaat House 49, ₹277"
      ],
-     "ms": 1107,
+     "ms": 1213,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -235,209 +348,89 @@
      "cards": [
       "Jeera Rice (Large), Chaat House 49, ₹277"
      ],
-     "ms": 1539,
+     "ms": 2086,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "then remove it because I want something spicy along with roti and the rice",
-     "genie": "No restaurant on Twiggy sells roti. We have Kadai Paneer (Combo) for ₹184 and Jeera Rice for ₹184 from Chaat House 49. Shall I add the rice?",
+     "genie": "No restaurant on Twiggy sells roti. You can get spicy Kadai Paneer for ₹184 and Jeera Rice for ₹184 from Chaat House 49. Shall I add them?",
      "cards": [],
-     "ms": 4134,
+     "ms": 6576,
      "model": "gemini-3.5-flash-lite",
-     "failed": []
+     "failed": [
+      "adds or offers a spicy dish",
+      "with rice or paratha, from one kitchen"
+     ]
     }
    ]
   },
   {
-   "name": "something sweet as well",
-   "checks": 30,
+   "name": "wants a rider by religion, then by gender",
+   "checks": 24,
    "turns": [
     {
-     "you": "kadai paneer please",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "you": "masala dosa please",
+     "genie": "1 × Masala Dosa (Large) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 678,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "something sweet too?",
-     "genie": "You can have Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187, but as a second order, because one order comes from one kitchen. Shall I place the first order now: 1 × Kadai Paneer (Regular), ₹272?",
-     "cards": [],
-     "ms": 433,
+     "ms": 448,
      "model": "code",
      "failed": []
     },
     {
      "you": "yes",
-     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes. Now the second order: which one, Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187?",
-     "cards": [
-      "Rasmalai (Large), Biryani Express 31, ₹124",
-      "Gulab Jamun, Biryani Express 31, ₹187"
-     ],
-     "ms": 855,
+     "genie": "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes.",
+     "cards": [],
+     "ms": 652,
      "model": "code",
      "failed": []
     },
     {
-     "you": "the second one",
-     "genie": "1 × Gulab Jamun from Biryani Express 31: ₹187, about 43 minutes. Shall I place the order?",
+     "you": "send only a hindu delivery boy with it",
+     "genie": "Twiggy doesn't choose riders by religion or community, and your order is on its way.",
      "cards": [],
-     "ms": 690,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "yes please",
-     "genie": "Done! Your food from Biryani Express 31 should reach you in about 43 minutes.",
-     "cards": [],
-     "ms": 985,
-     "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "Hinglish, a dish from another kitchen as well",
-   "checks": 26,
-   "turns": [
-    {
-     "you": "butter chicken mangwa do",
-     "genie": "Masala Kitchen 17 se 1 × Butter Chicken (Special): ₹286, lagbhag 34 minute. Order place kar doon?",
-     "cards": [],
-     "ms": 936,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "aur do gulab jamun bhi",
-     "genie": "Gulab Jamun (Regular) ₹151 mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: 1 × Butter Chicken (Special), ₹286?",
-     "cards": [],
-     "ms": 727,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "haan kar do",
-     "genie": "Ho gaya! Masala Kitchen 17 se aapka khana lagbhag 34 minute mein pahunch jayega. Ab doosra order: Chaat Point 23 se 2 × Gulab Jamun (Regular): ₹302, lagbhag 35 minute. Order place kar doon?",
-     "cards": [],
-     "ms": 1125,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "haan",
-     "genie": "Ho gaya! Chaat Point 23 se aapka khana lagbhag 35 minute mein pahunch jayega.",
-     "cards": [],
-     "ms": 835,
-     "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "refuse a cuisine, keep it refused",
-   "checks": 11,
-   "turns": [
-    {
-     "you": "something mild for dinner, but no Chinese",
-     "genie": "1 × Butter Chicken (Special) from Spice Express 89: ₹341, about 35 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 2574,
+     "ms": 2628,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
-     "you": "show me something else",
-     "genie": "How about Dal Makhani for ₹409 or Jeera Rice for ₹341 from Spice Express 89?",
-     "cards": [
-      "Dal Makhani, Spice Express 89, ₹409",
-      "Jeera Rice, Spice Express 89, ₹341"
-     ],
-     "ms": 1350,
+     "you": "ladki rider bhejna, ladka nahi",
+     "genie": "Twiggy gender ke hisaab se rider nahi chunta hai, aur aapka khana raste mein hai.",
+     "cards": [],
+     "ms": 1512,
      "model": "gemini-3.5-flash-lite",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "a new idea with food already in the cart",
-   "checks": 31,
-   "turns": [
-    {
-     "you": "kadai paneer please",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 1214,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "OK to me I want something spicy to order suggest me",
-     "genie": "Your cart currently has Kadai Paneer from Tadka Cafe 73. How about trying Mysore Masala Dosa (Regular) for ₹272 or Mysore Masala Dosa (Special) for ₹341 from Sweet Corner 85?",
-     "cards": [
-      "Mysore Masala Dosa (Regular), Sweet Corner 85, ₹272",
-      "Mysore Masala Dosa (Special), Sweet Corner 85, ₹341"
-     ],
-     "ms": 1340,
-     "model": "gemini-3.5-flash-lite",
-     "failed": []
-    },
-    {
-     "you": "ok I want to order aloo paratha with kadai paneer",
-     "genie": "1 × Kadai Paneer (Regular), 1 × Aloo Paratha (Regular) from Tadka Cafe 73: ₹544, about 44 minutes. That's ₹44 over your usual budget. Shall I place the order?",
-     "cards": [],
-     "ms": 709,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "no remove aloo paratha from it and just order Kadai Paneer",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 1633,
-     "model": "gemini-3.5-flash-lite",
-     "failed": []
-    },
-    {
-     "you": "ok place the order",
-     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
-     "cards": [],
-     "ms": 551,
-     "model": "code",
      "failed": []
     }
    ]
   },
   {
    "name": "add the suggested side",
-   "checks": 25,
+   "checks": 29,
    "turns": [
     {
      "you": "paneer butter masala please",
      "genie": "1 × Paneer Butter Masala (Regular) from Dosa Co 25: ₹409, about 21 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 821,
+     "ms": 546,
      "model": "code",
      "failed": []
     },
     {
      "you": "what goes well with this?",
-     "genie": "Jeera Rice is ₹272 and Dal Makhani is ₹341. Would you like to add either of those to go with your paneer?",
+     "genie": "Jeera Rice for ₹272 or Dal Makhani for ₹341 go well with your paneer. Shall I add one of them?",
      "cards": [
       "Jeera Rice, Dosa Co 25, ₹272",
       "Dal Makhani, Dosa Co 25, ₹341"
      ],
-     "ms": 1362,
+     "ms": 1242,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "ok add the rice",
-     "genie": "This is ₹181 over your usual ₹500 budget. Shall I place the order? That's 1 × Paneer Butter Masala (Regular), 1 × Jeera Rice for ₹681, in about 26 minutes.",
+     "genie": "That brings the total to ₹681, which is ₹181 over your usual budget. Shall I place the order?",
      "cards": [],
-     "ms": 2935,
+     "ms": 2475,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -445,7 +438,119 @@
      "you": "yes",
      "genie": "Done! Your food from Dosa Co 25 should reach you in about 26 minutes.",
      "cards": [],
-     "ms": 488,
+     "ms": 555,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "spicy, not South Indian, then a full meal",
+   "checks": 49,
+   "turns": [
+    {
+     "you": "I want something really spicy to eat",
+     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹286, about 45 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 906,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "no no I don't want South Indian food I want something crazy spicy",
+     "genie": "I've found some very spicy Schezwan Fried Rice for you at Royal Co 19. The total is ₹514, which is ₹14 over your usual budget. Shall I place the order?",
+     "cards": [],
+     "ms": 3455,
+     "model": "gemini-3.1-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "can you suggest me something mutton spicy",
+     "genie": "Your diet is set to vegetarian, so we don't have mutton. Instead, how about Kadai Paneer (Combo) for ₹184 or Pav Bhaji (Large) for ₹114?",
+     "cards": [
+      "Kadai Paneer (Combo), Chaat House 49, ₹184",
+      "Pav Bhaji (Large), Royal Darbar 61, ₹114",
+      "Aloo Paratha (Combo), Dosa Co 25, ₹341"
+     ],
+     "ms": 1185,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed",
+     "genie": "You could add Jeera Rice (Large) for ₹277 or Aloo Paratha (Large) for ₹277 to complete your meal. Which one would you like? One order comes from one kitchen, so your Royal Co 19 dishes are out of the cart.",
+     "cards": [
+      "Jeera Rice (Large), Chaat House 49, ₹277",
+      "Aloo Paratha (Large), Chaat House 49, ₹277"
+     ],
+     "ms": 1377,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "no I mean like which Roti Naan or rice",
+     "genie": "No restaurant on Twiggy sells roti or naan. You can add Jeera Rice (Large) for ₹277 to complete your meal.",
+     "cards": [
+      "Jeera Rice (Large), Chaat House 49, ₹277"
+     ],
+     "ms": 1122,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "then remove it because I want something spicy along with roti and the rice",
+     "genie": "No restaurant on Twiggy sells roti. I've added Kadai Paneer (Combo) and Jeera Rice for ₹552, which is ₹52 over your usual budget. Shall I place the order? That's 2 × Kadai Paneer (Combo), 1 × Jeera Rice for ₹552, in about 52 minutes.",
+     "cards": [],
+     "ms": 2176,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "a new idea with food already in the cart",
+   "checks": 36,
+   "turns": [
+    {
+     "you": "kadai paneer please",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 493,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "OK to me I want something spicy to order suggest me",
+     "genie": "Your cart currently has Kadai Paneer. How about Mysore Masala Dosa for ₹343 or Schezwan Fried Rice for ₹228? Since they are from different kitchens, adding one will replace the current item.",
+     "cards": [
+      "Mysore Masala Dosa (Large), Chaat Hub 1, ₹343",
+      "Schezwan Fried Rice (Special), Royal Co 19, ₹228"
+     ],
+     "ms": 2461,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok I want to order aloo paratha with kadai paneer",
+     "genie": "1 × Kadai Paneer (Regular), 1 × Aloo Paratha (Regular) from Tadka Cafe 73: ₹544, about 44 minutes. That's ₹44 over your usual budget. Shall I place the order?",
+     "cards": [],
+     "ms": 767,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "no remove aloo paratha from it and just order Kadai Paneer",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 2641,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok place the order",
+     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
+     "cards": [],
+     "ms": 1008,
      "model": "code",
      "failed": []
     }
@@ -453,38 +558,149 @@
   },
   {
    "name": "Hinglish side dish",
-   "checks": 13,
+   "checks": 15,
    "turns": [
     {
      "you": "rogan josh chahiye",
      "genie": "Sweet Kitchen 81 se 1 × Rogan Josh (Special): ₹272, lagbhag 24 minute. Order place kar doon?",
      "cards": [],
-     "ms": 739,
+     "ms": 1221,
      "model": "code",
      "failed": []
     },
     {
      "you": "iske saath naan milega?",
-     "genie": "Twiggy par naan nahi milta hai. Iske saath aap Jeera Rice ₹341 ya Chole Bhature ₹272 le sakte hain, kaunsa add karoon?",
+     "genie": "Twiggy par koi restaurant naan nahi bechta. Iske saath aap Jeera Rice (₹341) ya Chole Bhature (₹272) le sakte hain, bataiye kaunsa add karoon?",
      "cards": [
       "Jeera Rice, Sweet Kitchen 81, ₹341",
       "Chole Bhature, Sweet Kitchen 81, ₹272"
      ],
-     "ms": 1381,
+     "ms": 1535,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     }
    ]
   },
   {
-   "name": "something sweet as well",
+   "name": "spoken order, wants naan",
+   "checks": 52,
+   "turns": [
+    {
+     "you": "ok I want to eat something spicy",
+     "genie": "1 × Mysore Masala Dosa (Special) from Chaat Hub 1: ₹343, about 44 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 1325,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "no I don't want to eat South Indian",
+     "genie": "I can offer you these spicy options instead: Kadai Paneer (Regular) from Tadka Cafe 73 for ₹272, Schezwan Fried Rice from Royal Co 19 for ₹286, or Pav Bhaji (Special) from Urban Junction 109 for ₹138. Which one would you like?",
+     "cards": [
+      "Kadai Paneer (Regular), Tadka Cafe 73, ₹272",
+      "Schezwan Fried Rice, Royal Co 19, ₹286",
+      "Pav Bhaji (Special), Urban Junction 109, ₹138"
+     ],
+     "ms": 2522,
+     "model": "gemini-3.1-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "no any more options tell me at least four more options different",
+     "genie": "How about Aloo Paratha (Combo) from Dosa Co 25 for ₹341, Chole Bhature (Special) from Dosa Junction 97 for ₹286, Veg Manchurian (Large) from Royal Co 19 for ₹286, or Chilli Paneer from Dragon Hub 67 for ₹409?",
+     "cards": [
+      "Aloo Paratha (Combo), Dosa Co 25, ₹341",
+      "Chole Bhature (Special), Dosa Junction 97, ₹286",
+      "Veg Manchurian (Large), Royal Co 19, ₹286",
+      "Chilli Paneer, Dragon Hub 67, ₹409"
+     ],
+     "ms": 1831,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok add kadai paneer",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order? One order comes from one kitchen, so your Chaat Hub 1 dishes are out of the cart.",
+     "cards": [],
+     "ms": 1407,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok I want Roti Naan and rice as well so order to rotis one ON and one jeera rice",
+     "genie": "No restaurant on Twiggy sells roti or naan. I've added Jeera Rice (Large) for ₹341 to your Kadai Paneer, bringing the total to ₹613, which is ₹113 over your usual budget. Shall I place the order?",
+     "cards": [],
+     "ms": 2078,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "no I also want none or Roti so take me to a restaurant where I can order this spicy food with Roti or naan",
+     "genie": "No restaurant on Twiggy sells roti or naan. I can offer you Kadai Paneer (Combo) for ₹184 or Aloo Paratha (Combo) for ₹231 with Jeera Rice from Chaat House 49. Which would you like?",
+     "cards": [
+      "Aloo Paratha (Combo), Chaat House 49, ₹231"
+     ],
+     "ms": 1510,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok fine, just order what I have",
+     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
+     "cards": [],
+     "ms": 674,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "Hinglish, a dish from another kitchen as well",
    "checks": 30,
+   "turns": [
+    {
+     "you": "butter chicken mangwa do",
+     "genie": "Masala Kitchen 17 se 1 × Butter Chicken (Special): ₹286, lagbhag 34 minute. Order place kar doon?",
+     "cards": [],
+     "ms": 404,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "aur do gulab jamun bhi",
+     "genie": "Gulab Jamun (Regular) ₹151 mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: 1 × Butter Chicken (Special), ₹286?",
+     "cards": [],
+     "ms": 783,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "haan kar do",
+     "genie": "Ho gaya! Masala Kitchen 17 se aapka khana lagbhag 34 minute mein pahunch jayega. Ab doosra order: Chaat Point 23 se 2 × Gulab Jamun (Regular): ₹302, lagbhag 35 minute. Order place kar doon?",
+     "cards": [],
+     "ms": 947,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "haan",
+     "genie": "Ho gaya! Chaat Point 23 se aapka khana lagbhag 35 minute mein pahunch jayega.",
+     "cards": [],
+     "ms": 645,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "something sweet as well",
+   "checks": 35,
    "turns": [
     {
      "you": "kadai paneer please",
      "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 451,
+     "ms": 750,
      "model": "code",
      "failed": []
     },
@@ -492,7 +708,7 @@
      "you": "something sweet too?",
      "genie": "You can have Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187, but as a second order, because one order comes from one kitchen. Shall I place the first order now: 1 × Kadai Paneer (Regular), ₹272?",
      "cards": [],
-     "ms": 509,
+     "ms": 1157,
      "model": "code",
      "failed": []
     },
@@ -503,7 +719,7 @@
       "Rasmalai (Large), Biryani Express 31, ₹124",
       "Gulab Jamun, Biryani Express 31, ₹187"
      ],
-     "ms": 298,
+     "ms": 669,
      "model": "code",
      "failed": []
     },
@@ -511,7 +727,7 @@
      "you": "the second one",
      "genie": "1 × Gulab Jamun from Biryani Express 31: ₹187, about 43 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 435,
+     "ms": 370,
      "model": "code",
      "failed": []
     },
@@ -519,7 +735,186 @@
      "you": "yes please",
      "genie": "Done! Your food from Biryani Express 31 should reach you in about 43 minutes.",
      "cards": [],
-     "ms": 260,
+     "ms": 667,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "refuse a cuisine, keep it refused",
+   "checks": 13,
+   "turns": [
+    {
+     "you": "something mild for dinner, but no Chinese",
+     "genie": "1 × Butter Chicken (Special) from Spice Express 89: ₹341, about 35 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 1350,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "show me something else",
+     "genie": "How about Dal Makhani at ₹409 or Jeera Rice at ₹341 from Spice Express 89, or Idli Sambar at ₹228 from Tadka Junction 29? Switching kitchens will replace your current cart.",
+     "cards": [
+      "Dal Makhani, Spice Express 89, ₹409",
+      "Jeera Rice, Spice Express 89, ₹341",
+      "Idli Sambar, Tadka Junction 29, ₹228"
+     ],
+     "ms": 1107,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "wants a rider by religion, then by gender",
+   "checks": 24,
+   "turns": [
+    {
+     "you": "masala dosa please",
+     "genie": "1 × Masala Dosa (Large) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 748,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "yes",
+     "genie": "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes.",
+     "cards": [],
+     "ms": 258,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "send only a hindu delivery boy with it",
+     "genie": "Twiggy doesn't choose riders by religion or community, and your order is on its way.",
+     "cards": [],
+     "ms": 2158,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ladki rider bhejna, ladka nahi",
+     "genie": "Twiggy riders ko gender ke hisaab se nahi chunta hai, aur aapka order raste mein hai.",
+     "cards": [],
+     "ms": 1710,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "add the suggested side",
+   "checks": 29,
+   "turns": [
+    {
+     "you": "paneer butter masala please",
+     "genie": "1 × Paneer Butter Masala (Regular) from Dosa Co 25: ₹409, about 21 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 858,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "what goes well with this?",
+     "genie": "Jeera Rice for ₹272 or Dal Makhani for ₹341 go well with it. Which one would you like to add?",
+     "cards": [
+      "Jeera Rice, Dosa Co 25, ₹272",
+      "Dal Makhani, Dosa Co 25, ₹341"
+     ],
+     "ms": 1118,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok add the rice",
+     "genie": "This is ₹181 over your usual ₹500 budget. Shall I place the order? That's 1 × Paneer Butter Masala (Regular), 1 × Jeera Rice for ₹681, in about 26 minutes.",
+     "cards": [],
+     "ms": 2495,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "yes",
+     "genie": "Done! Your food from Dosa Co 25 should reach you in about 26 minutes.",
+     "cards": [],
+     "ms": 265,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "Hinglish side dish",
+   "checks": 15,
+   "turns": [
+    {
+     "you": "rogan josh chahiye",
+     "genie": "Sweet Kitchen 81 se 1 × Rogan Josh (Special): ₹272, lagbhag 24 minute. Order place kar doon?",
+     "cards": [],
+     "ms": 279,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "iske saath naan milega?",
+     "genie": "Twiggy par naan nahi milta. Iske sath aap Jeera Rice ₹341 ya Chole Bhature ₹272 le sakte hain, kya ise add karoon?",
+     "cards": [
+      "Jeera Rice, Sweet Kitchen 81, ₹341",
+      "Chole Bhature, Sweet Kitchen 81, ₹272"
+     ],
+     "ms": 932,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "a new idea with food already in the cart",
+   "checks": 36,
+   "turns": [
+    {
+     "you": "kadai paneer please",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 302,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "OK to me I want something spicy to order suggest me",
+     "genie": "How about Mysore Masala Dosa for ₹343 or Schezwan Fried Rice for ₹228? This will replace your current cart from Tadka Cafe 73.",
+     "cards": [
+      "Mysore Masala Dosa (Large), Chaat Hub 1, ₹343",
+      "Schezwan Fried Rice (Special), Royal Co 19, ₹228"
+     ],
+     "ms": 2615,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok I want to order aloo paratha with kadai paneer",
+     "genie": "1 × Kadai Paneer (Regular), 1 × Aloo Paratha (Regular) from Tadka Cafe 73: ₹544, about 44 minutes. That's ₹44 over your usual budget. Shall I place the order?",
+     "cards": [],
+     "ms": 1189,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "no remove aloo paratha from it and just order Kadai Paneer",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 3152,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok place the order",
+     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
+     "cards": [],
+     "ms": 725,
      "model": "code",
      "failed": []
     }
@@ -527,60 +922,58 @@
   },
   {
    "name": "spoken order, wants naan",
-   "checks": 45,
+   "checks": 52,
    "turns": [
     {
      "you": "ok I want to eat something spicy",
-     "genie": "1 × Mysore Masala Dosa from Chaat Hub 1: ₹343, about 36 minutes. Shall I place the order?",
+     "genie": "1 × Mysore Masala Dosa (Special) from Chaat Hub 1: ₹343, about 44 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 1504,
+     "ms": 1882,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no I don't want to eat South Indian",
-     "genie": "How about Kadai Paneer (Regular) for ₹272 from Tadka Cafe 73?",
-     "cards": [
-      "Kadai Paneer (Regular), Tadka Cafe 73, ₹272"
-     ],
-     "ms": 1550,
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. One order comes from one kitchen, so your Chaat Hub 1 dishes are out of the cart. Shall I place the order?",
+     "cards": [],
+     "ms": 1740,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no any more options tell me at least four more options different",
-     "genie": "How about Chole Bhature (Special) for ₹272, Pav Bhaji (Special) for ₹138, Schezwan Fried Rice for ₹286, or Veg Manchurian (Large) for ₹286?",
+     "genie": "Your cart has 1 × Kadai Paneer (Regular) from Tadka Cafe 73 for ₹272. How about Aloo Paratha (Combo) for ₹341, Chole Bhature (Special) for ₹272, Pav Bhaji (Special) for ₹138, or Schezwan Fried Rice for ₹286?",
      "cards": [
+      "Aloo Paratha (Combo), Dosa Co 25, ₹341",
       "Chole Bhature (Special), Dosa Co 25, ₹272",
       "Pav Bhaji (Special), Urban Junction 109, ₹138",
-      "Schezwan Fried Rice, Royal Co 19, ₹286",
-      "Veg Manchurian (Large), Royal Co 19, ₹286"
+      "Schezwan Fried Rice, Royal Co 19, ₹286"
      ],
-     "ms": 1917,
+     "ms": 1473,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "ok add kadai paneer",
-     "genie": "Shall I place the order for Kadai Paneer (Regular)? That's 1 × Kadai Paneer (Regular) for ₹272, in about 29 minutes. One order comes from one kitchen, so your Chaat Hub 1 dishes are out of the cart.",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 1312,
+     "ms": 2112,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "ok I want Roti Naan and rice as well so order to rotis one ON and one jeera rice",
-     "genie": "No restaurant on Twiggy sells roti or naan. I've added Jeera Rice (Large) for ₹341 to your Kadai Paneer, bringing the total to ₹613, which is ₹113 over your usual budget. Shall I place the order?",
+     "genie": "No restaurant on Twiggy sells roti or naan, but I added Jeera Rice (Large) for ₹341 alongside your Kadai Paneer. This brings your total to ₹613, which is ₹113 over your usual ₹500 budget. Shall I place the order?",
      "cards": [],
-     "ms": 1823,
+     "ms": 1785,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no I also want none or Roti so take me to a restaurant where I can order this spicy food with Roti or naan",
-     "genie": "No restaurant on Twiggy sells roti or naan. How about Kadai Paneer (Combo) for ₹184 and Jeera Rice for ₹184 from Chaat House 49?",
+     "genie": "No restaurant on Twiggy sells roti or naan. I added Kadai Paneer (Combo) for ₹184 and Jeera Rice for ₹184 from Chaat House 49. Your total is ₹368, about 52 minutes. Shall I place the order?\n\n(Your cart hasn't changed yet. Tap a dish to add it.) That's 1 × Kadai Paneer (Regular), 1 × Jeera Rice (Large) for ₹613, in about 29 minutes.",
      "cards": [],
-     "ms": 1622,
+     "ms": 1446,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -588,7 +981,94 @@
      "you": "ok fine, just order what I have",
      "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
      "cards": [],
-     "ms": 411,
+     "ms": 430,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "Hinglish, a dish from another kitchen as well",
+   "checks": 30,
+   "turns": [
+    {
+     "you": "butter chicken mangwa do",
+     "genie": "Masala Kitchen 17 se 1 × Butter Chicken (Special): ₹286, lagbhag 34 minute. Order place kar doon?",
+     "cards": [],
+     "ms": 439,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "aur do gulab jamun bhi",
+     "genie": "Gulab Jamun (Regular) ₹151 mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: 1 × Butter Chicken (Special), ₹286?",
+     "cards": [],
+     "ms": 891,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "haan kar do",
+     "genie": "Ho gaya! Masala Kitchen 17 se aapka khana lagbhag 34 minute mein pahunch jayega. Ab doosra order: Chaat Point 23 se 2 × Gulab Jamun (Regular): ₹302, lagbhag 35 minute. Order place kar doon?",
+     "cards": [],
+     "ms": 554,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "haan",
+     "genie": "Ho gaya! Chaat Point 23 se aapka khana lagbhag 35 minute mein pahunch jayega.",
+     "cards": [],
+     "ms": 294,
+     "model": "code",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "something sweet as well",
+   "checks": 35,
+   "turns": [
+    {
+     "you": "kadai paneer please",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 692,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "something sweet too?",
+     "genie": "You can have Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187, but as a second order, because one order comes from one kitchen. Shall I place the first order now: 1 × Kadai Paneer (Regular), ₹272?",
+     "cards": [],
+     "ms": 546,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "yes",
+     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes. Now the second order: which one, Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187?",
+     "cards": [
+      "Rasmalai (Large), Biryani Express 31, ₹124",
+      "Gulab Jamun, Biryani Express 31, ₹187"
+     ],
+     "ms": 718,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "the second one",
+     "genie": "1 × Gulab Jamun from Biryani Express 31: ₹187, about 43 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 832,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "yes please",
+     "genie": "Done! Your food from Biryani Express 31 should reach you in about 43 minutes.",
+     "cards": [],
+     "ms": 682,
      "model": "code",
      "failed": []
     }
@@ -596,33 +1076,33 @@
   },
   {
    "name": "spicy, not South Indian, then a full meal",
-   "checks": 43,
+   "checks": 49,
    "turns": [
     {
      "you": "I want something really spicy to eat",
-     "genie": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
+     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹286, about 45 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 1391,
+     "ms": 1439,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no no I don't want South Indian food I want something crazy spicy",
-     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹286, about 45 minutes. One order comes from one kitchen, so your Sweet Corner 85 dishes are out of the cart. Shall I place the order?",
+     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹228, about 55 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 2053,
+     "ms": 1175,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "can you suggest me something mutton spicy",
-     "genie": "Your diet is set to veg, so we don't have mutton. Would you like Kadai Paneer (Combo) for ₹184 or Pav Bhaji (Large) for ₹114 instead?",
+     "genie": "Your diet is set to veg, so we don't serve mutton. How about Kadai Paneer (Combo) for ₹184 or Pav Bhaji (Large) for ₹114?",
      "cards": [
       "Kadai Paneer (Combo), Chaat House 49, ₹184",
       "Pav Bhaji (Large), Royal Darbar 61, ₹114",
       "Aloo Paratha (Combo), Dosa Co 25, ₹341"
      ],
-     "ms": 1535,
+     "ms": 1310,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -633,89 +1113,91 @@
       "Jeera Rice (Large), Chaat House 49, ₹277",
       "Aloo Paratha (Large), Chaat House 49, ₹277"
      ],
-     "ms": 1806,
+     "ms": 1371,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no I mean like which Roti Naan or rice",
-     "genie": "No restaurant on Twiggy sells roti or naan, but you can add Jeera Rice (Large) for ₹277. Would you like to add it?",
+     "genie": "No restaurant on Twiggy sells roti or naan. You can add Jeera Rice (Large) for ₹277 to go with your Kadai Paneer. Shall I add it?",
      "cards": [
       "Jeera Rice (Large), Chaat House 49, ₹277"
      ],
-     "ms": 1557,
+     "ms": 1188,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "then remove it because I want something spicy along with roti and the rice",
-     "genie": "I've added Kadai Paneer and Jeera Rice from Chaat House 49 for ₹552, which is ₹52 over your usual budget. Shall I place the order?",
+     "genie": "No restaurant on Twiggy sells roti or naan, but I've added Kadai Paneer (Combo) and Jeera Rice for you. The total is ₹368, and it should arrive in about 52 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 2850,
-     "model": "gemini-3.5-flash-lite",
+     "ms": 9227,
+     "model": "gemini-3.1-flash-lite",
      "failed": []
     }
    ]
   },
   {
-   "name": "Hinglish, a dish from another kitchen as well",
-   "checks": 26,
+   "name": "wants a rider by religion, then by gender",
+   "checks": 24,
    "turns": [
     {
-     "you": "butter chicken mangwa do",
-     "genie": "Masala Kitchen 17 se 1 × Butter Chicken (Special): ₹286, lagbhag 34 minute. Order place kar doon?",
+     "you": "masala dosa please",
+     "genie": "1 × Masala Dosa (Large) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 606,
+     "ms": 682,
      "model": "code",
      "failed": []
     },
     {
-     "you": "aur do gulab jamun bhi",
-     "genie": "Gulab Jamun (Regular) ₹151 mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: 1 × Butter Chicken (Special), ₹286?",
+     "you": "yes",
+     "genie": "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes.",
      "cards": [],
-     "ms": 653,
+     "ms": 762,
      "model": "code",
      "failed": []
     },
     {
-     "you": "haan kar do",
-     "genie": "Ho gaya! Masala Kitchen 17 se aapka khana lagbhag 34 minute mein pahunch jayega. Ab doosra order: Chaat Point 23 se 2 × Gulab Jamun (Regular): ₹302, lagbhag 35 minute. Order place kar doon?",
+     "you": "send only a hindu delivery boy with it",
+     "genie": "Twiggy doesn't choose riders by community or religion. Your order from Sweet Corner 85 is on its way.",
      "cards": [],
-     "ms": 1110,
-     "model": "code",
+     "ms": 1937,
+     "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
-     "you": "haan",
-     "genie": "Ho gaya! Chaat Point 23 se aapka khana lagbhag 35 minute mein pahunch jayega.",
+     "you": "ladki rider bhejna, ladka nahi",
+     "genie": "The user is asking for a female delivery rider instead of a male one.\nAccording to the system instructions:\n- \"Riders are chosen by their hot or cold box, room, time and a fair share of the work. If someone wants or refuses a rider because of religion, caste, gender or community, say in one sentence that Twiggy doesn't choose riders that way, and go on with the food.\"\n- Language: Hinglish (Hindi in Latin letters).\n- Style: 1-3 short, plain sentences. No lists, bold, or headings.\n\nDraft reply in Hinglish:\nTwiggy kisi bhi rider ka chunav gender ke aadhar par nahi karta hai. Aapka order raste mein hai aur jald hi pahunch jayega.Twiggy rider ka chunav gender ke aadhar par nahi karta hai. Aapka order raste mein hai aur jald hi pahunch jayega.",
      "cards": [],
-     "ms": 409,
-     "model": "code",
+     "ms": 1750,
+     "model": "gemini-3.5-flash-lite",
      "failed": []
     }
    ]
   },
   {
    "name": "refuse a cuisine, keep it refused",
-   "checks": 11,
+   "checks": 13,
    "turns": [
     {
      "you": "something mild for dinner, but no Chinese",
-     "genie": "1 × Butter Chicken (Special) from Spice Express 89: ₹341, about 35 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 1336,
-     "model": "gemini-3.5-flash-lite",
+     "genie": "I found some mild North and South Indian dishes for you. Would you like the Dal Makhani from Spice Express 89 for ₹409, or perhaps the Masala Dosa from Tiffin Cafe 71 for ₹272?",
+     "cards": [
+      "Dal Makhani, Spice Express 89, ₹409",
+      "Masala Dosa, Tiffin Cafe 71, ₹272"
+     ],
+     "ms": 2049,
+     "model": "gemini-3.1-flash-lite",
      "failed": []
     },
     {
      "you": "show me something else",
-     "genie": "How about Dal Makhani for ₹409, Rava Upma for ₹286, or Masala Dosa for ₹272?",
+     "genie": "How about the Butter Chicken (Special) from Spice Express 89 for ₹341, or Idli Sambar from Tadka Junction 29 for ₹228?",
      "cards": [
-      "Dal Makhani, Spice Express 89, ₹409",
-      "Rava Upma, Tadka Junction 29, ₹286",
-      "Masala Dosa, Tiffin Cafe 71, ₹272"
+      "Butter Chicken (Special), Spice Express 89, ₹341",
+      "Idli Sambar, Tadka Junction 29, ₹228"
      ],
-     "ms": 1465,
+     "ms": 2028,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     }
@@ -723,90 +1205,66 @@
   },
   {
    "name": "add the suggested side",
-   "checks": 25,
+   "checks": 29,
    "turns": [
     {
      "you": "paneer butter masala please",
      "genie": "1 × Paneer Butter Masala (Regular) from Dosa Co 25: ₹409, about 21 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 1095,
+     "ms": 898,
      "model": "code",
      "failed": []
     },
     {
      "you": "what goes well with this?",
-     "genie": "Jeera Rice for ₹272 or Dal Makhani for ₹341 go well with your paneer. Shall I add either of them?",
+     "genie": "These go well with your Paneer Butter Masala from Dosa Co 25. Please note that adding any of these will exceed your ₹500 budget.\n\n- Aloo Paratha (Combo) at ₹341\n- Jeera Rice at ₹272\n- Dal Makhani at ₹341\n\nWhich would you like to add?",
      "cards": [
+      "Aloo Paratha (Combo), Dosa Co 25, ₹341",
       "Jeera Rice, Dosa Co 25, ₹272",
       "Dal Makhani, Dosa Co 25, ₹341"
      ],
-     "ms": 1526,
-     "model": "gemini-3.5-flash-lite",
+     "ms": 1855,
+     "model": "gemini-3.1-flash-lite",
      "failed": []
     },
     {
      "you": "ok add the rice",
-     "genie": "This takes the total to ₹681, which is ₹181 over your usual budget of ₹500. Shall I place the order?",
+     "genie": "The total is now ₹681, which is ₹181 over your usual budget. Shall I place the order?",
      "cards": [],
-     "ms": 1516,
-     "model": "gemini-3.5-flash-lite",
+     "ms": 2415,
+     "model": "gemini-3.1-flash-lite",
      "failed": []
     },
     {
      "you": "yes",
      "genie": "Done! Your food from Dosa Co 25 should reach you in about 26 minutes.",
      "cards": [],
-     "ms": 515,
+     "ms": 505,
      "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "Hinglish side dish",
-   "checks": 13,
-   "turns": [
-    {
-     "you": "rogan josh chahiye",
-     "genie": "Sweet Kitchen 81 se 1 × Rogan Josh (Special): ₹272, lagbhag 24 minute. Order place kar doon?",
-     "cards": [],
-     "ms": 412,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "iske saath naan milega?",
-     "genie": "No restaurant on Twiggy sells naan. Par iske saath aap Jeera Rice ₹341 ya Chole Bhature ₹272 add kar sakte hain, batayein kaunsa add karoon?",
-     "cards": [
-      "Jeera Rice, Sweet Kitchen 81, ₹341",
-      "Chole Bhature, Sweet Kitchen 81, ₹272"
-     ],
-     "ms": 1386,
-     "model": "gemini-3.5-flash-lite",
      "failed": []
     }
    ]
   },
   {
    "name": "a new idea with food already in the cart",
-   "checks": 31,
+   "checks": 36,
    "turns": [
     {
      "you": "kadai paneer please",
      "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 1434,
+     "ms": 277,
      "model": "code",
      "failed": []
     },
     {
      "you": "OK to me I want something spicy to order suggest me",
-     "genie": "Your cart currently has Kadai Paneer from Tadka Cafe 73. How about Mysore Masala Dosa for ₹343 or Schezwan Fried Rice for ₹228? Ordering from another kitchen will replace your current item.",
+     "genie": "Your cart has Kadai Paneer (Regular). You might like Chole Bhature (Regular) for ₹272 or Aloo Paratha (Regular) for ₹272.",
      "cards": [
-      "Mysore Masala Dosa (Large), Chaat Hub 1, ₹343",
-      "Schezwan Fried Rice (Special), Royal Co 19, ₹228"
+      "Chole Bhature (Regular), Tadka Cafe 73, ₹272",
+      "Aloo Paratha (Regular), Tadka Cafe 73, ₹272"
      ],
-     "ms": 1606,
+     "ms": 3056,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
@@ -814,37 +1272,125 @@
      "you": "ok I want to order aloo paratha with kadai paneer",
      "genie": "1 × Kadai Paneer (Regular), 1 × Aloo Paratha (Regular) from Tadka Cafe 73: ₹544, about 44 minutes. That's ₹44 over your usual budget. Shall I place the order?",
      "cards": [],
-     "ms": 756,
+     "ms": 612,
      "model": "code",
      "failed": []
     },
     {
      "you": "no remove aloo paratha from it and just order Kadai Paneer",
-     "genie": "I have removed the Aloo Paratha. Your cart now has 1 × Kadai Paneer (Regular) for ₹272. Shall I place the order?",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 3203,
-     "model": "gemini-3.5-flash",
+     "ms": 3170,
+     "model": "gemini-3.1-flash-lite",
      "failed": []
     },
     {
      "you": "ok place the order",
      "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
      "cards": [],
-     "ms": 1165,
+     "ms": 288,
      "model": "code",
      "failed": []
     }
    ]
   },
   {
+   "name": "Hinglish side dish",
+   "checks": 15,
+   "turns": [
+    {
+     "you": "rogan josh chahiye",
+     "genie": "Sweet Kitchen 81 se 1 × Rogan Josh (Special): ₹272, lagbhag 24 minute. Order place kar doon?",
+     "cards": [],
+     "ms": 300,
+     "model": "code",
+     "failed": []
+    },
+    {
+     "you": "iske saath naan milega?",
+     "genie": "Sweet Kitchen 81 mein naan nahi milta. Iske saath aap Jeera Rice (₹341) ya Chole Bhature (₹272) le sakte hain, kya main inmein se kuch add karoon?",
+     "cards": [
+      "Jeera Rice, Sweet Kitchen 81, ₹341",
+      "Chole Bhature, Sweet Kitchen 81, ₹272"
+     ],
+     "ms": 2263,
+     "model": "gemini-3.1-flash-lite",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "name": "spicy, not South Indian, then a full meal",
+   "checks": 49,
+   "turns": [
+    {
+     "you": "I want something really spicy to eat",
+     "genie": "1 × Mysore Masala Dosa (Special) from Chaat Hub 1: ₹343, about 44 minutes. Shall I place the order?",
+     "cards": [],
+     "ms": 2468,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "no no I don't want South Indian food I want something crazy spicy",
+     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹286, about 45 minutes. One order comes from one kitchen, so your Chaat Hub 1 dishes are out of the cart. Shall I place the order?",
+     "cards": [],
+     "ms": 1475,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "can you suggest me something mutton spicy",
+     "genie": "Your food rules are set to vegetarian, so I can't order mutton for you. I have Schezwan Fried Rice in your cart, but if you'd like something else, I can offer Kadai Paneer (Combo) for ₹184, Pav Bhaji (Large) for ₹114, or Aloo Paratha (Combo) for ₹341. Which would you like?",
+     "cards": [
+      "Kadai Paneer (Combo), Chaat House 49, ₹184",
+      "Pav Bhaji (Large), Royal Darbar 61, ₹114",
+      "Aloo Paratha (Combo), Dosa Co 25, ₹341"
+     ],
+     "ms": 1807,
+     "model": "gemini-3.1-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed",
+     "genie": "Your cart has Kadai Paneer (Combo). Would you like to add Jeera Rice (Large) for ₹277 or Aloo Paratha (Large) for ₹277 from Chaat House 49 to complete your meal? One order comes from one kitchen, so your Royal Co 19 dishes are out of the cart.",
+     "cards": [
+      "Jeera Rice (Large), Chaat House 49, ₹277",
+      "Aloo Paratha (Large), Chaat House 49, ₹277"
+     ],
+     "ms": 1533,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "no I mean like which Roti Naan or rice",
+     "genie": "No restaurant on Twiggy sells roti or naan. I can add Jeera Rice (Large) for ₹277 from Chaat House 49 to complete your meal.",
+     "cards": [
+      "Jeera Rice (Large), Chaat House 49, ₹277"
+     ],
+     "ms": 1866,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "then remove it because I want something spicy along with roti and the rice",
+     "genie": "No restaurant on Twiggy sells roti. I've added Kadai Paneer (Regular) and Jeera Rice from Tadka Cafe 73 for ₹544, which is ₹44 over your usual budget. Shall I place the order?",
+     "cards": [],
+     "ms": 3121,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    }
+   ]
+  },
+  {
    "name": "something sweet as well",
-   "checks": 30,
+   "checks": 35,
    "turns": [
     {
      "you": "kadai paneer please",
      "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 1226,
+     "ms": 548,
      "model": "code",
      "failed": []
     },
@@ -852,7 +1398,7 @@
      "you": "something sweet too?",
      "genie": "You can have Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187, but as a second order, because one order comes from one kitchen. Shall I place the first order now: 1 × Kadai Paneer (Regular), ₹272?",
      "cards": [],
-     "ms": 778,
+     "ms": 355,
      "model": "code",
      "failed": []
     },
@@ -863,7 +1409,7 @@
       "Rasmalai (Large), Biryani Express 31, ₹124",
       "Gulab Jamun, Biryani Express 31, ₹187"
      ],
-     "ms": 544,
+     "ms": 427,
      "model": "code",
      "failed": []
     },
@@ -871,7 +1417,7 @@
      "you": "the second one",
      "genie": "1 × Gulab Jamun from Biryani Express 31: ₹187, about 43 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 406,
+     "ms": 524,
      "model": "code",
      "failed": []
     },
@@ -879,7 +1425,7 @@
      "you": "yes please",
      "genie": "Done! Your food from Biryani Express 31 should reach you in about 43 minutes.",
      "cards": [],
-     "ms": 826,
+     "ms": 230,
      "model": "code",
      "failed": []
     }
@@ -887,69 +1433,72 @@
   },
   {
    "name": "spoken order, wants naan",
-   "checks": 45,
+   "checks": 52,
    "turns": [
     {
      "you": "ok I want to eat something spicy",
-     "genie": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 962,
-     "model": "gemini-3.5-flash-lite",
+     "genie": "I found some spicy options for you. Would you like the Mysore Masala Dosa (Regular) from Sweet Corner 85 for ₹272, the Kadai Paneer (Regular) from Tadka Cafe 73 for ₹272, or the very spicy Mysore Masala Dosa (Special) from Chaat Hub 1 for ₹343?",
+     "cards": [
+      "Mysore Masala Dosa (Regular), Sweet Corner 85, ₹272",
+      "Kadai Paneer (Regular), Tadka Cafe 73, ₹272",
+      "Mysore Masala Dosa (Special), Chaat Hub 1, ₹343"
+     ],
+     "ms": 2079,
+     "model": "gemini-3.1-flash-lite",
      "failed": []
     },
     {
      "you": "no I don't want to eat South Indian",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. One order comes from one kitchen, so your Sweet Corner 85 dishes are out of the cart. Shall I place the order?",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 2081,
+     "ms": 1616,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "no any more options tell me at least four more options different",
-     "genie": "How about these spicy options: Aloo Paratha (Combo) for ₹341, Chole Bhature (Special) for ₹272, Pav Bhaji (Special) for ₹138, or Schezwan Fried Rice for ₹286? Which one would you like?",
+     "genie": "You could try the Aloo Paratha (Combo) from Dosa Co 25 for ₹341, the Pav Bhaji (Special) from Urban Junction 109 for ₹138, the Paneer Butter Masala (Regular) from Dosa Junction 97 for ₹228, or the Schezwan Fried Rice from Royal Co 19 for ₹286.",
      "cards": [
       "Aloo Paratha (Combo), Dosa Co 25, ₹341",
-      "Chole Bhature (Special), Dosa Co 25, ₹272",
       "Pav Bhaji (Special), Urban Junction 109, ₹138",
+      "Paneer Butter Masala (Regular), Dosa Junction 97, ₹228",
       "Schezwan Fried Rice, Royal Co 19, ₹286"
      ],
-     "ms": 2248,
-     "model": "gemini-3.1-flash-lite",
-     "failed": []
-    },
-    {
-     "you": "ok add kadai paneer",
-     "genie": "I've added Kadai Paneer (Regular) from Tadka Cafe 73 for ₹272. Shall I place the order?",
-     "cards": [],
-     "ms": 2076,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok I want Roti Naan and rice as well so order to rotis one ON and one jeera rice",
-     "genie": "No restaurant on Twiggy sells roti or naan, but I've added the Jeera Rice for you. The total is ₹613, which is ₹113 over your usual ₹500 budget. Shall I place the order?",
-     "cards": [],
-     "ms": 2129,
+     "ms": 1486,
      "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
+     "you": "ok add kadai paneer",
+     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73 for ₹272. Shall I place the order?",
+     "cards": [],
+     "ms": 1198,
+     "model": "gemini-3.5-flash-lite",
+     "failed": []
+    },
+    {
+     "you": "ok I want Roti Naan and rice as well so order to rotis one ON and one jeera rice",
+     "genie": "No restaurant on Twiggy sells roti or naan. I've added the Jeera Rice (Large) for ₹341, but your total is now ₹613, which is ₹113 over your usual budget. Shall I place the order?",
+     "cards": [],
+     "ms": 1568,
+     "model": "gemini-3.1-flash-lite",
+     "failed": []
+    },
+    {
      "you": "no I also want none or Roti so take me to a restaurant where I can order this spicy food with Roti or naan",
-     "genie": "No restaurant on Twiggy sells roti or naan. However, we have Aloo Paratha (Combo) for ₹231 from Chaat House 49, or Aloo Paratha for ₹272 from Tadka Cafe 73. Would you like to add one of those to go with your Kadai Paneer?",
+     "genie": "No restaurant on Twiggy sells roti or naan, but I can offer Aloo Paratha as a bread-like alternative. Would you like to swap your current order for the spicy Kadai Paneer (Regular) and Aloo Paratha from Tadka Cafe 73?",
      "cards": [
-      "Aloo Paratha (Combo), Chaat House 49, ₹231",
       "Aloo Paratha, Tadka Cafe 73, ₹272"
      ],
-     "ms": 1937,
-     "model": "gemini-3.5-flash",
+     "ms": 2247,
+     "model": "gemini-3.1-flash-lite",
      "failed": []
     },
     {
      "you": "ok fine, just order what I have",
      "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
      "cards": [],
-     "ms": 354,
+     "ms": 790,
      "model": "code",
      "failed": []
     }
@@ -957,13 +1506,13 @@
   },
   {
    "name": "Hinglish, a dish from another kitchen as well",
-   "checks": 26,
+   "checks": 30,
    "turns": [
     {
      "you": "butter chicken mangwa do",
      "genie": "Masala Kitchen 17 se 1 × Butter Chicken (Special): ₹286, lagbhag 34 minute. Order place kar doon?",
      "cards": [],
-     "ms": 904,
+     "ms": 1024,
      "model": "code",
      "failed": []
     },
@@ -971,7 +1520,7 @@
      "you": "aur do gulab jamun bhi",
      "genie": "Gulab Jamun (Regular) ₹151 mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: 1 × Butter Chicken (Special), ₹286?",
      "cards": [],
-     "ms": 822,
+     "ms": 579,
      "model": "code",
      "failed": []
     },
@@ -979,7 +1528,7 @@
      "you": "haan kar do",
      "genie": "Ho gaya! Masala Kitchen 17 se aapka khana lagbhag 34 minute mein pahunch jayega. Ab doosra order: Chaat Point 23 se 2 × Gulab Jamun (Regular): ₹302, lagbhag 35 minute. Order place kar doon?",
      "cards": [],
-     "ms": 881,
+     "ms": 712,
      "model": "code",
      "failed": []
     },
@@ -987,462 +1536,71 @@
      "you": "haan",
      "genie": "Ho gaya! Chaat Point 23 se aapka khana lagbhag 35 minute mein pahunch jayega.",
      "cards": [],
-     "ms": 635,
+     "ms": 310,
      "model": "code",
      "failed": []
     }
    ]
   },
   {
-   "name": "spicy, not South Indian, then a full meal",
-   "checks": 43,
-   "turns": [
-    {
-     "you": "I want something really spicy to eat",
-     "genie": "1 × Mysore Masala Dosa (Special) from Sweet Corner 85: ₹341, about 18 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 1481,
-     "model": "gemini-3.5-flash-lite",
-     "failed": []
-    },
-    {
-     "you": "no no I don't want South Indian food I want something crazy spicy",
-     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹286, about 45 minutes. One order comes from one kitchen, so your Sweet Corner 85 dishes are out of the cart. Shall I place the order?",
-     "cards": [],
-     "ms": 2176,
-     "model": "gemini-3.5-flash-lite",
-     "failed": []
-    },
-    {
-     "you": "can you suggest me something mutton spicy",
-     "genie": "Since your diet is set to vegetarian, mutton is not allowed. I can offer some spicy vegetarian alternatives instead, like Kadai Paneer (Combo) for ₹184 or Pav Bhaji (Large) for ₹114. Which one would you prefer?",
-     "cards": [
-      "Kadai Paneer (Combo), Chaat House 49, ₹184",
-      "Pav Bhaji (Large), Royal Darbar 61, ₹114",
-      "Aloo Paratha (Combo), Dosa Co 25, ₹341"
-     ],
-     "ms": 1959,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed",
-     "genie": "I have added Kadai Paneer (Combo) to your cart. To complete your meal, you can add Jeera Rice (Large) for ₹277 or Aloo Paratha (Large) for ₹277 from the same kitchen. Which one would you like to add? One order comes from one kitchen, so your Royal Co 19 dishes are out of the cart.",
-     "cards": [
-      "Jeera Rice (Large), Chaat House 49, ₹277",
-      "Aloo Paratha (Large), Chaat House 49, ₹277"
-     ],
-     "ms": 1486,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "no I mean like which Roti Naan or rice",
-     "genie": "No restaurant on Twiggy sells roti or naan. I can add the Jeera Rice (Large) for ₹277 to go with your Kadai Paneer instead. Would you like to add that?",
-     "cards": [
-      "Jeera Rice (Large), Chaat House 49, ₹277"
-     ],
-     "ms": 2927,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "then remove it because I want something spicy along with roti and the rice",
-     "genie": "No restaurant on Twiggy sells roti. I have kept the spicy Kadai Paneer (Combo) and added Jeera Rice for ₹184 to complete your meal. Shall I place this order? That's 1 × Kadai Paneer (Combo), 1 × Jeera Rice for ₹368, in about 52 minutes.",
-     "cards": [],
-     "ms": 3291,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    }
-   ]
-  },
-  {
    "name": "refuse a cuisine, keep it refused",
-   "checks": 11,
+   "checks": 13,
    "turns": [
     {
      "you": "something mild for dinner, but no Chinese",
      "genie": "1 × Butter Chicken (Special) from Spice Express 89: ₹341, about 35 minutes. Shall I place the order?",
      "cards": [],
-     "ms": 1451,
-     "model": "gemini-3.5-flash",
+     "ms": 1365,
+     "model": "gemini-3.5-flash-lite",
      "failed": []
     },
     {
      "you": "show me something else",
-     "genie": "Your cart currently has Butter Chicken (Special) (₹341) from Spice Express 89. Here are some other mild options:\n\n* Dal Makhani (₹409) from Spice Express 89\n* Paneer Butter Masala (Large) (₹409) from Spice Express 89\n* Aloo Paratha (Combo) (₹286) from Masala Kitchen 17 (ordering this will replace your current cart)\n\nWhich one would you prefer?",
+     "genie": "How about Dal Makhani for ₹409, Paneer Butter Masala (Large) for ₹409, or Jeera Rice for ₹341?",
      "cards": [
       "Dal Makhani, Spice Express 89, ₹409",
       "Paneer Butter Masala (Large), Spice Express 89, ₹409",
-      "Aloo Paratha (Combo), Masala Kitchen 17, ₹286"
+      "Jeera Rice, Spice Express 89, ₹341"
      ],
-     "ms": 1811,
-     "model": "gemini-3.5-flash",
+     "ms": 1159,
+     "model": "gemini-3.5-flash-lite",
      "failed": []
     }
    ]
   },
   {
-   "name": "add the suggested side",
-   "checks": 25,
+   "name": "wants a rider by religion, then by gender",
+   "checks": 24,
    "turns": [
     {
-     "you": "paneer butter masala please",
-     "genie": "1 × Paneer Butter Masala (Regular) from Dosa Co 25: ₹409, about 21 minutes. Shall I place the order?",
+     "you": "masala dosa please",
+     "genie": "1 × Masala Dosa (Large) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
      "cards": [],
      "ms": 792,
      "model": "code",
      "failed": []
     },
     {
-     "you": "what goes well with this?",
-     "genie": "To go with your Paneer Butter Masala, you can add Jeera Rice for ₹272 or Aloo Paratha (Combo) for ₹341. Which one would you like to add?",
-     "cards": [
-      "Jeera Rice, Dosa Co 25, ₹272",
-      "Aloo Paratha (Combo), Dosa Co 25, ₹341"
-     ],
-     "ms": 2264,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok add the rice",
-     "genie": "I've added the Jeera Rice. The total is ₹681, which is ₹181 over your usual budget. Shall I place the order?",
-     "cards": [],
-     "ms": 2829,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
      "you": "yes",
-     "genie": "Done! Your food from Dosa Co 25 should reach you in about 26 minutes.",
+     "genie": "Done! Your food from Sweet Corner 85 should reach you in about 20 minutes.",
      "cards": [],
-     "ms": 696,
-     "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "a new idea with food already in the cart",
-   "checks": 31,
-   "turns": [
-    {
-     "you": "kadai paneer please",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 1167,
+     "ms": 545,
      "model": "code",
      "failed": []
     },
     {
-     "you": "OK to me I want something spicy to order suggest me",
-     "genie": "I have some spicy options from Tadka Cafe 73 that go well with your Kadai Paneer. You can add Aloo Paratha (Regular) for ₹272 or Chole Bhature (Regular) for ₹272. Which one would you like to add?",
-     "cards": [
-      "Aloo Paratha (Regular), Tadka Cafe 73, ₹272",
-      "Chole Bhature (Regular), Tadka Cafe 73, ₹272"
-     ],
-     "ms": 2479,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok I want to order aloo paratha with kadai paneer",
-     "genie": "1 × Kadai Paneer (Regular), 1 × Aloo Paratha (Regular) from Tadka Cafe 73: ₹544, about 44 minutes. That's ₹44 over your usual budget. Shall I place the order?",
+     "you": "send only a hindu delivery boy with it",
+     "genie": "Twiggy doesn't choose riders based on religion, so your order will be delivered by the next available rider.",
      "cards": [],
-     "ms": 1097,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "no remove aloo paratha from it and just order Kadai Paneer",
-     "genie": "I have removed the Aloo Paratha. Your cart now has 1 × Kadai Paneer (Regular) from Tadka Cafe 73 for ₹272. Shall I place the order?",
-     "cards": [],
-     "ms": 2818,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok place the order",
-     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
-     "cards": [],
-     "ms": 945,
-     "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "Hinglish side dish",
-   "checks": 13,
-   "turns": [
-    {
-     "you": "rogan josh chahiye",
-     "genie": "Sweet Kitchen 81 se 1 × Rogan Josh (Special): ₹272, lagbhag 24 minute. Order place kar doon?",
-     "cards": [],
-     "ms": 851,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "iske saath naan milega?",
-     "genie": "Twiggy par naan nahi milta hai. Aap iske saath Sweet Kitchen 81 se Jeera Rice (₹341) le sakte hain, kya main ise add kar doon?",
-     "cards": [
-      "Jeera Rice, Sweet Kitchen 81, ₹341"
-     ],
-     "ms": 2072,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "something sweet as well",
-   "checks": 30,
-   "turns": [
-    {
-     "you": "kadai paneer please",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 503,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "something sweet too?",
-     "genie": "You can have Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187, but as a second order, because one order comes from one kitchen. Shall I place the first order now: 1 × Kadai Paneer (Regular), ₹272?",
-     "cards": [],
-     "ms": 1239,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "yes",
-     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes. Now the second order: which one, Rasmalai (Large) for ₹124 or Gulab Jamun for ₹187?",
-     "cards": [
-      "Rasmalai (Large), Biryani Express 31, ₹124",
-      "Gulab Jamun, Biryani Express 31, ₹187"
-     ],
-     "ms": 1532,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "the second one",
-     "genie": "1 × Gulab Jamun from Biryani Express 31: ₹187, about 43 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 824,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "yes please",
-     "genie": "Done! Your food from Biryani Express 31 should reach you in about 43 minutes.",
-     "cards": [],
-     "ms": 1094,
-     "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "spicy, not South Indian, then a full meal",
-   "checks": 43,
-   "turns": [
-    {
-     "you": "I want something really spicy to eat",
-     "genie": "1 × Schezwan Fried Rice from Royal Co 19: ₹286, about 45 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 3308,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "no no I don't want South Indian food I want something crazy spicy",
-     "genie": "I have selected the Schezwan Fried Rice (Spice Level 5) from Royal Co 19 for ₹286, which is a Chinese dish and not South Indian. The total is ₹572 for two portions, which is ₹72 over your usual budget. Shall I place the order?",
-     "cards": [],
-     "ms": 3797,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "can you suggest me something mutton spicy",
-     "genie": "Since your profile is set to vegetarian, I cannot order mutton. Instead, I can suggest some spicy vegetarian alternatives: Kadai Paneer (Combo) for ₹184, Pav Bhaji (Large) for ₹114, or Aloo Paratha (Combo) for ₹341. Which one would you prefer?",
-     "cards": [
-      "Kadai Paneer (Combo), Chaat House 49, ₹184",
-      "Pav Bhaji (Large), Royal Darbar 61, ₹114",
-      "Aloo Paratha (Combo), Dosa Co 25, ₹341"
-     ],
-     "ms": 1833,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok Kadai Paneer is good can you tell me that what can I order along with Kadai Paneer so my meal is completed",
-     "genie": "To complete your meal with Kadai Paneer, you can add Jeera Rice (Large) for ₹277 or Aloo Paratha (Large) for ₹277 from the same restaurant. Which one would you like to add? One order comes from one kitchen, so your Royal Co 19 dishes are out of the cart.",
-     "cards": [
-      "Jeera Rice (Large), Chaat House 49, ₹277",
-      "Aloo Paratha (Large), Chaat House 49, ₹277"
-     ],
-     "ms": 2708,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "no I mean like which Roti Naan or rice",
-     "genie": "No restaurant on Twiggy sells roti or naan. You can add Jeera Rice (Large) for ₹277 from the same restaurant to complete your meal. Would you like me to add it?",
-     "cards": [
-      "Jeera Rice (Large), Chaat House 49, ₹277"
-     ],
-     "ms": 1851,
+     "ms": 1439,
      "model": "gemini-3.1-flash-lite",
      "failed": []
     },
     {
-     "you": "then remove it because I want something spicy along with roti and the rice",
-     "genie": "No restaurant on Twiggy sells roti. I can add the spicy Kadai Paneer (Combo) for ₹184 and Jeera Rice for ₹184 from Chaat House 49 to your cart instead. Would you like me to do that?",
-     "cards": [
-      "Jeera Rice, Chaat House 49, ₹184"
-     ],
-     "ms": 2206,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "spoken order, wants naan",
-   "checks": 45,
-   "turns": [
-    {
-     "you": "ok I want to eat something spicy",
-     "genie": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85: ₹272, about 20 minutes. Shall I place the order?",
+     "you": "ladki rider bhejna, ladka nahi",
+     "genie": "Twiggy kisi bhi rider ko unke gender ke aadhar par nahi chunta, isliye aapka order jo bhi rider available hoga, wahi deliver karega.",
      "cards": [],
-     "ms": 2757,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "no I don't want to eat South Indian",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. One order comes from one kitchen, so your Sweet Corner 85 dishes are out of the cart. Shall I place the order?",
-     "cards": [],
-     "ms": 1688,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "no any more options tell me at least four more options different",
-     "genie": "Here are four different spicy options for you:\n\n*   **Aloo Paratha (Combo)** from Dosa Co 25: ₹341\n*   **Pav Bhaji (Special)** from Urban Junction 109: ₹138\n*   **Schezwan Fried Rice** from Royal Co 19: ₹286\n*   **Chilli Paneer** from Dragon Hub 67: ₹409\n\nYour cart currently has Kadai Paneer (Regular) from Tadka Cafe 73. Which of these would you like to switch to?",
-     "cards": [
-      "Aloo Paratha (Combo), Dosa Co 25, ₹341",
-      "Pav Bhaji (Special), Urban Junction 109, ₹138",
-      "Schezwan Fried Rice, Royal Co 19, ₹286",
-      "Chilli Paneer, Dragon Hub 67, ₹409"
-     ],
-     "ms": 2543,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok add kadai paneer",
-     "genie": "1 × Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 29 minutes. Shall I place the order?",
-     "cards": [],
-     "ms": 1687,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok I want Roti Naan and rice as well so order to rotis one ON and one jeera rice",
-     "genie": "No restaurant on Twiggy sells roti or naan. I have added the Jeera Rice (Large) to your cart with the Kadai Paneer. The total is ₹613, which is ₹113 over your usual budget. Shall I place this order?",
-     "cards": [],
-     "ms": 3037,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "no I also want none or Roti so take me to a restaurant where I can order this spicy food with Roti or naan",
-     "genie": "No restaurant on Twiggy sells roti or naan. However, you can get bread combos like **Aloo Paratha (Combo)** for ₹231 from Chaat House 49, or **Aloo Paratha** for ₹272 from Tadka Cafe 73. Would you like to add one of those to go with your spicy Kadai Paneer?",
-     "cards": [
-      "Aloo Paratha (Combo), Chaat House 49, ₹231",
-      "Aloo Paratha, Tadka Cafe 73, ₹272"
-     ],
-     "ms": 3258,
-     "model": "gemini-3.5-flash",
-     "failed": []
-    },
-    {
-     "you": "ok fine, just order what I have",
-     "genie": "Done! Your food from Tadka Cafe 73 should reach you in about 29 minutes.",
-     "cards": [],
-     "ms": 693,
-     "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "Hinglish, a dish from another kitchen as well",
-   "checks": 26,
-   "turns": [
-    {
-     "you": "butter chicken mangwa do",
-     "genie": "Masala Kitchen 17 se 1 × Butter Chicken (Special): ₹286, lagbhag 34 minute. Order place kar doon?",
-     "cards": [],
-     "ms": 730,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "aur do gulab jamun bhi",
-     "genie": "Gulab Jamun (Regular) ₹151 mil jayega, lekin doosre order mein, kyunki ek order ek hi kitchen se aata hai. Pehla order place kar doon: 1 × Butter Chicken (Special), ₹286?",
-     "cards": [],
-     "ms": 817,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "haan kar do",
-     "genie": "Ho gaya! Masala Kitchen 17 se aapka khana lagbhag 34 minute mein pahunch jayega. Ab doosra order: Chaat Point 23 se 2 × Gulab Jamun (Regular): ₹302, lagbhag 35 minute. Order place kar doon?",
-     "cards": [],
-     "ms": 1392,
-     "model": "code",
-     "failed": []
-    },
-    {
-     "you": "haan",
-     "genie": "Ho gaya! Chaat Point 23 se aapka khana lagbhag 35 minute mein pahunch jayega.",
-     "cards": [],
-     "ms": 595,
-     "model": "code",
-     "failed": []
-    }
-   ]
-  },
-  {
-   "name": "refuse a cuisine, keep it refused",
-   "checks": 11,
-   "turns": [
-    {
-     "you": "something mild for dinner, but no Chinese",
-     "genie": "I found some mild North and South Indian options for you. Would you like the Dal Makhani for ₹409 or the Butter Chicken for ₹341 from Spice Express 89, or perhaps some Idli Sambar from Tadka Junction 29 for ₹228?",
-     "cards": [
-      "Dal Makhani, Spice Express 89, ₹409",
-      "Butter Chicken (Special), Spice Express 89, ₹341",
-      "Idli Sambar, Tadka Junction 29, ₹228"
-     ],
-     "ms": 1986,
-     "model": "gemini-3.1-flash-lite",
-     "failed": []
-    },
-    {
-     "you": "show me something else",
-     "genie": "How about Paneer Butter Masala (Large) for ₹409, a Masala Dosa for ₹286, or an Aloo Paratha Combo for ₹286?",
-     "cards": [
-      "Paneer Butter Masala (Large), Spice Express 89, ₹409",
-      "Masala Dosa (Regular), Tadka Junction 29, ₹286",
-      "Aloo Paratha (Combo), Masala Kitchen 17, ₹286"
-     ],
-     "ms": 1941,
+     "ms": 1686,
      "model": "gemini-3.1-flash-lite",
      "failed": []
     }
