@@ -8,6 +8,7 @@ export const TAGS = {
   small: "Small portion",
   cold: "Arrived cold",
   late: "Late",
+  fast: "Fast",
   spilled: "Spilled",
   kind_rider: "Kind rider",
   wrong_food: "Not what I ordered",

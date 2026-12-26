@@ -11,9 +11,9 @@
     },
     "no_answer": 0
   },
-  "reviews_read_right": "36/36",
+  "reviews_read_right": "47/48",
   "latency_ms": {
-    "p50": 882,
-    "p95": 1532
+    "p50": 975,
+    "p95": 1878
   }
 }
