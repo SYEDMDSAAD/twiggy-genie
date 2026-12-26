@@ -3,7 +3,7 @@
 // come from the clock.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { dispatch } from "./agent/dispatch";
-import { pool, row } from "./db";
+import { pool, row, rows } from "./db";
 import { rideStarts, statusAt, type Clocked } from "./domain/simulator";
 import { RIDE_STEPS, type RideStep } from "./domain/ride";
 import type { User } from "./domain/types";
@@ -35,6 +35,17 @@ export function startFollowing(request: Request, user: User, orderId: string) {
       }),
     )
     .catch((e) => console.error("Couldn't follow an order:", e instanceof Error ? e.message : e));
+}
+
+/** A phone that has just turned notifications on also hears about the food that is already on its way. */
+export async function followOrdersOf(request: Request, user: User) {
+  const orders = await rows<Clocked & { id: string }>(
+    pool,
+    "SELECT id, placed_at, cancelled_at FROM orders WHERE user_id = $1 ORDER BY placed_at DESC LIMIT 5",
+    [user.id],
+  );
+  for (const order of orders)
+    if (!["DELIVERED", "CANCELLED"].includes(statusAt(order, new Date()))) startFollowing(request, user, order.id);
 }
 
 /** Finds the rider, then sends one notification for each step. Two of these for one order still tell each step only once. */

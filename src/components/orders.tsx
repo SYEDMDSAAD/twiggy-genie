@@ -25,7 +25,7 @@ export function Orders({
     setProblem(undefined);
     try {
       await api(`/api/orders/${id}/again`, { method: "POST" });
-      location.href = "/"; // the bill is waiting there, checked again
+      location.href = "/?bill"; // the bill is waiting there, checked again
     } catch (e) {
       setProblem({ id, message: (e as Error).message });
       setBusy(false);

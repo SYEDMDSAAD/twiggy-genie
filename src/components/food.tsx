@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Options } from "@/lib/agent/cards";
 import { api, rupees } from "@/lib/client";
 import type { CartView } from "@/lib/domain/cart";
+import { pictureOf } from "@/lib/domain/dish-name";
 import type { Check, OrderView, Preview } from "@/lib/domain/orders";
 import { Copy } from "./copy";
 import { Delivery } from "./delivery";
@@ -22,7 +23,22 @@ export function VegMark({ type }: { type?: string }) {
   );
 }
 
-const spiceWord = (level: number) => ["no spice", "very mild", "mild", "medium", "hot", "very hot"][level] ?? "";
+/** A plate of this dish. Its name is always next to it, so a screen reader needs no description. `sizes` is how wide it shows. */
+export const Food = ({ name, className = "", sizes = "96px" }: { name: string; className?: string; sizes?: string }) => (
+  <img
+    src={pictureOf(name)}
+    srcSet={`${pictureOf(name, "/food/small/")} 300w, ${pictureOf(name)} 512w`}
+    sizes={sizes}
+    alt=""
+    width={512}
+    height={512}
+    loading="lazy"
+    decoding="async"
+    className={`shrink-0 bg-steel-2 object-cover ${className}`}
+  />
+);
+
+export const spiceWord = (level: number) => ["no spice", "very mild", "mild", "medium", "hot", "very hot"][level] ?? "";
 export const itemList = (items: { quantity: number; name: string }[]) => items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
 
 export function Checks({ checks }: { checks: Check[] }) {
@@ -158,27 +174,37 @@ const KIND: Record<string, string> = { closest: "Closest match", cheapest: "Chea
 /** Sends a message to Genie. `tap` means the user pressed a button, and carries the dish if it was a dish card. */
 export type Send = (message: string, tap?: { dish_id?: string }) => void;
 
-/** One dish as a button: one row on a phone, a card on a wider screen. */
+/** One dish as a button: one row on a phone, a card on a wider screen. `wide` keeps it a row there too. */
 export function DishButton({
   label,
   dish,
   onClick,
   disabled,
   note,
+  wide,
+  add,
 }: {
   label?: string;
   dish: { name: string; veg_type?: string; restaurant: string; price: number; eta_minutes: number; spice_level?: number };
   onClick: () => void;
   disabled?: boolean;
   note?: string;
+  wide?: boolean;
+  /** Says "Add", where a tap puts the dish in the bill without a word to Genie. */
+  add?: boolean;
 }) {
   return (
     <button
       disabled={disabled}
       onClick={onClick}
-      className="flex h-full w-full items-center justify-between gap-3 rounded-lg border border-line bg-paper p-3 text-left transition-colors hover:border-ink disabled:opacity-60 sm:flex-col sm:items-start"
+      className={`flex h-full w-full items-center gap-3 overflow-hidden rounded-xl border border-line bg-paper p-2.5 text-left transition-colors hover:border-ink disabled:opacity-60 ${wide ? "" : "sm:flex-col sm:items-stretch sm:gap-0 sm:p-0"}`}
     >
-      <span className="min-w-0">
+      <Food
+        name={dish.name}
+        className={`h-16 w-16 rounded-lg ${wide ? "" : "sm:h-32 sm:w-full sm:rounded-none"}`}
+        sizes={wide ? undefined : "(min-width: 640px) 340px, 64px"}
+      />
+      <span className={`min-w-0 flex-1 ${wide ? "" : "sm:p-3 sm:pb-1"}`}>
         {label && <span className="mb-0.5 block text-sm font-semibold text-leaf">{label}</span>}
         <span className="flex gap-1.5 font-semibold leading-snug">
           {dish.veg_type && <VegMark type={dish.veg_type} />}
@@ -187,7 +213,8 @@ export function DishButton({
         <span className="block text-[15px] text-ink-2">{dish.restaurant}</span>
         {note && <span className="block text-sm text-amber">{note}</span>}
       </span>
-      <span className="shrink-0 text-right text-[15px] tabular-nums sm:text-left">
+      <span className={`shrink-0 text-right text-[15px] tabular-nums ${wide ? "" : "sm:px-3 sm:pb-3 sm:text-left"}`}>
+        {add && <span className="font-semibold">Add </span>}
         {rupees(dish.price)}
         <span className="hidden sm:inline">, </span>
         <br className="sm:hidden" />

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GET as notice } from "@/app/api/notice/route";
 import { POST as followRoute } from "@/app/api/orders/[id]/follow/route";
+import { POST as pushRoute } from "@/app/api/push/route";
 import { PUT as saveRoute } from "@/app/api/orders/[id]/review/route";
 import { POST as mcp } from "@/app/mcp/route";
 import { dispatch } from "@/lib/agent/dispatch";
@@ -264,6 +265,25 @@ describe("notifications on the way", () => {
     expect(sent.mock.calls.filter(([url]) => String(url).includes("push.apple.com"))).toHaveLength(4);
     sent.mockRestore();
     vi.unstubAllEnvs();
+  });
+
+  it("also reach a phone that turns them on after ordering", async () => {
+    const user = await person();
+    const { order_id: before } = await order(user);
+    await age(before, 200); // already eaten
+    const { order_id } = await order(user);
+    const sent = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 200 }));
+    const response = await pushRoute(
+      new Request("http://twiggy.test/api/push", {
+        method: "POST",
+        headers: { Cookie: `twiggy_session=${await issueToken(user.id, "session")}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: `https://fcm.googleapis.com/fcm/send/${user.id}` }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent.mock.calls.map(([url]) => String(url))).toEqual([expect.stringContaining(`/api/orders/${order_id}/follow`)]);
+    sent.mockRestore();
   });
 
   it("say what is new when the phone asks", async () => {

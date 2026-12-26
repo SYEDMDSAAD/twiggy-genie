@@ -1,16 +1,18 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { TimelineItem } from "@/lib/agent/conversation";
 import type { TurnEvent } from "@/lib/agent/types";
 import { api, handledBy, rupees, streamEvents } from "@/lib/client";
-import type { CartView } from "@/lib/domain/cart";
+import type { AddInput, CartView } from "@/lib/domain/cart";
 import type { Preview } from "@/lib/domain/orders";
+import type { Shop as ShopWindow } from "@/lib/domain/shop";
 import { type LiveReply, PLACE_ORDER, Reply } from "./chat";
 import { Bill, VegMark } from "./food";
 import { Header, HeaderButton } from "./header";
-import { MicIcon, NewChatIcon, SendIcon, StopIcon, VoiceIcon } from "./icons";
+import { BackIcon, MicIcon, NewChatIcon, SendIcon, StopIcon, VoiceIcon } from "./icons";
 import { type Cities, type Profile, ProfileFields, readProfile, rulesInWords } from "./profile-form";
-import { Start } from "./start";
+import { Shop } from "./shop";
 import { useVoice } from "./voice";
 
 type Item = Extract<TimelineItem, { kind: "user" }> | LiveReply;
@@ -18,18 +20,28 @@ type Item = Extract<TimelineItem, { kind: "user" }> | LiveReply;
 const sameFood = (a: CartView, b: CartView) => foodIn(a) === foodIn(b);
 const foodIn = (cart: CartView) => JSON.stringify(cart.items.map((i) => [i.dish_id, i.quantity, i.price]));
 const BILL_IS_OLD_MS = 9 * 60_000; // the server refuses a yes to a bill older than ten minutes
+/**
+ * Moves to another part of this page. It gets an address of its own, so on a phone "back" doesn't leave Twiggy. The whole old
+ * `history.state` must not be passed on: Next.js marks its own entries in it, and then doesn't notice the new address.
+ */
+const go = (to: string, replace = false) =>
+  replace ? history.replaceState({ inside: history.state?.inside }, "", to) : history.pushState({ inside: true }, "", to);
 
 export function Genie({
   user: initialUser,
   cities,
   timeline,
   cart,
+  shop,
 }: {
   user: Profile;
   cities: Cities;
   timeline: TimelineItem[];
   cart: CartView;
+  shop: ShopWindow;
 }) {
+  const place = useSearchParams();
+  const router = useRouter();
   const [user, setUser] = useState(initialUser);
   const [items, setItems] = useState<Item[]>(timeline);
   const [bill, setBill] = useState<CartView & Partial<Preview>>(cart); // with a confirmation id it is checked and ready to order
@@ -39,12 +51,15 @@ export function Genie({
   const [busy, setBusy] = useState(false);
   const [billOpen, setBillOpen] = useState(() => {
     const last = timeline.at(-1);
-    return cart.items.length > 0 && !(last?.kind === "genie" && last.preview);
+    return cart.items.length > 0 && (place.has("bill") || (place.has("genie") && !(last?.kind === "genie" && last.preview)));
   }); // phones only
   const [ordered, setOrdered] = useState<typeof bill>(); // the last bill ordered, shown stamped until there is a new one
   const rules = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const { scroller, following } = useFollow(timeline.length > 0);
+  const swap = useRef<HTMLDialogElement>(null);
+  const [wanted, setWanted] = useState<{ dish_id: string; from: string }>(); // a dish from another kitchen than the bill's
+  const chatting = place.has("genie") && items.length > 0; // otherwise it is the shop
+  const { scroller, following } = useFollow(chatting, place.toString());
   const voice = useVoice({ onWords: setDraft, onHeard: (text) => send(text) });
 
   /** Changes the reply at the bottom of the chat. */
@@ -92,8 +107,8 @@ export function Genie({
   }, [bill, busy, checkBill]);
 
   useEffect(() => {
-    if (matchMedia("(pointer: fine)").matches) input.current?.focus();
-  }, []); // on a phone this would open the keyboard
+    if (chatting && matchMedia("(pointer: fine)").matches) input.current?.focus();
+  }, [chatting]); // on a phone this would open the keyboard
 
   async function send(message: string, tap?: { dish_id?: string }) {
     const text = message.trim();
@@ -105,6 +120,7 @@ export function Genie({
     setProblem("");
     setItems((list) => [...list, { kind: "user", text }, { kind: "genie", text: "", tools: [], busy: true }]);
     following.current = true;
+    if (!chatting) go("/?genie");
     let said = "";
     let finished = false; // ordered, and nothing left to answer
     try {
@@ -152,20 +168,27 @@ export function Genie({
     voice.say(said, { listenAfter: !finished });
   }
 
-  async function changeQuantity(dish_id: string, quantity: number) {
+  /** A tap in the shop or on the bill. The server checks the dish again, whatever this page believes. */
+  async function changeCart(change: AddInput) {
     setBusy(true);
     try {
-      await checkBill(await api<CartView>("/api/cart", { body: { dish_id, quantity: Math.min(50, quantity), mode: "set" } }));
+      await checkBill(await api<CartView>("/api/cart", { body: change }));
     } catch (e) {
       setProblem((e as Error).message);
     }
     setBusy(false);
   }
+  const changeQuantity = (dish_id: string, quantity: number) =>
+    changeCart({ dish_id, quantity: Math.min(50, quantity), mode: "set" });
+  function add(dish_id: string, from: { id: string; name: string }) {
+    if (!bill.items.length || bill.restaurant!.id === from.id) return changeCart({ dish_id });
+    setWanted({ dish_id, from: from.name });
+    swap.current?.showModal();
+  }
   async function newChat() {
     voice.stop();
     await api("/api/chat", { method: "DELETE" });
-    following.current = false;
-    scroller.current!.scrollTop = 0;
+    go("/");
     setItems([]);
     setOrdered(undefined);
     checkBill(await api<CartView>("/api/cart"));
@@ -175,6 +198,7 @@ export function Genie({
     try {
       setUser((await api("/api/me", { method: "PUT", body: { ...readProfile(form), name: user.name } })).user);
       rules.current?.close();
+      router.refresh(); // other rules, another shop window
       checkBill(await api<CartView>("/api/cart")); // stricter rules may rule out something in the cart
     } catch (error) {
       setRulesProblem((error as Error).message);
@@ -183,7 +207,7 @@ export function Genie({
 
   const last = items.at(-1);
   const ready = !!bill.confirmation_id;
-  const cardShown = !billOpen && last?.kind === "genie" && last.preview?.confirmation_id === bill.confirmation_id;
+  const cardShown = chatting && !billOpen && last?.kind === "genie" && last.preview?.confirmation_id === bill.confirmation_id;
   const billProps =
     ordered && !bill.items.length ? { cart: ordered, ordered: true } : { cart: bill, onChange: changeQuantity, busy };
   const trouble = problem && (
@@ -202,7 +226,7 @@ export function Genie({
           aria-pressed={voice.aloud}
           onClick={voice.toggleAloud}
         />
-        {items.length > 0 && <HeaderButton icon={<NewChatIcon />} label="New chat" disabled={busy} onClick={newChat} />}
+        {chatting && <HeaderButton icon={<NewChatIcon />} label="New chat" disabled={busy} onClick={newChat} />}
         <HeaderButton
           icon={<VegMark type={user.diet === "nonveg" ? "nonveg" : user.diet === "eggetarian" ? "egg" : "veg"} />}
           label={rulesInWords(user)}
@@ -213,10 +237,30 @@ export function Genie({
 
       <div className="flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col">
-          <div ref={scroller} className="flex-1 overflow-y-auto px-4 [overflow-anchor:none] sm:px-6">
-            <div className="mx-auto max-w-2xl py-6">
-              {items.length === 0 && <Start user={user} onSend={send} onRules={() => rules.current?.showModal()} />}
-              <ol className="grid gap-6" aria-live="polite" aria-busy={busy}>
+          {chatting && (
+            <button
+              className="flex min-h-11 items-center gap-2 border-b border-line px-4 font-semibold hover:bg-steel-2 sm:px-6"
+              onClick={() => go("/")}
+            >
+              <BackIcon />
+              Restaurants
+            </button>
+          )}
+          <div ref={scroller} className="relative flex-1 overflow-y-auto px-4 [overflow-anchor:none] sm:px-6">
+            <div className={`mx-auto py-6 ${chatting ? "max-w-2xl" : "max-w-5xl sm:py-8"}`}>
+              {!chatting && (
+                <Shop
+                  user={user}
+                  shop={shop}
+                  kitchen={place.get("kitchen")}
+                  find={place.get("find")?.trim() ?? ""}
+                  go={go}
+                  counter={{ bill, busy, onAdd: add, onChange: changeQuantity }}
+                  onSend={send}
+                  onRules={() => rules.current?.showModal()}
+                />
+              )}
+              <ol className="grid gap-6" aria-live="polite" aria-busy={busy} hidden={!chatting}>
                 {items.map((item, i) =>
                   item.kind === "user" ? (
                     <li key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-ink px-4 py-2 text-white">
@@ -241,6 +285,14 @@ export function Genie({
 
           <div className="border-t border-line bg-steel px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
             <div className="mx-auto grid max-w-2xl gap-2">
+              {!chatting && items.length > 0 && (
+                <button
+                  className="min-h-9 justify-self-start text-[15px] font-semibold underline underline-offset-4"
+                  onClick={() => go("/?genie")}
+                >
+                  {busy ? "Genie is working. Back to your chat" : "Back to your chat with Genie"}
+                </button>
+              )}
               {voice.problem && (
                 <p role="alert" className="text-[15px] font-semibold text-chilli">
                   {voice.problem}
@@ -301,7 +353,9 @@ export function Genie({
                   onChange={(e) => setDraft(e.target.value)}
                   maxLength={1000}
                   aria-label="Message Genie"
-                  placeholder={listening ? "Listening, go ahead" : "Tell Genie what you want"}
+                  placeholder={
+                    listening ? "Listening, go ahead" : chatting ? "Tell Genie what you want" : "Or tell Genie what you want"
+                  }
                   autoComplete="off"
                   enterKeyHint="send"
                 />
@@ -330,6 +384,23 @@ export function Genie({
           </div>
         </aside>
       </div>
+
+      <dialog
+        ref={swap}
+        className="m-auto w-[min(440px,calc(100vw-2rem))] rounded-2xl bg-steel p-5 text-ink backdrop:bg-ink/50 sm:p-6"
+      >
+        <h2 className="text-2xl font-bold">Start a new bill?</h2>
+        <p className="mt-2">
+          One order comes from one restaurant. Your bill has food from {bill.restaurant?.name}. If you add this dish from{" "}
+          {wanted?.from}, that food goes.
+        </p>
+        <form method="dialog" className="mt-5 flex flex-wrap gap-2">
+          <button className="btn-main" onClick={() => changeCart({ dish_id: wanted!.dish_id, replace_cart: true })}>
+            Start a new bill
+          </button>
+          <button className="btn-quiet">Keep my bill</button>
+        </form>
+      </dialog>
 
       <dialog
         ref={rules}
@@ -368,12 +439,25 @@ export function Genie({
   );
 }
 
-/** Keeps the newest words and cards in view while they arrive, unless the reader has scrolled up to look at something. */
-function useFollow(fromTheStart: boolean) {
+/**
+ * Where the page is scrolled to. In the chat the newest words and cards stay in view while they arrive, unless the reader has
+ * scrolled up to look at something. In the shop every part is where it was left, so "back" from a menu finds the same restaurant.
+ */
+function useFollow(chatting: boolean, place: string) {
   const scroller = useRef<HTMLDivElement>(null);
-  const following = useRef(fromTheStart);
-  useEffect(() => {
+  const following = useRef(true);
+  const left = useRef<Record<string, number>>({});
+  useLayoutEffect(() => {
     const box = scroller.current!;
+    if (!chatting) {
+      box.scrollTop = left.current[place] ?? 0;
+      const remember = () => {
+        left.current[place] = box.scrollTop;
+      };
+      box.addEventListener("scroll", remember, { passive: true });
+      return () => box.removeEventListener("scroll", remember);
+    }
+    following.current = true;
     let top = 0;
     const onScroll = () => {
       if (box.scrollHeight - box.scrollTop - box.clientHeight < 60) following.current = true;
@@ -390,6 +474,6 @@ function useFollow(fromTheStart: boolean) {
       box.removeEventListener("scroll", onScroll);
       sizes.disconnect();
     };
-  }, []);
+  }, [chatting, place]);
   return { scroller, following };
 }

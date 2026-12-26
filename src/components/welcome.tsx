@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, handledBy } from "@/lib/client";
+import { Food } from "./food";
 import { Header } from "./header";
 import { type Cities, ProfileFields, readProfile } from "./profile-form";
 
@@ -107,12 +108,17 @@ export function Welcome({ cities, next }: { cities: Cities; next?: string }) {
   return (
     <>
       <Header active="order" signedIn={false} />
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[1fr_minmax(0,460px)] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8 lg:py-16">
-        <div>
+      <main className="mx-auto grid max-w-6xl gap-6 overflow-x-clip px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[1fr_minmax(0,460px)] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8 lg:py-16">
+        <div className="relative">
+          <Food
+            name="Mysore Masala Dosa"
+            className="absolute -top-2 -right-9 h-28 w-28 rounded-full shadow-lg sm:right-0 sm:h-44 sm:w-44 lg:hidden"
+            sizes="176px"
+          />
           <h1 className="max-w-[13ch] text-[42px] font-bold sm:text-6xl">Ask for food. Get it right.</h1>
           <p className="mt-3 max-w-[52ch] text-ink-2 sm:mt-5 sm:text-xl">
-            Say what you want in English, Hindi or Hinglish. Genie checks it against your diet, allergies and budget, and orders
-            only when you say yes.
+            Look around or just ask, in English, Hindi or Hinglish. Genie checks your diet, allergies and budget, and orders only
+            when you say yes.
           </p>
         </div>
 
@@ -121,8 +127,18 @@ export function Welcome({ cities, next }: { cities: Cities; next?: string }) {
           <Enter cities={cities} modes={next ? ["login", "signup", "guest"] : ["guest", "signup", "login"]} next={next} />
         </section>
 
-        <section>
-          <div className="max-w-sm rotate-[-1.2deg] drop-shadow-lg" aria-hidden>
+        <section className="relative">
+          <Food
+            name="Mysore Masala Dosa"
+            className="absolute -top-10 left-72 hidden h-76 w-76 rounded-full shadow-xl lg:block"
+            sizes="304px"
+          />
+          <Food
+            name="Gulab Jamun"
+            className="absolute top-60 left-108 hidden h-36 w-36 rounded-full shadow-xl lg:block"
+            sizes="144px"
+          />
+          <div className="relative max-w-sm rotate-[-1.2deg] drop-shadow-lg" aria-hidden>
             <div className="bill printing">
               <p className="text-center font-semibold">TWIGGY</p>
               <p className="mt-2">“Kuch teekha, 300 ke andar, no peanuts”</p>
