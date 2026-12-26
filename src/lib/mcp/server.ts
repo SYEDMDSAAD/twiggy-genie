@@ -16,6 +16,7 @@ import { dishesOnSale } from "../domain/catalog";
 import { dislikedDishes } from "../domain/reviews";
 import { usualOrder } from "../domain/orders";
 import { DomainError, type User } from "../domain/types";
+import { CARD_META, CARD_MIME, CARD_URI, cardResource } from "./card";
 import { PROMPTS } from "./prompts";
 import { normaliseArgs, TOOLS } from "./tools";
 
@@ -39,7 +40,15 @@ export function createMcpServer(
 ) {
   const server = new Server(
     { name: "twiggy", title: "Twiggy food delivery", version: "1.0.0" },
-    { capabilities: { tools: {}, resources: {}, prompts: {} }, instructions: INSTRUCTIONS },
+    {
+      capabilities: {
+        tools: {},
+        resources: {},
+        prompts: {},
+        extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [CARD_MIME] } },
+      },
+      instructions: INSTRUCTIONS,
+    },
   );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -50,6 +59,7 @@ export function createMcpServer(
       annotations: t.annotations,
       inputSchema: jsonSchema(t.input),
       outputSchema: jsonSchema(t.output),
+      ...(t.card && { _meta: CARD_META }),
     })),
   }));
 
@@ -130,6 +140,7 @@ export function createMcpServer(
     ],
   }));
   server.setRequestHandler(ReadResourceRequestSchema, async ({ params }) => {
+    if (params.uri === CARD_URI) return { contents: [cardResource(origin)] };
     const data =
       params.uri === PROFILE_URI
         ? {

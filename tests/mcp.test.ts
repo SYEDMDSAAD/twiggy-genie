@@ -36,3 +36,13 @@ it("says what is wrong with a bad request", async () => {
   await expect(client.getPrompt({ name: "find_food" })).rejects.toThrow("Missing argument: craving");
   await expect(client.getPrompt({ name: "order_everything" })).rejects.toThrow("Unknown prompt");
 });
+
+it("brings a card for the bill and the order, which may load only our own pictures", async () => {
+  const { tools } = await client.listTools();
+  expect(tools.filter((t) => t._meta?.ui).map((t) => t.name)).toEqual(["preview_order", "place_order", "track_order"]);
+  const uri = (tools.find((t) => t.name === "preview_order")!._meta!.ui as { resourceUri: string }).resourceUri;
+  const [card] = (await client.readResource({ uri })).contents as { mimeType: string; text: string; _meta: object }[];
+  expect(card.mimeType).toBe("text/html;profile=mcp-app");
+  expect(card._meta).toEqual({ ui: { csp: { resourceDomains: ["http://x"], connectDomains: [] }, prefersBorder: false } });
+  expect(card.text).not.toMatch(/innerHTML|insertAdjacentHTML|document\.write|eval\(/); // names come from restaurants
+});

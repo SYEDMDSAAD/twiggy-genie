@@ -138,6 +138,8 @@ export interface Tool {
   output: z.ZodObject;
   annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
   /** `pass` is set when an outside assistant is calling. Only ordering and cancelling care about it. */
+  /** Apps that can show cards show this result as one. */
+  card?: boolean;
   run: (user: User, input: any, pass?: { id: string }) => Promise<object>;
 }
 
@@ -149,6 +151,7 @@ function tool<I extends z.ZodObject, O extends z.ZodObject>(t: {
   output: O;
   writes?: boolean;
   destructive?: boolean;
+  card?: boolean;
   run: (user: User, input: z.infer<I>, pass?: { id: string }) => Promise<z.infer<O>>;
 }): Tool {
   const { writes = false, destructive = false, ...rest } = t;
@@ -276,6 +279,7 @@ export const TOOLS: Tool[] = [
   }),
   tool({
     name: "preview_order",
+    card: true,
     title: "Preview order",
     description:
       "Check the cart and get a confirmation_id, valid for 10 minutes and only for this exact cart. Nothing is ordered. Then end your turn: show the user the bill and wait for their yes.",
@@ -294,6 +298,7 @@ export const TOOLS: Tool[] = [
   }),
   tool({
     name: "place_order",
+    card: true,
     title: "Place order",
     description:
       "Place the previewed order. Never call it in the same turn as preview_order: the user must see the bill and answer yes first, even if they already said to just order. Above ₹2,000 the first call is refused on purpose: end your turn, ask the user again, and retry with confirm_high_value: true only after a second yes. APPROVAL_NEEDED is not a failure: the user has to approve this bill on Twiggy, so give them approve_url.",
@@ -308,6 +313,7 @@ export const TOOLS: Tool[] = [
   }),
   tool({
     name: "track_order",
+    card: true,
     title: "Track order",
     description:
       "Current status and timeline of an order, and where the rider is. Without an id, returns the latest order, and `other_orders` has up to five more with their ids, newest first. The user may not know an id, so look there instead of asking for one. If the kitchen cancelled the order, `rescue` has a safe replacement to offer.",
