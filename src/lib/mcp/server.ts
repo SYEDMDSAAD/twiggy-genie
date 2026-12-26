@@ -11,6 +11,7 @@ import { z } from "zod";
 import { pool } from "../db";
 import { viewCart } from "../domain/cart";
 import { dishesOnSale } from "../domain/catalog";
+import { dislikedDishes } from "../domain/reviews";
 import { usualOrder } from "../domain/orders";
 import { DomainError, type User } from "../domain/types";
 import { normaliseArgs, TOOLS } from "./tools";
@@ -31,7 +32,7 @@ const jsonSchema = (schema: z.ZodType) => {
 export function createMcpServer(
   user: User,
   source: "genie" | "external",
-  { pass, origin }: { pass?: { id: string }; origin: string },
+  { pass, origin, onOrder }: { pass?: { id: string }; origin: string; onOrder?: (orderId: string) => void },
 ) {
   const server = new Server(
     { name: "twiggy", title: "Twiggy food delivery", version: "1.0.0" },
@@ -60,6 +61,7 @@ export function createMcpServer(
       const parsed = tool.input.safeParse(args);
       if (!parsed.success) throw new DomainError("INVALID_ARGUMENTS", z.prettifyError(parsed.error));
       result = tool.output.parse(await tool.run(user, parsed.data, pass));
+      if (tool.name === "place_order") onOrder?.(result.order_id as string);
     } catch (e) {
       if (e instanceof DomainError && e.code === "APPROVAL_NEEDED") e.details.approve_url = `${origin}/approve`;
       if (e instanceof DomainError)
@@ -106,7 +108,7 @@ export function createMcpServer(
         name: "usual",
         title: "Usual order",
         mimeType: "application/json",
-        description: "The dish this user orders most",
+        description: "The dish this user orders most, and dishes they reviewed badly",
       },
       {
         uri: CART_URI,
@@ -137,7 +139,7 @@ export function createMcpServer(
             default_budget: user.budget,
           }
         : params.uri === USUAL_URI
-          ? { usual: await usualOrder(user) }
+          ? { usual: await usualOrder(user), disliked: await dislikedDishes(user) }
           : params.uri === CART_URI
             ? await viewCart(user)
             : params.uri === DISHES_URI

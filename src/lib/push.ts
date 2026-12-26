@@ -26,6 +26,8 @@ async function serverKey(): Promise<JsonWebKey> {
 const publicPart = (jwk: JsonWebKey) =>
   b64(Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, "base64url"), Buffer.from(jwk.y!, "base64url")]));
 export const publicKey = async () => publicPart(await serverKey());
+/** Known to all our servers and to nobody else, so a request signed with it came from us. */
+export const ownSecret = async () => (await serverKey()).d!;
 
 /** The signature that proves to a push service who is sending (VAPID, RFC 8292). */
 export function vapid(jwk: JsonWebKey, endpoint: string, now = Date.now()): string {
@@ -51,6 +53,9 @@ export async function subscribe(userId: string, endpoint: string) {
 }
 export const unsubscribe = (userId: string, endpoint: string) =>
   pool.query("DELETE FROM push_subscriptions WHERE endpoint = $1 AND user_id = $2", [endpoint, userId]);
+
+export const hasDevices = async (userId: string) =>
+  !!(await row(pool, "SELECT 1 FROM push_subscriptions WHERE user_id = $1 LIMIT 1", [userId]));
 
 /** Apple's server sometimes doesn't answer. A second try costs a moment, and a lost notification costs the person their dinner. */
 async function push(endpoint: string, headers: Record<string, string>) {

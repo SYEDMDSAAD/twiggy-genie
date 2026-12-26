@@ -6,7 +6,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https://tile.openstreetmap.org", // the pictures of the live map
   `connect-src 'self'${dev ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",

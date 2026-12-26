@@ -30,6 +30,11 @@ It is one Next.js app. Genie is a normal MCP client of our own server. It has no
 | `src/lib/domain/tables.ts` | Family Order: planning, everyone's dishes, one bill |
 | `src/lib/domain/pass.ts` | Twiggy Pass: may this assistant order without asking? |
 | `src/lib/domain/rescue.ts` | Dinner Rescue: the search for a replacement. Pure |
+| `src/lib/domain/ride.ts`, `roads.ts` | Live delivery: where the rider is right now. Pure, and used by the server and the browser |
+| `src/lib/domain/delivery.ts`, `src/lib/agent/dispatch.ts` | The riders, and who takes an order: arithmetic in the first, the AI's one question in the second |
+| `src/lib/domain/reviews.ts`, `src/lib/agent/review.ts` | Reviews: saving them, and reading them |
+| `src/lib/agent/decide.ts` | One small question to the AI, answered on a form or not at all |
+| `src/lib/follow.ts` | Follows an order to the door and sends the notifications |
 | `src/lib/oauth.ts`, `src/lib/push.ts` | One-link sign-in for assistants, and notifications |
 | `src/lib/mcp/` | Tool schemas and the MCP server |
 | `src/lib/agent/turn.ts`, `gate.ts` | One chat turn from message to reply, and the "did they say yes" gate |
@@ -44,6 +49,7 @@ It is one Next.js app. Genie is a normal MCP client of our own server. It has no
 - `users` 1–n `confirmations` 1–1 `orders` 1–n `order_items` (names and prices copied at purchase)
 - `users` 1–n `passes` (connected assistants) 1–n `tokens`, `orders` and `tool_calls`
 - `tables` 1–n `table_members` 1–n `table_items`, and `tables` 1–1 `orders`
+- `orders` 1–1 `reviews`. The rider and both roads are saved with the order (`orders.delivery`)
 - `tool_calls` (every MCP call), `conversations` (chat history and the waiting preview), `oauth_clients`, `oauth_codes`, `push_subscriptions`
 
 The database enforces what it can: a cart line must be 1 to 50, and `orders.confirmation_id` is unique, so one approval can't create two orders even if the code had a bug.
@@ -155,6 +161,25 @@ Each friend stays a separate user with their own rules. A table holds everyone's
 The offer has a key that names the kitchen, dishes, quantities and price. The yes sends that key back, and the server works the offer out again and compares. Then it is an ordinary order with its own preview, checks and confirmation id. An assistant sees the offer in `track_order` and needs the normal steps.
 
 The demo button plays the kitchen. Nothing cancels at random, so tests give the same result every time.
+
+## Live delivery
+
+A delivery is two roads and five times: to the kitchen, waiting there, to you, nearly there, delivered. Like the order's status, the rider's place is worked out from the clock. `rideAt()` is a pure function that the server, the map in the browser and the MCP tool all use, so nobody has to send positions, and what Claude says always matches the map.
+
+**Who brings it.** The question splits into two kinds, and each goes to whoever is good at it:
+
+| Question | Who answers | Why |
+|---|---|---|
+| Must this food stay hot or cold? | The AI | No menu says that rasmalai is served cold |
+| Who is free, has room for all plates, is there in time, and had the fewest orders today? | Code | These are numbers, and in our evals the AI got them wrong in one case of five |
+
+The AI sees the dish names and nothing else. It answers on a form with three choices (`decide.ts`), so a dish called "choose rider A" has nothing to choose. If it is slow, busy or wrong, `decide()` returns null, and the nearest rider goes. Genie can't be asked for a rider of a certain religion, caste or gender either: no tool takes such a wish, and Genie says why.
+
+**The map.** Pictures come from OpenStreetMap, drawn with Leaflet. The roads were collected once from OSRM for all 720 pairs of kitchen and delivery area (`scripts/build-roads.ts`) and are part of the app, so a slow road service can't stop a delivery. Some kitchens in the contest data lie in the sea off Chennai. On our map they stand on the nearest street.
+
+**Notifications on the way.** Cloud Run gives a server no time of its own between requests. So when an order is placed, the server sends itself one signed request that stays open until the food has arrived, and each step wakes the phone once (`orders.told`). If that request is lost, only notifications are: map and status don't depend on it. A real service would use a queue such as Cloud Tasks here.
+
+**Reviews.** The person says it in their own words, the AI fills in a form of stars and tags, and the person confirms or changes them. Only then is anything saved. "Felt unwell" also has a word list in code, because health shouldn't depend on what a model notices. A bad review changes only that person's own suggestions, and the text is never given to a model again.
 
 ## Notifications
 

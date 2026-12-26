@@ -191,3 +191,20 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 CREATE INDEX IF NOT EXISTS push_user ON push_subscriptions (user_id);
 -- The server's own signing key for notifications, made once on first use.
 CREATE TABLE IF NOT EXISTS server_keys (name text PRIMARY KEY, private_jwk jsonb NOT NULL);
+
+-- Live delivery: the rider and the two roads. Where the rider is now is worked out from the clock.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery jsonb;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS told text;                 -- the last step their phone heard about
+CREATE INDEX IF NOT EXISTS orders_with_rider ON orders (placed_at) WHERE delivery IS NOT NULL;
+
+-- What a person thought of an order. Only they and their own suggestions ever use it.
+CREATE TABLE IF NOT EXISTS reviews (
+  order_id text PRIMARY KEY REFERENCES orders ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  food integer CHECK (food BETWEEN 1 AND 5),
+  delivery integer CHECK (delivery BETWEEN 1 AND 5),
+  tags text[] NOT NULL DEFAULT '{}',
+  said text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS reviews_user ON reviews (user_id);

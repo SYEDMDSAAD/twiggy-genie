@@ -7,6 +7,9 @@ import { distanceKm, withinHours } from "./geo";
 import { askReason, earnTrust, loseTrust, type Pass } from "./pass";
 import { HIGH_VALUE_LIMIT, violations } from "./policy";
 import { findRescue, rescueView, type RescueView } from "./rescue";
+import { deliveryView, type Delivery } from "./delivery";
+import type { Review } from "./review-tags";
+import { dislikes } from "./reviews";
 import { statusAt, timeline, type OrderStatus } from "./simulator";
 import { DomainError, type User } from "./types";
 
@@ -391,10 +394,17 @@ interface OrderRow {
   rescued_at: Date | null;
   assistant: string | null; // who asked for it, if it wasn't the person
   approved: boolean | null; // the person approved exactly this bill on Twiggy
+  delivery: Delivery | null;
+  reviewed_at: Date | null;
+  food_stars: number | null;
+  delivery_stars: number | null;
+  review_tags: string[];
 }
-const ORDER_SQL = `SELECT o.*, r.name AS restaurant_name, p.name AS assistant, c.ask_reason IS NOT NULL AS approved
+const ORDER_SQL = `SELECT o.*, r.name AS restaurant_name, p.name AS assistant, c.ask_reason IS NOT NULL AS approved,
+    v.created_at AS reviewed_at, v.food AS food_stars, v.delivery AS delivery_stars, v.tags AS review_tags
   FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
-  LEFT JOIN passes p ON p.id = o.pass_id LEFT JOIN confirmations c ON c.id = o.confirmation_id`;
+  LEFT JOIN passes p ON p.id = o.pass_id LEFT JOIN confirmations c ON c.id = o.confirmation_id
+  LEFT JOIN reviews v ON v.order_id = o.id`;
 
 export type OrderView = Awaited<ReturnType<typeof orderView>>;
 async function orderView(db: Db, order: OrderRow, user: User, now: Date) {
@@ -421,6 +431,8 @@ async function orderView(db: Db, order: OrderRow, user: User, now: Date) {
     rescued: !!order.rescued_at,
     rescue: await rescueFor(order, items, user, now),
     asked_by: order.assistant && { name: order.assistant, approved: !!order.approved },
+    delivery: deliveryView(order, now),
+    review: order.reviewed_at && ({ food: order.food_stars, delivery: order.delivery_stars, tags: order.review_tags } as Review),
   };
 }
 
@@ -554,16 +566,23 @@ export async function cancelOrder(user: User, orderId: string, now = new Date(),
 /** Preference memory: the dish this user has ordered most, if it is still safe and available. */
 export async function usualOrder(user: User) {
   const list = await rows<
-    { dish_id: string; name: string; restaurant_name: string; times: number; price: number } & Record<string, never>
+    { dish_id: string; name: string; restaurant_id: string; restaurant_name: string; times: number; price: number } & Record<
+      string,
+      never
+    >
   >(
     pool,
-    `SELECT d.id AS dish_id, d.name, r.name AS restaurant_name, d.price, count(*)::int AS times, d.veg_type, d.jain_friendly, d.allergens
+    `SELECT d.id AS dish_id, d.name, r.id AS restaurant_id, r.name AS restaurant_name, d.price, count(*)::int AS times,
+       d.veg_type, d.jain_friendly, d.allergens
      FROM orders o JOIN order_items i ON i.order_id = o.id JOIN dishes d ON d.id = i.dish_id JOIN restaurants r ON r.id = d.restaurant_id
      WHERE o.user_id = $1 AND o.cancelled_at IS NULL AND o.table_id IS NULL AND r.is_open AND r.city = $2
      GROUP BY d.id, r.id ORDER BY times DESC, max(o.placed_at) DESC LIMIT 5`,
     [user.id, user.city],
   );
-  const pick = list.find((d) => violations(d as never, user).length === 0);
+  const { dishes, kitchens } = await dislikes(user);
+  const pick = list.find(
+    (d) => violations(d as never, user).length === 0 && !dishes.has(d.dish_id) && !kitchens.has(d.restaurant_id),
+  );
   return pick
     ? { dish_id: pick.dish_id, name: pick.name, restaurant_name: pick.restaurant_name, price: pick.price, times: pick.times }
     : null;

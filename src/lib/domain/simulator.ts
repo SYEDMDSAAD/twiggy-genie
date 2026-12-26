@@ -1,5 +1,7 @@
 // The order simulator. Status is worked out from the clock, not from a background timer, so it
 // survives restarts, works with several servers, and always gives the same answer for the same moment.
+import type { RideStep } from "./ride";
+
 export type OrderStatus = "PLACED" | "ACCEPTED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
 
 /** Seconds after placing the order when each stage starts. */
@@ -11,6 +13,13 @@ const STAGES: [OrderStatus, number][] = [
   ["DELIVERED", 150],
 ];
 const speed = () => Number(process.env.SIM_SPEED ?? 1) || 1;
+
+/** The same for the rider, who gets to the kitchen just before the food is ready. */
+const RIDE: Record<RideStep, number> = { TO_KITCHEN: 20, AT_KITCHEN: 75, TO_YOU: 90, NEAR: 135, DELIVERED: 150 };
+export const rideStarts = (order: Clocked) =>
+  Object.fromEntries(
+    Object.entries(RIDE).map(([step, start]) => [step, order.placed_at.getTime() + (start * 1000) / speed()]),
+  ) as Record<RideStep, number>;
 
 export interface Clocked {
   placed_at: Date;

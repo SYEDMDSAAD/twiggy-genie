@@ -1,8 +1,9 @@
+import { dispatch } from "@/lib/agent/dispatch";
 import { requireUser } from "@/lib/auth";
 import { trackOrder } from "@/lib/domain/orders";
 import { route } from "@/lib/http";
 
-/** Live tracking over SSE. Sends the order whenever its status changes, and closes when it is finished. */
+/** Live tracking over SSE. Sends the order when its status changes or a rider is found, and closes when it is finished. */
 export const GET = route(async (request, { params }: { params: Promise<{ id: string }> }) => {
   const { user } = await requireUser(request);
   const { id } = await params;
@@ -13,9 +14,11 @@ export const GET = route(async (request, { params }: { params: Promise<{ id: str
       try {
         let last = "";
         for (let order = first; !request.signal.aborted; order = await trackOrder(user, id)) {
-          controller.enqueue(encoder.encode(order.status !== last ? `data: ${JSON.stringify(order)}\n\n` : ": still here\n\n"));
-          last = order.status;
-          if (last === "DELIVERED" || last === "CANCELLED") break;
+          const news = `${order.status} ${!!order.delivery}`;
+          controller.enqueue(encoder.encode(news !== last ? `data: ${JSON.stringify(order)}\n\n` : ": still here\n\n"));
+          last = news;
+          if (order.status === "DELIVERED" || order.status === "CANCELLED") break;
+          await dispatch(user, id); // does nothing if there is a rider already
           await new Promise((resolve) => setTimeout(resolve, 2000));
         }
         controller.close();

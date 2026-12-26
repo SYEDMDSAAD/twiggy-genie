@@ -2,7 +2,9 @@
 import { z } from "zod";
 import { getMenu, searchRestaurants } from "../domain/catalog";
 import { addToCart, viewCart } from "../domain/cart";
-import { cancelOrder, otherOrders, placeOrder, previewOrder, trackOrder, unapprovedBill } from "../domain/orders";
+import { giveNearest } from "../domain/delivery";
+import { cancelOrder, otherOrders, placeOrder, previewOrder, trackOrder, unapprovedBill, type OrderView } from "../domain/orders";
+import { RIDE_STEPS } from "../domain/ride";
 import { fullMeals, pairWithCart } from "../domain/meal";
 import { DomainError, type User } from "../domain/types";
 
@@ -106,7 +108,27 @@ const order = z.object({
     .describe(
       "Set if the kitchen cancelled: the closest safe replacement that costs no more. Put ask_user to the user. After a yes, add its items to the cart (replace_cart for the first one) and call preview_order.",
     ),
+  delivery: z
+    .object({
+      step: z.enum(RIDE_STEPS),
+      message: z.string(),
+      km_away: z.number().nullable(),
+      rider: z.object({ name: z.string(), vehicle: z.string(), rating: z.number() }),
+      why: z.string(),
+    })
+    .nullable()
+    .optional()
+    .describe(
+      "Who brings the food, and where they are now. Tell the user what message says. Null until the kitchen has accepted.",
+    ),
 });
+
+/** Usually the AI has found a rider by now. If not, the nearest one goes, so an assistant's question never waits for an AI. */
+async function withRider(user: User, order: OrderView) {
+  if (order.delivery || !["ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY"].includes(order.status)) return order;
+  await giveNearest(user, order.order_id);
+  return trackOrder(user, order.order_id);
+}
 
 export interface Tool {
   name: string;
@@ -288,7 +310,7 @@ export const TOOLS: Tool[] = [
     name: "track_order",
     title: "Track order",
     description:
-      "Current status and timeline of an order. Without an id, returns the latest order, and `other_orders` has up to five more with their ids, newest first. The user may not know an id, so look there instead of asking for one. If the kitchen cancelled the order, `rescue` has a safe replacement to offer.",
+      "Current status and timeline of an order, and where the rider is. Without an id, returns the latest order, and `other_orders` has up to five more with their ids, newest first. The user may not know an id, so look there instead of asking for one. If the kitchen cancelled the order, `rescue` has a safe replacement to offer.",
     input: z.object({ order_id: z.string().max(80).optional() }),
     output: order.extend({
       other_orders: z
@@ -312,12 +334,14 @@ export const TOOLS: Tool[] = [
         ),
     }),
     run: async (user, input, pass) => {
-      if (input.order_id) return trackOrder(user, input.order_id);
+      if (input.order_id) return withRider(user, await trackOrder(user, input.order_id));
       const unapproved_bill = pass && (await unapprovedBill(user, pass.id));
-      const latest = await trackOrder(user).catch((e) => {
-        if (unapproved_bill && e instanceof DomainError) e.details.unapproved_bill = unapproved_bill;
-        throw e;
-      });
+      const latest = await trackOrder(user)
+        .then((order) => withRider(user, order))
+        .catch((e) => {
+          if (unapproved_bill && e instanceof DomainError) e.details.unapproved_bill = unapproved_bill;
+          throw e;
+        });
       return { ...latest, other_orders: await otherOrders(user, latest.order_id), ...(unapproved_bill && { unapproved_bill }) };
     },
   }),

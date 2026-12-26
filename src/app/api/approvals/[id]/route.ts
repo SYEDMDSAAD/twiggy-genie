@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { requirePerson } from "@/lib/auth";
 import { placeOrder, refuseApproval } from "@/lib/domain/orders";
+import { startFollowing } from "@/lib/follow";
 import { body, route } from "@/lib/http";
 
 const answer = z.object({ approve: z.boolean(), confirm_high_value: z.boolean().optional() });
@@ -10,8 +11,11 @@ export const POST = route(async (request, { params }: { params: Promise<{ id: st
   const user = await requirePerson(request);
   const { id } = await params;
   const { approve, confirm_high_value } = await body(request, answer);
-  if (approve)
-    return Response.json({ order: await placeOrder(user, { confirmation_id: id, confirm_high_value }) }, { status: 201 });
+  if (approve) {
+    const order = await placeOrder(user, { confirmation_id: id, confirm_high_value });
+    startFollowing(request, user, order.order_id);
+    return Response.json({ order }, { status: 201 });
+  }
   await refuseApproval(user, id);
   return Response.json({ order: null });
 });

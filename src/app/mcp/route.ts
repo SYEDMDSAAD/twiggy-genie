@@ -1,5 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { bearer, identify } from "@/lib/auth";
+import { startFollowing } from "@/lib/follow";
 import { originOf } from "@/lib/http";
 import { createMcpServer } from "@/lib/mcp/server";
 
@@ -31,7 +32,12 @@ export async function POST(request: Request) {
   headers.set("accept", "application/json, text/event-stream");
   const source = request.headers.get("x-twiggy-client") === "genie" ? "genie" : "external"; // a label for the activity log only
 
-  const server = createMcpServer(caller.user, source, { pass: caller.pass, origin: originOf(request) });
+  const server = createMcpServer(caller.user, source, {
+    pass: caller.pass,
+    origin: originOf(request),
+    // Genie reaches this from inside the server, without our public address. So for its orders the chat does this.
+    ...(source === "external" && { onOrder: (orderId) => startFollowing(request, caller.user, orderId) }),
+  });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   const response = await transport.handleRequest(

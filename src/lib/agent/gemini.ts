@@ -3,7 +3,7 @@ import { systemPrompt } from "./prompt";
 import type { Message, Model, ToolCall } from "./types";
 
 let client: GoogleGenAI | undefined;
-function getClient() {
+export function getClient() {
   // With a key we use the Gemini API. Without one, Vertex AI signs in as the Cloud Run service account.
   return (client ??= process.env.GEMINI_API_KEY
     ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })

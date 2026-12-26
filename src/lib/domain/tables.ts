@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { pool, row, rows, tx, type Db } from "../db";
 import { getCatalog, type Catalog } from "./catalog";
+import { deliveryView, type Delivery } from "./delivery";
 import { etaMinutes, withinHours } from "./geo";
 import { askAgain, mustAskAgain, saveConfirmation, saveOrder, takeConfirmation, type Check } from "./orders";
 import { HIGH_VALUE_LIMIT, isSafe, MAX_QUANTITY } from "./policy";
@@ -90,6 +91,7 @@ interface Table {
     placed_at: Date;
     cancelled_at: Date | null;
     cancelled_by: string | null;
+    delivery: Delivery | null;
   } | null;
 }
 
@@ -414,7 +416,13 @@ export async function viewTable(id: string, viewer: User, now = new Date()) {
     kitchen: restaurant && { id: restaurant.id, name: restaurant.name },
     total: food?.total ?? 0,
     eta_minutes: food?.eta_minutes ?? null,
-    order: order && { id: order.id, total: order.total, status: statusAt(order, now), cancelled_by: order.cancelled_by },
+    order: order && {
+      id: order.id,
+      total: order.total,
+      status: statusAt(order, now),
+      cancelled_by: order.cancelled_by,
+      delivery: deliveryView({ ...order, restaurant_name: restaurant!.name }, now),
+    },
     /** For the host's one yes. `for_whom` names the eater of each line. */
     rescue: rescue && {
       ...rescueView(rescue),

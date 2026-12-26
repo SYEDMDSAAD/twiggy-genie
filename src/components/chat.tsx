@@ -75,16 +75,21 @@ function BillCard({ bill, live, onSend }: { bill: Preview; live: boolean; onSend
   );
 }
 
-/** `live` is true for the newest reply, whose buttons still mean something. `asked` is the message it answers. */
+/**
+ * `live` is true for the newest reply, whose buttons still mean something. `tracked` is true for the newest reply about its order.
+ * `asked` is the message it answers.
+ */
 export function Reply({
   reply,
   live,
+  tracked,
   asked,
   billId,
   onSend,
 }: {
   reply: LiveReply;
   live: boolean;
+  tracked: boolean;
   asked: string;
   billId?: string;
   onSend: Send;
@@ -112,7 +117,7 @@ export function Reply({
           )}
         </div>
       )}
-      {reply.order && (
+      {reply.order && tracked && (
         <div className="mt-3">
           <Tracker order={reply.order} fresh={live || reply.busy} />
         </div>

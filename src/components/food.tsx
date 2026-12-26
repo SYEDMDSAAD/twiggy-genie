@@ -6,6 +6,8 @@ import { api, rupees } from "@/lib/client";
 import type { CartView } from "@/lib/domain/cart";
 import type { Check, OrderView, Preview } from "@/lib/domain/orders";
 import { Copy } from "./copy";
+import { Delivery } from "./delivery";
+import { Review } from "./review";
 import { RescueCard } from "./rescue";
 
 /** The square mark that Indian food packaging must carry: green for veg, brown for egg and non-veg. */
@@ -362,6 +364,13 @@ export function Tracker({ order: initial, fresh, children }: { order: OrderView;
       ) : (
         <Progress status={order.status} />
       )}
+      {order.status === "PLACED" && (
+        <p className="mt-2 text-[15px] text-ink-2">
+          Waiting for {order.restaurant.name} to accept. Genie is already looking for a rider.
+        </p>
+      )}
+      {order.delivery && <Delivery delivery={order.delivery} />}
+      {order.status === "DELIVERED" && <Review order={order} />}
       {!isFinished(order) && (
         <p className="mt-1 flex flex-wrap gap-x-5 text-[15px]">
           {order.can_cancel && (

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, handledBy, rupees } from "@/lib/client";
 import { baseName } from "@/lib/domain/dish-name";
+import { Delivery } from "./delivery";
 import { Checks, Progress, stepButton, VegMark } from "./food";
 import { RescueCard } from "./rescue";
 import { dietName, ProfileFields, readProfile } from "./profile-form";
@@ -503,6 +504,7 @@ function Ordered({ table, onKitchenCancels }: { table: any; onKitchenCancels: ()
           {table.order.status === "DELIVERED" ? "Delivered. Enjoy your meal!" : "Ordered for everyone"}
         </h2>
         <Progress status={table.order.status} />
+        {table.order.delivery && <Delivery delivery={table.order.delivery} />}
         {table.you_host && table.order.status !== "DELIVERED" && (
           <button className="mt-2 min-h-11 text-[15px] text-ink-2 underline underline-offset-4" onClick={onKitchenCancels}>
             Demo: the kitchen cancels

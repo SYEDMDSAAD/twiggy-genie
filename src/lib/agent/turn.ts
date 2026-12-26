@@ -131,7 +131,7 @@ class Turn {
     );
     const read = async (uri: string) =>
       JSON.parse((await mcp.readResource({ uri })).contents.map((c) => ("text" in c ? c.text : "")).join(""));
-    const [{ tools }, profile, { usual }, cart, dishes, moment] = await Promise.all([
+    const [{ tools }, profile, { usual, disliked }, cart, dishes, moment] = await Promise.all([
       mcp.listTools(),
       read("twiggy://me/profile"),
       read("twiggy://me/usual"),
@@ -153,6 +153,7 @@ class Turn {
     const context: Context = {
       profile,
       usual,
+      disliked,
       cart,
       moment,
       pending: conversation.pending,

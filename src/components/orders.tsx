@@ -5,6 +5,7 @@ import { api, rupees } from "@/lib/client";
 import type { OrderView, RefusedBill } from "@/lib/domain/orders";
 import { Notify } from "./notify";
 import { isFinished, itemList, OrderDetails, Tracker } from "./food";
+import { Review } from "./review";
 
 /**
  * Everything ordered so far, whether Genie or another assistant placed it. Orders still on the way update live. Bills that the
@@ -102,6 +103,11 @@ export function Orders({
                     <button className="btn-quiet" disabled={busy} onClick={() => again(order.order_id)}>
                       Order again
                     </button>
+                  )}
+                  {order.status === "DELIVERED" && (
+                    <div className="basis-full">
+                      <Review order={order} closed />
+                    </div>
                   )}
                   {problem?.id === order.order_id && (
                     <p role="alert" className="basis-full font-semibold text-chilli">

@@ -79,9 +79,12 @@ export function forModel(name: string, ok: boolean, d: any): any {
       items,
       placed_at,
     }));
+    const { delivery, ...order } = d;
     return {
-      ...d,
+      ...order,
       status: WHERE_IT_IS[d.status],
+      rider: delivery?.message,
+      eta_minutes: undefined, // counted from the moment of ordering, so by now it says nothing about when the food comes
       ...(others?.length
         ? { other_orders: others, note: "To say where one of other_orders is, call track_order with its order_id first." }
         : { other_orders: undefined }),

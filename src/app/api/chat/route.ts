@@ -3,6 +3,7 @@ import { clearConversation, loadConversation } from "@/lib/agent/conversation";
 import { runTurn } from "@/lib/agent/turn";
 import type { TurnEvent } from "@/lib/agent/types";
 import { requireUser } from "@/lib/auth";
+import { startFollowing } from "@/lib/follow";
 import { body, rateLimit, route } from "@/lib/http";
 
 export const GET = route(async (request) => {
@@ -30,7 +31,10 @@ export const POST = route(async (request) => {
     async start(controller) {
       let ordered = false;
       const emit = (event: TurnEvent) => {
-        if (event.type === "order") ordered = true;
+        if (event.type === "order") {
+          ordered = true;
+          if (event.order.status === "PLACED") startFollowing(request, user, event.order.order_id);
+        }
         try {
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
         } catch {

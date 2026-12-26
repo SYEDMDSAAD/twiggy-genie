@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dispatch } from "@/lib/agent/dispatch";
 import { requirePerson, requireUser } from "@/lib/auth";
 import {
   acceptSuggestion,
@@ -10,13 +11,19 @@ import {
   removeFriend,
   viewTable,
 } from "@/lib/domain/tables";
+import { startFollowing } from "@/lib/follow";
 import { body, route } from "@/lib/http";
 import { rescueSchema } from "@/lib/schemas";
 
 type Params = { params: Promise<{ id: string }> };
-export const GET = route(async (request, { params }: Params) =>
-  Response.json(await viewTable((await params).id, (await requireUser(request)).user)),
-);
+export const GET = route(async (request, { params }: Params) => {
+  const { user } = await requireUser(request);
+  const table = await viewTable((await params).id, user);
+  // The rider was asked for when the food was ordered. If that got lost, the host's page asks again.
+  if (table.joined && table.you_host && table.order && !table.order.delivery && table.order.status !== "PLACED")
+    void dispatch(user, table.order.id);
+  return Response.json(table);
+});
 
 const action = z.discriminatedUnion("do", [
   z.object({ do: z.literal("kitchen"), restaurant_id: z.string().max(20) }),
@@ -40,5 +47,8 @@ export const POST = route(async (request, { params }: Params) => {
   if (input.do === "accept") await acceptSuggestion(id, user);
   if (input.do === "order") await placeTable(id, user, input);
   if (input.do === "rescue") await acceptTableRescue(id, user, input);
-  return Response.json(await viewTable(id, user));
+  const table = await viewTable(id, user);
+  if ((input.do === "order" || input.do === "rescue") && table.joined && table.order)
+    startFollowing(request, user, table.order.id);
+  return Response.json(table);
 });

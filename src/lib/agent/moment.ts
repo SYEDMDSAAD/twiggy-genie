@@ -3,6 +3,7 @@ import { searchRestaurants, type SearchInput } from "../domain/catalog";
 import { CITIES, istMinutes } from "../domain/geo";
 import { roleOf } from "../domain/meal";
 import { baseName } from "../domain/pivot";
+import { dislikes } from "../domain/reviews";
 import type { User } from "../domain/types";
 import { parseRequest } from "./request";
 
@@ -76,9 +77,12 @@ const ANY_TIME: Idea[] = [
 /** Three different dishes within the user's budget, the most fitting first. Each has passed their own food rules. */
 export async function ideasFor(user: User, { part_of_day, weather }: { part_of_day: string; weather: string | null }) {
   const shown = new Set<string>();
+  const { dishes: bad, kitchens } = await dislikes(user);
   const find = async (label: string, search: SearchInput) => {
     const { restaurants } = await searchRestaurants(user, { max_price: user.budget, ...search, limit: 5 });
-    const dishes = restaurants.flatMap((r) => r.matching_dishes.map((d) => ({ ...d, restaurant: r.name })));
+    const dishes = restaurants
+      .filter((r) => !kitchens.has(r.id))
+      .flatMap((r) => r.matching_dishes.filter((d) => !bad.has(d.id)).map((d) => ({ ...d, restaurant: r.name })));
     // Two sizes of one dish aren't two ideas, and rice on its own isn't a dinner.
     const dish = dishes.find((d) => !shown.has(baseName(d.name)) && (search.query || roleOf(d.name) !== "staple"));
     if (!dish) return undefined;

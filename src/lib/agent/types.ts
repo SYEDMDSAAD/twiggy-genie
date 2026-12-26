@@ -31,6 +31,8 @@ export interface Context {
     default_budget: number;
   };
   usual: { dish_id: string; name: string; restaurant_name: string; price: number; times: number } | null;
+  /** Dishes this person reviewed badly. */
+  disliked: string[];
   cart: CartView;
   moment: { time: string; part_of_day: string; weather: string | null };
   pending: Pending | null;

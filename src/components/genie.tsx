@@ -227,6 +227,8 @@ export function Genie({
                       key={i}
                       reply={item}
                       live={i === items.length - 1 && !busy}
+                      // Asking "where is my food?" shows the order again. Then the older card goes, so there is only one map.
+                      tracked={i === items.findLastIndex((x) => x.kind !== "user" && x.order?.order_id === item.order?.order_id)}
                       asked={items[i - 1]?.text ?? ""}
                       billId={bill.confirmation_id}
                       onSend={send}

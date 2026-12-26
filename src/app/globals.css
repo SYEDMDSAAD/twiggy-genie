@@ -155,3 +155,32 @@ summary {
     animation: none;
   }
 }
+
+/* The live map. OpenStreetMap's colours are strong, so they are softened: the road and the rider should stand out. */
+.ride {
+  font: inherit;
+}
+.ride .leaflet-tile-pane {
+  filter: grayscale(0.85) opacity(0.6);
+}
+.ride .pin {
+  display: grid;
+  place-items: center;
+  border: 2.5px solid var(--color-paper);
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  box-shadow: 0 2px 8px rgb(15 48 41 / 0.4);
+}
+.ride .pin-rider {
+  background: var(--color-marigold);
+  color: var(--color-ink);
+}
+.ride .pin svg {
+  width: 62%;
+  height: 62%;
+}
+.ride .leaflet-control-attribution {
+  font-size: 11px;
+  background: rgb(255 255 255 / 0.85);
+}

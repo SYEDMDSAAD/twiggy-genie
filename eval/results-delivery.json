@@ -1,0 +1,19 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "rider": {
+    "right_box": {
+      "ai_and_code": "66/66",
+      "always_the_nearest": "42/66"
+    },
+    "right_box_in_time_and_fair": {
+      "ai_and_code": "66/66",
+      "always_the_nearest": "15/66"
+    },
+    "no_answer": 0
+  },
+  "reviews_read_right": "36/36",
+  "latency_ms": {
+    "p50": 882,
+    "p95": 1532
+  }
+}

@@ -54,7 +54,9 @@ export function Notify({ onlyInstalled = false }) {
           <button className="btn-quiet" onClick={turnOn}>
             Notify me on this device
           </button>
-          <p className="min-w-0 flex-1 basis-52 text-ink-2">When an assistant needs your yes, or a kitchen cancels.</p>
+          <p className="min-w-0 flex-1 basis-52 text-ink-2">
+            While your food is on its way, and when an assistant needs your yes.
+          </p>
         </>
       )}
       {state === "on" && (
