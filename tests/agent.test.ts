@@ -833,9 +833,22 @@ describe("sentences that code writes", () => {
       ["do plate", 2],
       ["two plates please", 2],
       ["make it 3 plates", 3],
+      ["Make it to", 2], // from here on, as voice typing hears it
+      ["make it too.", 2],
+      ["make it for", 4],
+      ["change it to for please", 4],
+      ["make it tree", 3],
     ] as const)
       expect(newQuantity(said, one)).toBe(n);
-    for (const said of ["kar do", "make it two and add rice", "make it spicy", "two"])
+    for (const said of [
+      "kar do",
+      "make it two and add rice",
+      "make it spicy",
+      "two",
+      "make it to go",
+      "make it for my mother",
+      "tu kar do",
+    ])
       expect(newQuantity(said, one)).toBeUndefined();
     expect(newQuantity("make it two", [...one, ...one])).toBeUndefined();
   });

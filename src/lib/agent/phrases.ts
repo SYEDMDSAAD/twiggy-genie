@@ -3,6 +3,7 @@ import type { CartView } from "../domain/cart";
 import type { OrderView, Preview } from "../domain/orders";
 import type { Card } from "./cards";
 import type { Language } from "./language";
+import { num } from "./numbers";
 
 export const offers = (dishes: Pick<Card, "dish_name" | "price">[], or: string, price = " ₹") =>
   dishes.map((d) => `${d.dish_name}${price}${d.price}`).join(` ${or} `);
@@ -73,10 +74,11 @@ export function youAreWelcome(language: Language): string {
   return "You're welcome! Enjoy your meal.";
 }
 
-/** What a yes would order, for a reply that asks for one without naming the price. Undefined if the price is there. */
-export function missingPrice(reply: string, bill: Preview, language: Language): string | undefined {
-  const { total, eta_minutes: minutes } = bill;
-  if (new RegExp(`(?<!\\d)${total}(?!\\d)`).test(reply.replace(/,/g, ""))) return undefined;
+/** What a yes would order, for a reply that asks for one but leaves out the price, or how many plates. Undefined if both are there. */
+export function leftUnsaid(reply: string, bill: Preview, language: Language): string | undefined {
+  const { items, total, eta_minutes: minutes } = bill;
+  const said = (reply.replace(/,/g, "").match(/\d+|\p{L}+/gu) ?? []).map(num);
+  if (said.includes(total) && items.every((i) => i.quantity === 1 || said.includes(i.quantity))) return undefined;
   if (language.startsWith("Hindi")) return `यानी ${list(bill.items)}, ₹${total}, लगभग ${minutes} मिनट में।`;
   if (language.startsWith("Hinglish")) return `Yani ${list(bill.items)}, ₹${total}, lagbhag ${minutes} minute mein.`;
   return `That's ${list(bill.items)} for ₹${total}, in about ${minutes} minutes.`;

@@ -36,7 +36,7 @@ import {
   askToOrder,
   greet,
   kitchenChanged,
-  missingPrice,
+  leftUnsaid,
   nowTheSecond,
   offerSecond,
   orderPlaced,
@@ -442,10 +442,10 @@ class Turn {
     // "Shall I place the order?" only works if there is a bill on screen to say yes to.
     if (asksToOrder(text) && !shown.preview) this.needsBill = true;
     await this.printBill({ remember: false });
-    // Every bill comes with a question, so that a plain "yes" can answer it. And the question names the price.
+    // Every bill comes with a question, so that a plain "yes" can answer it. And the reply says how much it is, and how many.
     if (shown.preview && !shown.text.includes("?")) this.say(shallIOrder(this.context.language));
-    const price = shown.preview && asksToOrder(shown.text) && missingPrice(shown.text, shown.preview, this.context.language);
-    if (price) this.say(price);
+    const unsaid = shown.preview && asksToOrder(shown.text) && leftUnsaid(shown.text, shown.preview, this.context.language);
+    if (unsaid) this.say(unsaid);
     const left = this.kitchenLeft;
     if (left && !shown.text.includes(left) && !REFUSE.test(this.input.message))
       this.say(kitchenChanged(left, this.context.language));

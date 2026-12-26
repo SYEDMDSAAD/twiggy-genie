@@ -308,6 +308,19 @@ describe("ordering", () => {
     const wrong = await user.say("mujhe kuch bhi mangwa do", [["add_to_cart", DOSA]], "₹3430. Order kar doon?");
     expect(wrong.text).toMatch(/^₹3430\. Order kar doon\? Yani 2 × Mysore Masala Dosa.*, ₹686, lagbhag \d+ minute mein\.$/);
   });
+  it("says how many plates a yes would order, for someone who only listens", async () => {
+    const user = await person();
+    const [{ dish_id, price }] = (await user.say("masala dosa", "never said")).preview!.items;
+    const two = await user.say(
+      "one for my brother as well please",
+      [["add_to_cart", { dish_id, quantity: 2, mode: "set" }]],
+      `That comes to ₹${price * 2}. Shall I place the order?`,
+    );
+    expect(two.text).toMatch(/Shall I place the order\? That's 2 × Masala Dosa/);
+    const heard = await user.say("make it for", "never said"); // four, as voice typing writes it
+    expect(heard.preview!.items).toMatchObject([{ quantity: 4 }]);
+    expect(heard.text).toMatch(/^4 × Masala Dosa/);
+  });
   it("places the order on a clear yes without the model, and answers in the user's language", async () => {
     const user = await person();
     await user.say("ek dosa mangwa do", [["add_to_cart", DOSA]], "Order place kar doon?");

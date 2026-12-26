@@ -47,15 +47,20 @@ export function acceptedDish(message: string, onScreen: Item[], inCart: Item[]):
   );
 }
 
+// Voice typing writes some numbers as the word that sounds the same: "make it to", "make it for".
+const HEARD: Record<string, string> = { to: "two", too: "two", for: "four", fore: "four", tree: "three" };
+const SPOKEN = N.replace(")", `|${Object.keys(HEARD).join("|")})`);
 const QUANTITY = new RegExp(
-  `^(?:(?:please|actually|no|ok|okay|sorry|wait),? )*(?:(?:make|change) (?:it|that)(?: to)? ${N}(?: plates?)?|${N} plates?|${N} kar ?do)(?: please)?[.!]?$`,
+  `^(?:(?:please|actually|no|ok|okay|sorry|wait),? )*(?:(?:make|change) (?:it|that)(?: to)? ${SPOKEN}(?: plates?)?|${SPOKEN} plates?|${N} kar ?do)(?: please)?[.!]?$`,
   "i",
 );
 export const isNewQuantity = (message: string) => QUANTITY.test(message.trim());
 /** "Make it two" or "do kar do": the new quantity, when the cart holds a single dish. */
 export function newQuantity(message: string, inCart: Item[]): number | undefined {
   const m = message.trim().match(QUANTITY);
-  return m && inCart.length === 1 ? num(m[1] ?? m[2] ?? m[3]) : undefined;
+  if (!m || inCart.length !== 1) return undefined;
+  const word = m[1] ?? m[2] ?? m[3];
+  return num(HEARD[word.toLowerCase()] ?? word);
 }
 
 const MORE =
