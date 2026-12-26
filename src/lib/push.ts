@@ -52,6 +52,18 @@ export async function subscribe(userId: string, endpoint: string) {
 export const unsubscribe = (userId: string, endpoint: string) =>
   pool.query("DELETE FROM push_subscriptions WHERE endpoint = $1 AND user_id = $2", [endpoint, userId]);
 
+/** Apple's server sometimes doesn't answer. A second try costs a moment, and a lost notification costs the person their dinner. */
+async function push(endpoint: string, headers: Record<string, string>) {
+  let response: Response | null = null;
+  for (const wait of [2000, 3000, 3000]) {
+    response = await fetch(endpoint, { method: "POST", headers, redirect: "error", signal: AbortSignal.timeout(wait) }).catch(
+      () => null,
+    );
+    if (response && response.status < 500) break;
+  }
+  return response;
+}
+
 /** Wakes this person's devices. It never fails the order it is about. */
 export async function notify(userId: string) {
   try {
@@ -64,12 +76,7 @@ export async function notify(userId: string) {
     const jwk = await serverKey();
     await Promise.all(
       devices.map(async ({ endpoint }) => {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { Authorization: vapid(jwk, endpoint), TTL: "1800", Urgency: "high" },
-          redirect: "error",
-          signal: AbortSignal.timeout(3000),
-        }).catch(() => null);
+        const response = await push(endpoint, { Authorization: vapid(jwk, endpoint), TTL: "1800", Urgency: "high" });
         if (response && [404, 410].includes(response.status)) return unsubscribe(userId, endpoint); // the app was removed
         // Only the name of the service: whoever has the whole address could send to this device.
         if (!response?.ok)

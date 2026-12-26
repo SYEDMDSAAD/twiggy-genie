@@ -238,6 +238,37 @@ export async function waitingApproval(user: User, now = new Date()) {
   };
 }
 
+/** What became of the last bill this assistant wanted approved, unless it was ordered. Otherwise it could only guess. */
+export async function unapprovedBill(user: User, passId: string, now = new Date()) {
+  const bill = await row<Pick<Confirmation, "used_at" | "refused_at" | "expires_at"> & { total: number }>(
+    pool,
+    `SELECT total, used_at, refused_at, expires_at FROM confirmations
+     WHERE user_id = $1 AND pass_id = $2 AND ask_reason IS NOT NULL AND created_at > now() - interval '1 day'
+       AND created_at > COALESCE((SELECT max(placed_at) FROM orders WHERE user_id = $1), '-infinity')
+     ORDER BY created_at DESC LIMIT 1`,
+    [user.id, passId],
+  );
+  if (!bill || bill.used_at) return undefined;
+  const { total } = bill;
+  if (bill.refused_at)
+    return {
+      status: "REFUSED" as const,
+      total,
+      message: "The user said no to this bill on Twiggy, so nothing was ordered. Ask what they would like instead.",
+    };
+  if (bill.expires_at <= now)
+    return {
+      status: "EXPIRED" as const,
+      total,
+      message: "Nobody approved this bill in time, so nothing was ordered. If they still want it, call preview_order again.",
+    };
+  return {
+    status: "WAITING" as const,
+    total,
+    message: "Not ordered yet: this bill still waits for the user's yes on Twiggy.",
+  };
+}
+
 /** "Not this one": the bill is dead, and the assistant goes back to asking every time. */
 export async function refuseApproval(user: User, confirmationId: string) {
   await tx(async (db) => {

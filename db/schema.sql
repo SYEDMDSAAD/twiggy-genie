@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS orders (
   cancelled_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS orders_user ON orders (user_id, placed_at DESC);
+CREATE INDEX IF NOT EXISTS confirmations_user ON confirmations (user_id, created_at DESC); -- open pages ask for a waiting bill
 CREATE TABLE IF NOT EXISTS order_items (
   order_id text NOT NULL REFERENCES orders ON DELETE CASCADE,
   dish_id text NOT NULL REFERENCES dishes,

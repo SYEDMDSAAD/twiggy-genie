@@ -1,6 +1,6 @@
 // Twiggy Pass: the pure decision first, then the whole flow against a real Postgres and the real routes.
 import { createHash, generateKeyPairSync, verify } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST as answer } from "@/app/api/approvals/[id]/route";
 import { PUT as saveProfile } from "@/app/api/me/route";
 import { POST as allow } from "@/app/api/oauth/route";
@@ -15,7 +15,7 @@ import { getCatalog } from "@/lib/domain/catalog";
 import { placeOrder, previewOrder, waitingApproval } from "@/lib/domain/orders";
 import { cleanName, listPasses, nextLimit, whyAsk } from "@/lib/domain/pass";
 import { allowedRedirect, matchesRedirect, registerClient } from "@/lib/oauth";
-import { isPushService, vapid } from "@/lib/push";
+import { isPushService, notify, subscribe, vapid } from "@/lib/push";
 import type { Dish, User } from "@/lib/domain/types";
 
 const now = new Date("2026-12-24T14:00:00Z");
@@ -178,6 +178,38 @@ describe("an assistant with a pass", () => {
     expect((await call(token, "place_order", { confirmation_id })).error.code).toBe("APPROVAL_REFUSED");
     expect((await send(answer, session, { approve: true }, confirmation_id)).error.code).toBe("APPROVAL_REFUSED");
     expect(await passOf(user)).toMatchObject({ max_order: null, streak: 0 });
+  });
+
+  it("hears what became of its bill when it asks for the order", async () => {
+    const { user, token, session } = await setup();
+    const track = () => call(token, "track_order");
+    const first = await order(token);
+    expect((await track()).error.details.unapproved_bill).toMatchObject({ status: "WAITING", total: dish.price }); // no orders yet
+    await send(answer, session, { approve: true }, first.confirmation_id);
+    expect((await track()).unapproved_bill).toBeUndefined();
+    const second = await order(token);
+    await send(answer, session, { approve: false }, second.confirmation_id);
+    const after = await track();
+    expect(after).toMatchObject({ status: "PLACED", unapproved_bill: { status: "REFUSED" } });
+    expect(after.unapproved_bill.message).toMatch(/said no/);
+    const third = await order(token);
+    await pool.query("UPDATE confirmations SET expires_at = now() - interval '1 minute' WHERE id = $1", [third.confirmation_id]);
+    expect((await track()).unapproved_bill.status).toBe("EXPIRED");
+    const other = await connect(user, { name: "Cursor", max_order: null });
+    expect((await call(other, "track_order")).unapproved_bill).toBeUndefined(); // it never asked for anything
+  });
+
+  it("sends a notification again when the push service doesn't answer", async () => {
+    const { user } = await setup();
+    await subscribe(user.id, `https://web.push.apple.com/${user.id}`);
+    const fetched = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new Error("no answer"))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 201 }));
+    await notify(user.id);
+    expect(fetched).toHaveBeenCalledTimes(3);
+    fetched.mockRestore();
   });
 
   it("earns an offer after three approvals, and only the person can accept it", async () => {

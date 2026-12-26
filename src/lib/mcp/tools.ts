@@ -2,9 +2,9 @@
 import { z } from "zod";
 import { getMenu, searchRestaurants } from "../domain/catalog";
 import { addToCart, viewCart } from "../domain/cart";
-import { cancelOrder, otherOrders, placeOrder, previewOrder, trackOrder } from "../domain/orders";
+import { cancelOrder, otherOrders, placeOrder, previewOrder, trackOrder, unapprovedBill } from "../domain/orders";
 import { fullMeals, pairWithCart } from "../domain/meal";
-import type { User } from "../domain/types";
+import { DomainError, type User } from "../domain/types";
 
 const dish = z.object({
   id: z.string(),
@@ -304,10 +304,21 @@ export const TOOLS: Tool[] = [
         )
         .optional()
         .describe("Only without an order_id. Call track_order with one of these ids for its timeline."),
+      unapproved_bill: z
+        .object({ status: z.enum(["WAITING", "REFUSED", "EXPIRED"]), total: z.number(), message: z.string() })
+        .optional()
+        .describe(
+          "Set if the last bill you asked the user to approve on Twiggy was not ordered. The order above is then an older one. Tell the user what message says.",
+        ),
     }),
-    run: async (user, input) => {
-      const found = await trackOrder(user, input.order_id);
-      return input.order_id ? found : { ...found, other_orders: await otherOrders(user, found.order_id) };
+    run: async (user, input, pass) => {
+      if (input.order_id) return trackOrder(user, input.order_id);
+      const unapproved_bill = pass && (await unapprovedBill(user, pass.id));
+      const latest = await trackOrder(user).catch((e) => {
+        if (unapproved_bill && e instanceof DomainError) e.details.unapproved_bill = unapproved_bill;
+        throw e;
+      });
+      return { ...latest, other_orders: await otherOrders(user, latest.order_id), ...(unapproved_bill && { unapproved_bill }) };
     },
   }),
   tool({
