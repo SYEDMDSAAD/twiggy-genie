@@ -1,8 +1,13 @@
 // Notifications for an installed Twiggy. The push itself is empty: it only wakes the browser, which then asks Twiggy what is new,
 // signed in as the person. So the push services of Google, Apple or Mozilla never see anybody's food.
 import { createPrivateKey, generateKeyPairSync, sign, type webcrypto } from "node:crypto";
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { pool, row, rows } from "./db";
 import { DomainError } from "./domain/types";
+
+// Node gives each address of a server 250 ms and then tries the next one. From India, Apple's are about 255 ms away, so most
+// connections were dropped a moment before they would have worked, and some notifications never left.
+setDefaultAutoSelectFamilyAttemptTimeout(1000);
 
 type JsonWebKey = webcrypto.JsonWebKey;
 const KNOWN = /(^|\.)(googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;

@@ -1,4 +1,5 @@
 // Twiggy Pass: the pure decision first, then the whole flow against a real Postgres and the real routes.
+import { getDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { createHash, generateKeyPairSync, verify } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST as answer } from "@/app/api/approvals/[id]/route";
@@ -56,6 +57,10 @@ describe("trust grows slowly", () => {
 });
 
 describe("notifications", () => {
+  it("gives a push service on another continent time to answer", () =>
+    // With Node's 250 ms, most connections from India to Apple were dropped a moment before they would have worked.
+    expect(getDefaultAutoSelectFamilyAttemptTimeout()).toBeGreaterThanOrEqual(1000));
+
   it("only talks to real push services", () => {
     expect(isPushService("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);
     expect(isPushService("https://web.push.apple.com/abc")).toBe(true);
