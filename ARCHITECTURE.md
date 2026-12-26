@@ -26,6 +26,7 @@ It is one Next.js app. Genie is a normal MCP client of our own server. It has no
 | `src/lib/domain/policy.ts` | Diet and allergy rules. Pure functions. |
 | `src/lib/domain/cart.ts`, `orders.ts` | Cart changes, preview, confirmation, placing |
 | `src/lib/domain/catalog.ts`, `pivot.ts` | Search and Smart Pivot |
+| `src/lib/domain/shop.ts`, `src/components/shop.tsx` | The first page: what each kitchen has for this person, search and menus |
 | `src/lib/domain/simulator.ts`, `geo.ts` | Order status, distance, ETA, opening hours |
 | `src/lib/domain/tables.ts` | Family Order: planning, everyone's dishes, one bill |
 | `src/lib/domain/pass.ts` | Twiggy Pass: may this assistant order without asking? |
@@ -38,9 +39,17 @@ It is one Next.js app. Genie is a normal MCP client of our own server. It has no
 | `src/lib/oauth.ts`, `src/lib/push.ts` | One-link sign-in for assistants, and notifications |
 | `src/lib/mcp/` | Tool schemas and the MCP server |
 | `src/lib/agent/turn.ts`, `gate.ts` | One chat turn from message to reply, and the "did they say yes" gate |
-| `src/lib/agent/moment.ts` | The start screen: ideas for the hour and the weather, and examples that were tried first |
+| `src/lib/agent/moment.ts` | Genie's picks on the first page: ideas for the hour and the weather, and examples that were tried first |
 | `src/lib/agent/speech.ts`, `src/components/voice.ts` | Genie's voice, and listening |
-| `src/components/genie.tsx`, `chat.tsx`, `food.tsx` | The chat screen, one reply, and the bill, dish cards and tracker |
+| `src/components/genie.tsx`, `chat.tsx`, `food.tsx` | The page around shop, chat and bill, one reply, and the bill, dish cards and tracker |
+
+## The first page
+
+People can look around without AI: search, plates to tap, restaurants and menus. It has no rules of its own. `shopWindow` counts dishes with the same `isSafe` that the tools use, the search field calls `searchRestaurants`, and **Add** calls `addToCart`, which checks the dish again in the database. A test compares every kitchen's card with the menu that `get_menu` gives an assistant, in all six cities.
+
+- **The address is the state.** `/?find=dosa`, `/?kitchen=R019` and `/?genie` are parts of one page. So "back" on a phone goes from a menu to the same spot in the list, a reload stays where you were, and the bill never disappears.
+- **Ordering goes through the chat's path.** **Place order** is a tap in the same turn code as a typed yes, so large orders still ask twice and the live map appears in one place.
+- **Pictures.** The dataset has none. Gemini made one for each of the 46 kinds of dishes, once, from a description that names the allergens in our data: peanuts only where the menu lists peanuts. They are files in `public/food`, so they cost nothing to show. The page says that they are examples.
 
 ## Data model
 

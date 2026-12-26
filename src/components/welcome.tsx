@@ -114,6 +114,7 @@ export function Welcome({ cities, next }: { cities: Cities; next?: string }) {
             name="Mysore Masala Dosa"
             className="absolute -top-2 -right-9 h-28 w-28 rounded-full shadow-lg sm:right-0 sm:h-44 sm:w-44 lg:hidden"
             sizes="176px"
+            first
           />
           <h1 className="max-w-[13ch] text-[42px] font-bold sm:text-6xl">Ask for food. Get it right.</h1>
           <p className="mt-3 max-w-[52ch] text-ink-2 sm:mt-5 sm:text-xl">
@@ -132,6 +133,7 @@ export function Welcome({ cities, next }: { cities: Cities; next?: string }) {
             name="Mysore Masala Dosa"
             className="absolute -top-10 left-72 hidden h-76 w-76 rounded-full shadow-xl lg:block"
             sizes="304px"
+            first
           />
           <Food
             name="Gulab Jamun"

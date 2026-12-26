@@ -8,6 +8,7 @@ import { pictureOf } from "@/lib/domain/dish-name";
 import type { Check, OrderView, Preview } from "@/lib/domain/orders";
 import { Copy } from "./copy";
 import { Delivery } from "./delivery";
+import { Notify } from "./notify";
 import { Review } from "./review";
 import { RescueCard } from "./rescue";
 
@@ -23,8 +24,20 @@ export function VegMark({ type }: { type?: string }) {
   );
 }
 
-/** A plate of this dish. Its name is always next to it, so a screen reader needs no description. `sizes` is how wide it shows. */
-export const Food = ({ name, className = "", sizes = "96px" }: { name: string; className?: string; sizes?: string }) => (
+/** A plate of this dish. Its name is always next to it, so a screen reader needs no description. */
+export const Food = ({
+  name,
+  className = "",
+  sizes = "96px",
+  first,
+}: {
+  name: string;
+  className?: string;
+  /** How wide it shows, so a phone doesn't load the large picture for a small plate. */
+  sizes?: string;
+  /** One of the first things to see on the page, so it doesn't wait. */
+  first?: boolean;
+}) => (
   <img
     src={pictureOf(name)}
     srcSet={`${pictureOf(name, "/food/small/")} 300w, ${pictureOf(name)} 512w`}
@@ -32,7 +45,7 @@ export const Food = ({ name, className = "", sizes = "96px" }: { name: string; c
     alt=""
     width={512}
     height={512}
-    loading="lazy"
+    loading={first ? "eager" : "lazy"}
     decoding="async"
     className={`shrink-0 bg-steel-2 object-cover ${className}`}
   />
@@ -397,6 +410,7 @@ export function Tracker({ order: initial, fresh, children }: { order: OrderView;
         </p>
       )}
       {order.delivery && <Delivery delivery={order.delivery} />}
+      {fresh && !isFinished(order) && <Notify only="possible" />}
       {order.status === "DELIVERED" && <Review order={order} />}
       {!isFinished(order) && (
         <p className="mt-1 flex flex-wrap gap-x-5 text-[15px]">

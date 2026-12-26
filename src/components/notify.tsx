@@ -5,14 +5,17 @@ import { api } from "@/lib/client";
 
 type State = "loading" | "off" | "on" | "blocked" | "install" | "unsupported";
 
-/** With `onlyInstalled` it only shows up in the installed app, and only as long as there is something to turn on. */
-export function Notify({ onlyInstalled = false }) {
+/**
+ * With `only` it stays away unless there is something to turn on: in the installed app, or wherever one tap is enough. That is
+ * Android and a computer, but on an iPhone only the installed app.
+ */
+export function Notify({ only }: { only?: "installed" | "possible" }) {
   const [state, setState] = useState<State>("loading");
   const [error, setError] = useState("");
   const [pressed, setPressed] = useState(false); // then they want to see how it went
   useEffect(() => {
     const installed = matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && !!navigator.standalone);
-    if (onlyInstalled && !installed) return;
+    if (only === "installed" && !installed) return;
     const ios = /iPhone|iPad/.test(navigator.userAgent);
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState(ios ? "install" : "unsupported");
     if (Notification.permission === "denied") return setState("blocked");
@@ -21,7 +24,7 @@ export function Notify({ onlyInstalled = false }) {
       .then((r) => r.pushManager.getSubscription())
       .then((s) => setState(s ? "on" : "off"))
       .catch(() => setState("unsupported"));
-  }, [onlyInstalled]);
+  }, [only]);
 
   const turnOn = async () => {
     setError("");
@@ -46,7 +49,7 @@ export function Notify({ onlyInstalled = false }) {
     setState("off");
   };
 
-  if (state === "loading" || state === "unsupported" || (onlyInstalled && state !== "off" && !pressed)) return null;
+  if (state === "loading" || state === "unsupported" || (only && state !== "off" && !pressed)) return null;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
       {state === "off" && (

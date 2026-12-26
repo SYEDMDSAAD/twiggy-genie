@@ -67,7 +67,7 @@ export function Shop({
         </span>
       </button>
       <Search find={find} go={go} />
-      <Notify onlyInstalled />
+      <Notify only="installed" />
       {find ? (
         <Results find={find} user={user} go={go} counter={counter} onSend={onSend} />
       ) : (
@@ -141,7 +141,7 @@ function Kinds({ kinds, go }: { kinds: string[]; go: (to: string) => void }) {
       className="-mx-4 mt-5 flex snap-x gap-1 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-6 sm:gap-y-3 sm:px-0 xl:grid-cols-9"
       aria-label="Dishes"
     >
-      {kinds.map((name) => (
+      {kinds.map((name, i) => (
         <li key={name} className="shrink-0 snap-start scroll-ml-3">
           <button
             className="group w-24 rounded-lg px-1 py-1.5 text-center text-[15px] leading-tight font-semibold sm:w-full"
@@ -153,6 +153,7 @@ function Kinds({ kinds, go }: { kinds: string[]; go: (to: string) => void }) {
             <Food
               name={name}
               className="mx-auto mb-1.5 h-20 w-20 rounded-full shadow-md transition-transform group-hover:-rotate-6 sm:h-22 sm:w-22"
+              first={i < 6}
             />
             {name}
           </button>
