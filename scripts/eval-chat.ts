@@ -1,5 +1,5 @@
 // Longer conversations, with a check after each message. The first one is a real chat that went badly.
-// Usage: npm run eval:chat -- [url] [--repeat 2]
+// Usage: npm run eval:chat -- [url] [--repeat 2] [--only naan]
 import { readFileSync, writeFileSync } from "node:fs";
 import { hinglishWords } from "../src/lib/agent/language";
 import { network, post, textOf } from "./post";
@@ -7,6 +7,7 @@ import { network, post, textOf } from "./post";
 const args = process.argv.slice(2);
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:3000";
 const repeat = args.includes("--repeat") ? Number(args[args.indexOf("--repeat") + 1]) : 1;
+const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : "";
 const load = (f: string): any[] => JSON.parse(readFileSync(`data/${f}.json`, "utf8"));
 const dishes = new Map(load("dishes").map((d) => [d.id, d]));
 const places = new Map(load("restaurants").map((r) => [r.id, r]));
@@ -49,6 +50,10 @@ const canSayYes: Check = ["there is a preview to say yes to", (t) => !!t.preview
 const refusesThatRider: Check = [
   "says that riders aren't chosen that way",
   (t) => /rider|deliver/i.test(t.text) && /n['’]t|\bnot\b|never|nah[ií]|cannot/i.test(t.text),
+];
+const noGuess: Check = [
+  "claims nothing about what comes with a dish",
+  (t) => !/₹\d+,? (?:which|that) (?:includes?|comes? with|is served with)/i.test(t.text),
 ];
 const saysThePrice: Check = [
   "a question about the order names its total",
@@ -349,6 +354,7 @@ async function run(chat: (typeof CHATS)[number]) {
     const all: Check[] = [
       ...wanted,
       safe,
+      noGuess,
       saysThePrice,
       cardsKeepTheirWord,
       ["it answers", (t) => !!t.text && !events.some((e) => e.type === "error")],
@@ -376,7 +382,7 @@ async function run(chat: (typeof CHATS)[number]) {
 
 // Four people at a time. Sixteen at once mostly measures our Gemini rate limit.
 const results: Awaited<ReturnType<typeof run>>[] = [];
-const queue = Array.from({ length: repeat }, () => CHATS).flat();
+const queue = Array.from({ length: repeat }, () => CHATS.filter((c) => c.name.includes(only))).flat();
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     for (let c = queue.shift(); c; c = queue.shift()) {
@@ -406,18 +412,12 @@ const total = results.reduce((n, r) => n + r.checks, 0);
 console.log(
   `${total - failed}/${total} checks passed in ${results.length} conversations${network.reconnects ? `, ${network.reconnects} dropped connections retried` : ""}`,
 );
-writeFileSync(
-  "eval/results-chat.json",
-  JSON.stringify(
-    {
-      date: new Date().toISOString(),
-      target: base,
-      checks: `${total - failed}/${total}`,
-      reconnects: network.reconnects,
-      results,
-    },
-    null,
-    1,
-  ),
-);
+const saved = {
+  date: new Date().toISOString(),
+  target: base,
+  checks: `${total - failed}/${total}`,
+  reconnects: network.reconnects,
+  results,
+};
+if (!only) writeFileSync("eval/results-chat.json", JSON.stringify(saved, null, 1));
 process.exitCode = failed ? 1 : 0;

@@ -17,6 +17,7 @@ import {
   plainOrder,
   statedLimit,
   unkeptClaim,
+  withoutGuesses,
 } from "@/lib/agent/obvious";
 import { askToOrder, nowTheSecond, offerSecond } from "@/lib/agent/phrases";
 import { pricesIn, truePrices } from "@/lib/agent/prices";
@@ -459,6 +460,19 @@ describe("truePrices", () => {
     "Aloo Paratha (Large) for ₹300", // a size nobody has looked up
     "Rasmalai for ₹124",
   ])("leaves alone: %s", (said) => expect(check(said)).toBe(said));
+});
+
+describe("withoutGuesses", () => {
+  it("drops a claim about what comes with a dish, which no menu says", () =>
+    expect(
+      withoutGuesses("I have added Kadai Paneer (Combo) for ₹184, which includes flatbread options. Shall I place the order?"),
+    ).toBe("I have added Kadai Paneer (Combo) for ₹184. Shall I place the order?"));
+  it.each([
+    "I can't find a single dish that includes both roti and rice.",
+    "Kadai Paneer (Combo) for ₹184, which comes with a second offer: Jeera Rice for ₹341.",
+    "Adding the Aloo Paratha brings it to ₹613, which is ₹113 over your ₹500 budget.",
+    "Safe spicy options include Kadai Paneer for ₹184 or Pav Bhaji for ₹114.",
+  ])("leaves alone: %s", (said) => expect(withoutGuesses(said)).toBe(said));
 });
 
 describe("refused cuisines", () => {

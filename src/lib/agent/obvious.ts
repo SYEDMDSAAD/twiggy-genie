@@ -305,6 +305,10 @@ export const asksToOrder = (reply: string) =>
     reply,
   );
 
+/** No menu says what comes with a dish. So "a Combo for ₹184, which includes flatbread" is a guess, and it goes. */
+export const withoutGuesses = (reply: string) =>
+  reply.replace(/,? which (?:also )?(?:includes?|comes? with|(?:is|are) served with)\b[^.!?₹\n]*(?=[.!?](?:\s|$)|\n|$)/gi, "");
+
 const CLAIMS_ADDED =
   /\b(?:i'?ve|i have|have been|has been|i) (?:[^.!?]{1,60} and )?(?:just |also |now )?(?:added|swapped|switched)\b|\b(?:add|jod) (?:kar )?(?:diya|di|diye)\b|जोड़ (?:दिया|दी)/i;
 const PROMISES_TO_ADD = /\bi(?:'ll| will|'m going to| am going to) (?:just |now )?add (?:it|that|this|one|them)\b/i;

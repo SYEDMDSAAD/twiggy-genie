@@ -30,6 +30,7 @@ import {
   orderedByName,
   statedLimit,
   unkeptClaim,
+  withoutGuesses,
 } from "./obvious";
 import {
   askForAWish,
@@ -411,13 +412,13 @@ class Turn {
   }
 
   /** A wrong price behind a dish is put right on the screen and in the model's memory. */
-  private correctPrices() {
+  private correctFacts() {
     const known = pricesIn([this.context, this.cart, this.history]);
     const fix = (text: string) =>
-      truePrices(text, known, this.deck.kitchens, (dish, words) => this.deck.priceOf(dish, words, text));
+      withoutGuesses(truePrices(text, known, this.deck.kitchens, (dish, words) => this.deck.priceOf(dish, words, text)));
     const text = fix(this.shown.text);
     if (text === this.shown.text) return;
-    console.warn(`${this.used} gave a wrong price, corrected`);
+    console.warn(`${this.used} gave a wrong price or a guess, corrected`);
     this.send({ type: "corrected", text });
     this.text = fix(this.text);
     const last = this.history.at(-1);
@@ -426,7 +427,7 @@ class Turn {
 
   /** If the reply names a price, says a dish was added, or asks for a yes, code makes sure that is really so. */
   async makeTheReplyTrue() {
-    this.correctPrices();
+    this.correctFacts();
     const { text, shown } = this;
     if (shown.order) return;
     const added = shown.tools.some((t) => t.name === "add_to_cart" && t.ok);
