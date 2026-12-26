@@ -64,6 +64,9 @@ const browserVoice = (text: string) =>
 
 const PROBLEMS: Record<string, string> = {
   "not-allowed": "Twiggy can't use the microphone. Allow it in your browser's address bar, then tap the microphone again.",
+  // iPhones say this if dictation is switched off, and in some apps and Home Screen sites.
+  "service-not-allowed":
+    "Voice typing isn't available here. On an iPhone, open Twiggy in Safari and check that Dictation is on in Settings, or tap the microphone on your keyboard.",
   "audio-capture": "No microphone found. You can type instead.",
   network: "Voice typing needs an internet connection. You can type instead.",
 };

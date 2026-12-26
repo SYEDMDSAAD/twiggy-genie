@@ -70,7 +70,14 @@ export async function notify(userId: string) {
           redirect: "error",
           signal: AbortSignal.timeout(3000),
         }).catch(() => null);
-        if (response && [404, 410].includes(response.status)) await unsubscribe(userId, endpoint); // the app was removed
+        if (response && [404, 410].includes(response.status)) return unsubscribe(userId, endpoint); // the app was removed
+        // Only the name of the service: whoever has the whole address could send to this device.
+        if (!response?.ok)
+          console.error(
+            `${new URL(endpoint).hostname} didn't take a notification:`,
+            response?.status ?? "no answer",
+            (await response?.text().catch(() => ""))?.slice(0, 200) ?? "",
+          );
       }),
     );
   } catch (e) {
