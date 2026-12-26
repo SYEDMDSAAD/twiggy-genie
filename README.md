@@ -113,7 +113,7 @@ The same rules, for apps that don't speak MCP. Send the same bearer token, or th
 |---|---|---|
 | M1 | Sign up, log in, profile, separate carts and orders | Done |
 | M2 | Search filters, ETA, menus, carts, order simulator, closed restaurants | Done |
-| M3 | Eight MCP tools, typed input and output, per-user tokens | Done, checked with the official MCP client and MCP Inspector |
+| M3 | Eight MCP tools, typed input and output, per-user tokens | Done, checked with the official MCP client and MCP Inspector. Also four resources (profile, usual, cart, dishes) and three prompts as shortcuts |
 | M4 | Multi-turn ordering, one clarifying question, preview and yes | Done, checked live with Gemini |
 | M5 | Guardrails in code | Done |
 | M6 | Eval script over all 40 intents | Done |
