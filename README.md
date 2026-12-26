@@ -67,7 +67,7 @@ No token can change food rules, raise a limit, approve an order or make more tok
 | `view_cart` | The current cart. |
 | `preview_order` | Runs every check and returns a `confirmation_id` and a safety receipt. |
 | `place_order` | Needs that `confirmation_id`. Above ₹2,000 it also needs a second yes. |
-| `track_order` | Status and timeline. If the kitchen cancelled, a safe replacement to offer. |
+| `track_order` | Status and timeline. Without an id it takes the latest order and lists the five before it. If the kitchen cancelled, it has a safe replacement to offer. |
 | `cancel_order` | Works until the kitchen starts cooking. |
 
 A refusal is a normal tool result with `isError: true` and JSON text such as `{"error":{"code":"ALLERGEN_VIOLATION","message":"...","details":{"alternatives":[...]}}}`.
@@ -154,6 +154,7 @@ Read these numbers with care:
 **Failures and fixes**
 
 - **Chicken as a "vegetarian" alternative.** "Chicken biryani" with the veg filter found nothing, which was right. But the alternatives looked only at the profile and forgot the filter, so someone who usually eats meat was offered three chicken biryanis. "Vegan" and "no onion no garlic" had the same hole. All tests and evals had passed, because none of them asked for a stricter diet than the profile. We found it by sending ordinary messages and reading the answers. Now one function reads the request for every kind of search.
+- **"Where is my first order?"** Someone with two orders asked Claude that, and it couldn't say. The tool only knew the latest one, and no screen showed an order number to give it. Every test had passed, because none asked about the order before the last. Now tracking lists the earlier ones too, and every order opens to show its number, times and checks.
 - **"Without dairy and gluten" forgot the gluten.** The quick path read only the first food after "without", and a list of filler words swallowed the second. Now it reads the whole list, and an allergy it doesn't understand goes to the model instead of being dropped.
 - **"Not too spicy Chinese" refused Chinese.** Code remembers which cuisines someone turned down, and it took any "not" before the word as a no to the cuisine. "No I want Chinese", as voice typing writes it, had the same problem. Now the "no" has to belong to the cuisine.
 - **An allergy we can't check, unsaid.** The menus have no data on mustard. Genie and the receipt said so, but an outside assistant showed the bill without mentioning it. Now it is part of the question that every assistant puts to the user.

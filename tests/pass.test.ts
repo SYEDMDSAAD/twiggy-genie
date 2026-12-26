@@ -12,7 +12,7 @@ import { connect, createUser, identify, issueToken } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { addToCart } from "@/lib/domain/cart";
 import { getCatalog } from "@/lib/domain/catalog";
-import { previewOrder, waitingApproval } from "@/lib/domain/orders";
+import { placeOrder, previewOrder, waitingApproval } from "@/lib/domain/orders";
 import { cleanName, listPasses, nextLimit, whyAsk } from "@/lib/domain/pass";
 import { allowedRedirect, matchesRedirect, registerClient } from "@/lib/oauth";
 import { isPushService, vapid } from "@/lib/push";
@@ -212,6 +212,25 @@ describe("an assistant with a pass", () => {
     expect((await call(token, "cancel_order", { order_id: mine.order_id })).error.code).toBe("NOT_YOUR_ORDER");
     const own = (await order(token)).result;
     expect((await call(token, "cancel_order", { order_id: own.order_id })).status).toBe("CANCELLED");
+  });
+
+  it("finds an older order without anybody knowing its id", async () => {
+    const { user, token } = await setup(300);
+    const first = (await order(token)).result;
+    await addToCart(user, { dish_id: dish.id, quantity: 2 });
+    const latest = await placeOrder(user, { confirmation_id: (await previewOrder(user)).confirmation_id });
+    const tracked = await call(token, "track_order", {});
+    expect(tracked).toMatchObject({
+      order_id: latest.order_id,
+      other_orders: [{ order_id: first.order_id, items: `1 × ${dish.name}` }],
+    });
+    expect(tracked.other_orders).toHaveLength(1);
+    const older = await call(token, "track_order", { order_id: first.order_id });
+    expect(older).toMatchObject({ order_id: first.order_id, status: "PLACED" });
+    expect(older.other_orders).toBeUndefined();
+    const stranger = await setup(300);
+    expect((await call(stranger.token, "track_order", {})).error.code).toBe("ORDER_NOT_FOUND");
+    expect((await call(stranger.token, "track_order", { order_id: first.order_id })).error.code).toBe("ORDER_NOT_FOUND");
   });
 
   it("needs two yeses from the person above ₹2,000, whatever the assistant says it asked", async () => {

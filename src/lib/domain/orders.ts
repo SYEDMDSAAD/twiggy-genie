@@ -444,6 +444,26 @@ export async function trackOrder(user: User, orderId?: string, now = new Date())
   return orderView(pool, order, user, now);
 }
 
+/** The newest orders besides this one, a line each. So "where is my first order?" needs no id that the person can't know. */
+export async function otherOrders(user: User, orderId: string, now = new Date()) {
+  const list = await rows<OrderRow & { items: string }>(
+    pool,
+    `SELECT o.*, r.name AS restaurant_name,
+       (SELECT string_agg(i.quantity || ' × ' || i.name, ', ' ORDER BY i.dish_id) FROM order_items i WHERE i.order_id = o.id) AS items
+     FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
+     WHERE o.user_id = $1 AND o.id <> $2 ORDER BY o.placed_at DESC LIMIT 5`,
+    [user.id, orderId],
+  );
+  return list.map((o) => ({
+    order_id: o.id,
+    status: statusAt(o, now),
+    restaurant: o.restaurant_name,
+    items: o.items,
+    total: o.total,
+    placed_at: o.placed_at.toISOString(),
+  }));
+}
+
 export async function listOrders(user: User, now = new Date()) {
   const list = await rows<OrderRow>(pool, `${ORDER_SQL} WHERE o.user_id = $1 ORDER BY o.placed_at DESC LIMIT 20`, [user.id]);
   return Promise.all(list.map((o) => orderView(pool, o, user, now)));

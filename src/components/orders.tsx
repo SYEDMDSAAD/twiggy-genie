@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, rupees } from "@/lib/client";
 import type { OrderView } from "@/lib/domain/orders";
 import { Notify } from "./notify";
-import { isFinished, itemList, Tracker } from "./food";
+import { isFinished, itemList, OrderDetails, Tracker } from "./food";
 
 /** Everything ordered so far, whether Genie or another assistant placed it. Orders still on the way update live. */
 export function Orders({ orders }: { orders: { order: OrderView; when: string }[] }) {
@@ -57,19 +57,21 @@ export function Orders({ orders }: { orders: { order: OrderView; when: string }[
             {past.map(({ order, when }) => (
               <li
                 key={order.order_id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-paper p-4"
+                className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-lg border border-line bg-paper p-4"
               >
                 <div className="min-w-0 flex-1 basis-60">
-                  <p className="font-semibold">
-                    {order.restaurant.name}, {rupees(order.total)}
-                  </p>
-                  <p className="text-[15px]">{itemList(order.items)}</p>
-                  <p className="text-[15px] text-ink-2">
-                    {when}
-                    {order.status === "CANCELLED" && (
-                      <span className="text-chilli">, cancelled{order.cancelled_by === "kitchen" && " by the kitchen"}</span>
-                    )}
-                  </p>
+                  <OrderDetails order={order}>
+                    <p className="text-base font-semibold">
+                      {order.restaurant.name}, {rupees(order.total)}
+                    </p>
+                    <p>{itemList(order.items)}</p>
+                    <p className="text-ink-2">
+                      {when}
+                      {order.status === "CANCELLED" && (
+                        <span className="text-chilli">, cancelled{order.cancelled_by === "kitchen" && " by the kitchen"}</span>
+                      )}
+                    </p>
+                  </OrderDetails>
                 </div>
                 {order.table_id ? (
                   <Link className="btn-quiet" href={`/table/${order.table_id}`}>

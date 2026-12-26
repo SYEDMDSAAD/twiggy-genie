@@ -5,6 +5,7 @@ import type { Options } from "@/lib/agent/cards";
 import { api, rupees } from "@/lib/client";
 import type { CartView } from "@/lib/domain/cart";
 import type { Check, OrderView, Preview } from "@/lib/domain/orders";
+import { Copy } from "./copy";
 import { RescueCard } from "./rescue";
 
 /** The square mark that Indian food packaging must carry: green for veg, brown for egg and non-veg. */
@@ -247,6 +248,60 @@ export function Progress({ status }: { status: string }) {
   );
 }
 
+/** The time in India, written the same by the server and by every browser. */
+const clock = (iso: string) => {
+  const [hour, minute] = new Date(Date.parse(iso) + 5.5 * 3_600_000).toISOString().slice(11, 16).split(":");
+  return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? "am" : "pm"}`;
+};
+const stepName = (status: string) => STEPS.find(([key]) => key === status)?.[1] ?? "Cancelled";
+
+/** Everything about one order, opened by tapping it. With the order number, any assistant can find exactly this order. */
+export function OrderDetails({ order, children }: { order: OrderView; children?: React.ReactNode }) {
+  return (
+    <details className="min-w-0 text-[15px]">
+      <summary className="list-none [&::-webkit-details-marker]:hidden">
+        {children}
+        <span className="inline-flex min-h-11 items-center underline underline-offset-4">Details</span>
+      </summary>
+      <div className="grid gap-3 border-t border-line pt-1 pb-2">
+        <p className="flex flex-wrap items-center gap-x-1">
+          <span className="font-semibold">Order number</span>
+          <code className="font-bill text-[13px] break-all">{order.order_id}</code>
+          <Copy text={order.order_id} label="Copy the order number" />
+        </p>
+        <ul className="grid gap-1">
+          {order.items.map((i) => (
+            <li key={i.dish_id} className="flex justify-between gap-3">
+              <span>
+                {i.quantity} × {i.name}
+              </span>
+              <span className="tabular-nums">{rupees(i.price * i.quantity)}</span>
+            </li>
+          ))}
+          <li className="flex justify-between gap-3 font-semibold">
+            <span>Total</span>
+            <span className="tabular-nums">{rupees(order.total)}</span>
+          </li>
+        </ul>
+        <p>
+          <span className="font-semibold">Delivery to</span> {order.deliver_to}
+        </p>
+        <ol className="flex flex-wrap gap-x-4 gap-y-0.5">
+          {order.timeline.map((t) => (
+            <li key={t.status}>
+              <span className="font-semibold">{stepName(t.status)}</span> {clock(t.at)}
+            </li>
+          ))}
+        </ol>
+        <div>
+          <p className="mb-1.5 font-semibold">Checked before ordering</p>
+          <Checks checks={order.safety_receipt} />
+        </div>
+      </div>
+    </details>
+  );
+}
+
 /** Follows an order live over SSE. The browser reconnects by itself if the connection drops. */
 export function Tracker({ order: initial, fresh, children }: { order: OrderView; fresh?: boolean; children?: React.ReactNode }) {
   const [start, setStart] = useState(initial); // a rescue starts a new order in the same place
@@ -316,6 +371,7 @@ export function Tracker({ order: initial, fresh, children }: { order: OrderView;
           {error}
         </p>
       )}
+      <OrderDetails order={order} />
       {children}
     </section>
   );

@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { getMenu, searchRestaurants } from "../domain/catalog";
 import { addToCart, viewCart } from "../domain/cart";
-import { cancelOrder, placeOrder, previewOrder, trackOrder } from "../domain/orders";
+import { cancelOrder, otherOrders, placeOrder, previewOrder, trackOrder } from "../domain/orders";
 import { fullMeals, pairWithCart } from "../domain/meal";
 import type { User } from "../domain/types";
 
@@ -288,10 +288,27 @@ export const TOOLS: Tool[] = [
     name: "track_order",
     title: "Track order",
     description:
-      "Current status and timeline of an order. Without an id, returns the latest order. If the kitchen cancelled it, `rescue` has a safe replacement to offer.",
+      "Current status and timeline of an order. Without an id, returns the latest order, and `other_orders` has up to five more with their ids, newest first. The user may not know an id, so look there instead of asking for one. If the kitchen cancelled the order, `rescue` has a safe replacement to offer.",
     input: z.object({ order_id: z.string().max(80).optional() }),
-    output: order,
-    run: (user, input) => trackOrder(user, input.order_id),
+    output: order.extend({
+      other_orders: z
+        .array(
+          z.object({
+            order_id: z.string(),
+            status,
+            restaurant: z.string(),
+            items: z.string(),
+            total: z.number(),
+            placed_at: z.string(),
+          }),
+        )
+        .optional()
+        .describe("Only without an order_id. Call track_order with one of these ids for its timeline."),
+    }),
+    run: async (user, input) => {
+      const found = await trackOrder(user, input.order_id);
+      return input.order_id ? found : { ...found, other_orders: await otherOrders(user, found.order_id) };
+    },
   }),
   tool({
     name: "cancel_order",

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import type { PassView } from "@/lib/domain/pass";
 import { TrustChoice } from "./allow";
+import { Copy } from "./copy";
 import { Notify } from "./notify";
 import { Passes, Practice } from "./passes";
 
@@ -192,22 +193,11 @@ export function Connect({ signedIn }: { signedIn: boolean }) {
 }
 
 function Snippet({ label, code }: { label: string; code: string }) {
-  const [copied, setCopied] = useState(false);
   return (
     <div className="mt-4">
       <div className="flex items-center justify-between">
         <p className="font-semibold">{label}</p>
-        <button
-          className="min-h-11 px-2 underline underline-offset-4"
-          onClick={() =>
-            navigator.clipboard.writeText(code).then(() => {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            })
-          }
-        >
-          {copied ? "Copied" : "Copy"}
-        </button>
+        <Copy text={code} />
       </div>
       <pre className="overflow-x-auto rounded-lg bg-ink p-4 font-bill text-[13px] text-white">{code}</pre>
     </div>
