@@ -9,6 +9,16 @@ const IN_SHORT: Record<string, string> = {
   PREVIEW_NOT_SEEN: "Waiting for your yes to the bill",
 };
 
+// Models read "PLACED" as "on its way". These words leave no room for that.
+const WHERE_IT_IS: Record<string, string> = {
+  PLACED: "waiting for the kitchen to accept it",
+  ACCEPTED: "accepted by the kitchen, not cooking yet",
+  PREPARING: "being cooked",
+  OUT_FOR_DELIVERY: "on the way",
+  DELIVERED: "delivered",
+  CANCELLED: "cancelled",
+};
+
 export function summarise(name: string, ok: boolean, d: any): string {
   if (!ok) return IN_SHORT[d.code] ?? d.message;
   switch (name) {
@@ -59,6 +69,22 @@ export function forModel(name: string, ok: boolean, d: any): any {
     return {
       ...bill,
       note: "This bill is now on the user's screen. If they asked for another dish as well, add it now. If not, ask whether to place the order.",
+    };
+  }
+  if (ok && name === "track_order") {
+    // Where the other orders are is left out. So Genie has to open the one they mean, and the screen shows that one too.
+    const others = d.other_orders?.map(({ order_id, restaurant, items, placed_at }: any) => ({
+      order_id,
+      restaurant,
+      items,
+      placed_at,
+    }));
+    return {
+      ...d,
+      status: WHERE_IT_IS[d.status],
+      ...(others?.length
+        ? { other_orders: others, note: "To say where one of other_orders is, call track_order with its order_id first." }
+        : { other_orders: undefined }),
     };
   }
   return d;
