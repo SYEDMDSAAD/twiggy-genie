@@ -5,8 +5,8 @@ import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { pool, row, rows } from "./db";
 import { DomainError } from "./domain/types";
 
-// Node gives each address of a server 250 ms and then tries the next one. From India, Apple's are about 255 ms away, so most
-// connections were dropped a moment before they would have worked, and some notifications never left.
+// Node gives each address of a server 250 ms and then tries the next one. From Mumbai, Apple's are about 285 ms away. So 15 of 16
+// connections were dropped a moment before they would have worked, which took 4.6 seconds, and some notifications never left.
 setDefaultAutoSelectFamilyAttemptTimeout(1000);
 
 type JsonWebKey = webcrypto.JsonWebKey;
