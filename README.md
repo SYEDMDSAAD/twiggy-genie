@@ -1,14 +1,16 @@
 # Twiggy Genie
 
-Order food in plain words, from Twiggy's own chat or from any MCP assistant such as Claude or Cursor. The server decides what is safe, not the prompt, and it shows its working on every order.
+Order food by looking around, in plain words to Genie, or from any MCP assistant such as Claude or Cursor. The server decides what is safe, not the prompt, and it shows its working on every order.
 
 Built solo for India AI Open, Round 2 (AI Engineer, Build). Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Live link:** https://twiggy-genie-273988503010.asia-south1.run.app
 
-![Genie finds a replacement after a kitchen cancelled the order of three friends](docs/rescue.png)
+![The first page: search, dishes to tap, Genie's picks and the bill](docs/shop.jpg)
 
-## Four things to see
+## Five things to see
+
+**One shop, three doors.** Look around and tap, talk to Genie, or let Claude order. All three use the same search, the same cart and the same checks. A restaurant's card counts only the dishes that you may eat, and its menu says why the others aren't for you. Looking around needs no AI at all, so it works even if every model is down.
 
 **Dinner Rescue.** The kitchen cancels after you ordered. Genie has already found the same food at another open kitchen, checked it against your food rules again, and it never costs more than before. One yes orders it. On a Family Order it does this for everybody at once.
 
@@ -22,11 +24,13 @@ Built solo for India AI Open, Round 2 (AI Engineer, Build). Design and trade-off
 |---|---|---|
 | ![An assistant's bill waits for approval](docs/pass.png) | ![Three friends, one bill](docs/family.png) | ![A rider on the way, on a live map](docs/delivery.png) |
 
+![Genie finds a replacement after a kitchen cancelled the order of three friends](docs/rescue.png)
+
 ## Try it in two minutes
 
 1. Open the live link, pick a diet and an allergy, and press **Start ordering**. No account is needed.
-2. Ask for "something spicy under ₹300 in 30 minutes", tap a dish, then type "make it two" and "haan kar do".
-3. Tap the microphone and order by voice. Genie answers in a soft voice and listens again, so one tap is enough for a whole order.
+2. Look around: tap a plate or type "dosa" in the search, press **Add**, and the bill prints with its safety checks.
+3. Or ask Genie at the bottom of the page for "something spicy under ₹300 in 30 minutes", tap a dish, then type "make it two" and "haan kar do". Tap the microphone to say it instead. Genie answers in a soft voice and listens again, so one tap is enough for a whole order.
 4. Say "I'm allergic to peanuts, get me lemon rice". Genie saves the allergy, says no, and offers dishes you can eat.
 5. Watch the rider come to you. A delivery takes two and a half minutes here. Then tell Genie how it was, for example "tasty but cold, very kind rider".
 6. After another order, press **Demo: the kitchen cancels** under the tracker and let Genie rescue your dinner.
@@ -191,6 +195,7 @@ Read these numbers with care:
 - **A yes for the wrong thing.** "Ok, Kadai Paneer is good" passed our check for a plain yes, even if a different dish was waiting. And in one test chat, "haan order kar do" after an offer of chicken biryani ordered the mutton that was already on the bill. Now a yes that names another dish is refused, and two of three signs must show that it is meant for the bill: Genie just asked for the order, the message itself says "order it", nothing else is on offer.
 - **"Something sweet too?" cost you the curry.** No kitchen in the data makes both, so Genie offered to swap, and "add a masala dosa too" got an offer of paratha. Every test had passed, because none asked for it. Now it says that this takes a second order, asks for a yes to the first, and goes straight on with the second, which gets its own bill and its own yes. Two new test conversations play it.
 - **The price of the dish next to it.** "Aloo Paratha (Combo) for ₹184 with Kadai Paneer (Combo)", but ₹184 is the paneer. The card and the bill were right, the model's words were not. Now code checks every price behind a dish. Over 684 saved replies, that check finds this one mistake and raises no false alarm.
+- **A notification switch that did nothing.** Whoever ordered first and turned notifications on afterwards got none for that order: with no phone to tell, the server had already stopped watching it. A test with Chrome on Google's push service, the one Android phones use, showed it. Now turning them on also covers the food that is already on its way.
 - **A tap that came too early.** On a slow phone the first page is visible about two seconds before its code is ready. "Start ordering" in that gap reloaded the page, forgot the choices and put the diet and allergies in the address. Now React keeps the tap until the code is there, and a failed try no longer empties the form, so an allergy can't get lost.
 - **Our own examples failed.** The start screen suggested "Biryani for two", but no biryani kitchen is open in the default city, so Genie offered idli or dosa. "Kuch halka sa lunch, jaldi" took 5 to 9 seconds and up to three searches, because no menu says "halka". Every test had passed, but none of them pressed those buttons. Now the screen only shows examples that find food in the user's city, the search knows everyday words such as halka, high protein and non veg, and a food nobody sells brings the real reason and the nearest dishes: rice for biryani, Pav Bhaji for pizza. Both examples now take about 1.5 seconds.
 - **Offered at ₹184, billed at ₹277.** All 120 live runs had passed, but in five of them the bill was for another dish or size than the one just offered. Asked for "the first option", the model took the first dish of the raw search result, not the first card on the screen. And any price in a reply could pull in the wrong card. We found it by reading the replies. Now code picks the card by its place, a price counts only for the dish it stands next to, and both evals check it.
@@ -229,8 +234,8 @@ Deploy to Cloud Run and Cloud SQL: `PROJECT=... ACCOUNT=... scripts/deploy.sh`. 
 | 23 Dec | Claude Code | Checked the finished app on request: attacks, load, outside assistants, a phone and a microphone. Fixed what that found and rebuilt the screens |
 | 24 Dec | Claude Code | Compared public projects of the same contest to see what was missing, then built Family Order, Twiggy Pass, Dinner Rescue and the installable app with their tests |
 | 25 Dec | Claude Code | Checked everything again on request, by reading answers to ordinary messages. Fixed how a diet, an allergy or a "no" inside a request is read, and smaller faults in the chat, Dinner Rescue and the approval page |
-| 26 Dec | Claude Code | Fixed what the owner found while testing on a phone with real Claude, then built the live delivery with its evals |
-| 23 Dec | Gemini | Answers and speaks in the app, reads reviews, decides between a hot and a cold box, and plays the outside assistants in `npm run eval:mcp` |
+| 26 Dec | Claude Code | Fixed what the owner found while testing on a phone with real Claude, then built the live delivery with its evals, and the first page to look around |
+| 23 Dec | Gemini | Answers and speaks in the app, reads reviews, decides between a hot and a cold box, made the pictures of the 46 dishes (once, they are files now), and plays the outside assistants in `npm run eval:mcp` |
 
 Where the AI output was wrong and got caught:
 - A suggested model (`gemini-2.5-flash-lite`) returned 404 for our project, so models are settings, not code.
