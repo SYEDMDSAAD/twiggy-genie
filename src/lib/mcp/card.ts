@@ -1,6 +1,6 @@
 // The card that apps such as Claude can show in the chat instead of plain text (the MCP Apps extension, version 2026-01-26).
-// It is one HTML page in a sandbox. It only shows what a tool has just returned, and a button only says a sentence in the chat or
-// opens our own page. So it can't order anything: that still takes place_order, with every check it makes.
+// It is one HTML page in a sandbox. It only shows what a tool has just returned, and its one button opens our
+// own page. So it can't order anything: that still takes the person's yes and place_order, with every check it makes.
 export const CARD_URI = "ui://twiggy/card.html";
 export const CARD_MIME = "text/html;profile=mcp-app";
 /** On these tools. The second key is for apps that still read the older form. Apps without cards ignore both. */
@@ -40,6 +40,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .steps .done i { background: var(--leaf); }
 .steps .now i { background: var(--gold); }
 .steps .now { color: var(--ink); font-weight: 700; }
+.ask { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #fff0cf; text-align: center; font-weight: 700; }
 .offer { margin-top: 12px; padding: 12px; border-radius: 12px; background: #f3f6f4; }
 `;
 
@@ -83,13 +84,11 @@ function button(text, done, work) {
   };
   return b;
 }
-function say(text) { return ask("ui/message", { role: "user", content: [{ type: "text", text: text }] }); }
 function show(title, small, body) {
   card.replaceChildren(el("div", { cls: "top" }, [el("div", {}, [el("small", { text: small }), el("h1", { text: title })])]), el("div", { cls: "in" }, body));
   card.hidden = false;
 }
 function bill(d) {
-  var canSay = host.message;
   show(d.restaurant.name, "Your Twiggy bill, not ordered yet", [
     dishes(d.items),
     el("p", { cls: "row total" }, [el("span", { text: "Total" }), el("span", { cls: "num", text: rupees(d.total) })]),
@@ -98,9 +97,8 @@ function bill(d) {
       var line = el("span", {}, [el("b", { text: c.name }), document.createTextNode(" " + c.detail)]);
       return el("li", {}, [el("span", { cls: c.status, text: c.status === "pass" ? "✓" : "!" }), line]);
     })),
-    canSay
-      ? button("Yes, order this for " + rupees(d.total), "You said yes", function () { return say("Yes, order this for " + rupees(d.total) + "."); })
-      : el("p", { cls: "checks", text: "Say yes in the chat to order it." })
+    // No "yes" button: Claude rightly treats a card's message as the app talking, not the person, and asks again.
+    el("p", { cls: "ask", text: "Say yes in the chat to order it" })
   ]);
 }
 var STEPS = [["PLACED", "Placed"], ["ACCEPTED", "Accepted"], ["PREPARING", "Cooking"], ["OUT_FOR_DELIVERY", "On the way"], ["DELIVERED", "Delivered"]];
@@ -121,7 +119,7 @@ function order(d) {
       el("b", { text: "Genie found it again at " + r.restaurant.name }),
       dishes(r.items),
       el("p", { cls: "soft", text: rupees(r.total) + (r.saves > 0 ? ", " + rupees(r.saves) + " less than before" : ", no more than before") + ", about " + r.eta_minutes + " min. Safe for you." }),
-      host.message ? button("Get this instead", "You said yes", function () { return say("Yes, get me the replacement from " + r.restaurant.name + ". Show me the bill first."); }) : null
+      el("p", { cls: "ask", text: "Want it? Say so in the chat" })
     ]) : null,
     el("p", { cls: "soft", text: "Order " + d.order_id })
   ]);
