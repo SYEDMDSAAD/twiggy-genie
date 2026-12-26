@@ -801,4 +801,12 @@ describe("a Family Order in a friend's own list", () => {
     await kitchenCancels(host, order.order_id);
     expect((await ordersByFriends(friend))[0].status).toBe("CANCELLED");
   });
+
+  it("still opens in the moment when the dishes are chosen and the kitchen isn't read yet", async () => {
+    const host = await newUser();
+    const id = await createTable(host);
+    await chooseKitchen(id, host, ((await viewTable(id, host)) as { plans: { restaurant_id: string }[] }).plans[0].restaurant_id);
+    await pool.query("UPDATE tables SET restaurant_id = NULL WHERE id = $1", [id]);
+    expect(await viewTable(id, host)).toMatchObject({ kitchen: null, eta_minutes: null });
+  });
 });

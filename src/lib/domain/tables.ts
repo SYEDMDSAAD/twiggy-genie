@@ -390,7 +390,8 @@ export async function viewTable(id: string, viewer: User, now = new Date()) {
         catalog,
         seats.map((s) => s.user),
       );
-  const food = seats.some((s) => s.lines.length) ? asOneOrder(table) : null;
+  // Read without a lock, so a kitchen chosen this very moment can have dishes here already and no name yet.
+  const food = restaurant && seats.some((s) => s.lines.length) ? asOneOrder(table) : null;
   return {
     id,
     host: host.name,
